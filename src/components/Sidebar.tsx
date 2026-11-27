@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Download, LogIn, MessageSquare, Plus, Search, Settings, Trash2, X } from "lucide-react";
+import { CloudCheck, CloudOff, Download, Loader2, LogIn, LogOut, Plus, Search, Settings, Trash2, X } from "lucide-react";
 import clsx from "clsx";
 import { useHydra, type Chat } from "@/lib/store";
 import { getPersona } from "@/lib/personas";
 import { stopSpeaking } from "@/lib/voice";
+import { useAuth, signOut, displayName, avatarUrl } from "@/lib/auth";
 
 function groupLabel(ts: number): string {
   const d = new Date(ts);
@@ -165,19 +166,74 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
         >
           <Settings size={16} /> Voices & settings
         </button>
-        <div className="flex items-center gap-3 rounded-2xl border border-line bg-white/[0.03] p-3">
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-glow-2 to-glow text-abyss-0">
-            <MessageSquare size={16} />
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-sm text-ink">Guest diver</div>
-            <div className="text-[11px] text-ink-faint">Chats saved on this device</div>
-          </div>
-          <span title="Sign-in arrives with Supabase" className="rounded-lg p-2 text-ink-faint">
-            <LogIn size={16} />
-          </span>
+        <AccountCard onClose={onClose} />
+      </div>
+    </div>
+  );
+}
+
+function AccountCard({ onClose }: { onClose?: () => void }) {
+  const { user, ready, syncing, syncError, openAuth } = useAuth();
+  const name = displayName(user);
+  const avatar = avatarUrl(user);
+
+  if (!user) {
+    return (
+      <button
+        onClick={() => {
+          openAuth("signin");
+          onClose?.();
+        }}
+        disabled={!ready}
+        className="group flex w-full items-center gap-3 rounded-2xl border border-glow/25 bg-gradient-to-r from-glow/10 to-glow-2/10 p-3 text-left transition hover:border-glow/50"
+      >
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-glow-2 to-glow text-abyss-0">
+          <LogIn size={16} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="text-sm font-medium text-ink">Sign in to sync</div>
+          <div className="text-[11px] text-ink-faint">Your chats on every device</div>
+        </div>
+      </button>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-3 rounded-2xl border border-line bg-white/[0.03] p-3">
+      {avatar ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={avatar} alt="" referrerPolicy="no-referrer" className="h-9 w-9 rounded-full object-cover ring-2 ring-glow/40" />
+      ) : (
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-glow-2 to-glow font-display text-sm font-bold text-abyss-0">
+          {name.slice(0, 1).toUpperCase()}
+        </div>
+      )}
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-sm text-ink">{name}</div>
+        <div className={clsx("flex items-center gap-1 text-[11px]", syncError ? "text-[#ffb3c1]" : "text-ink-faint")}>
+          {syncing ? (
+            <>
+              <Loader2 size={11} className="animate-spin" /> Syncing…
+            </>
+          ) : syncError ? (
+            <span className="flex items-center gap-1 truncate" title={syncError}>
+              <CloudOff size={11} /> {syncError}
+            </span>
+          ) : (
+            <>
+              <CloudCheck size={11} className="text-glow" /> Synced across devices
+            </>
+          )}
         </div>
       </div>
+      <button
+        onClick={() => void signOut()}
+        className="rounded-lg p-2 text-ink-faint transition hover:bg-white/5 hover:text-ink"
+        aria-label="Sign out"
+        title="Sign out"
+      >
+        <LogOut size={16} />
+      </button>
     </div>
   );
 }

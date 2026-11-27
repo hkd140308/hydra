@@ -12,6 +12,8 @@ import MessageItem from "./MessageItem";
 import TokenHUD from "./TokenHUD";
 import SettingsDialog from "./SettingsDialog";
 import Intro from "./Intro";
+import AuthDialog from "./AuthDialog";
+import { initAuth, useAuth } from "@/lib/auth";
 import { useHydra, useActiveChat } from "@/lib/store";
 import { useLive } from "@/lib/live";
 import { useChatEngine } from "@/lib/engine";
@@ -35,6 +37,9 @@ export default function HydraApp() {
   const streamingChatId = useLive((s) => s.streamingChatId);
   const mode = useLive((s) => s.mode);
   const { send, regenerate, editAndResend, stop } = useChatEngine();
+  const user = useAuth((s) => s.user);
+  const authReady = useAuth((s) => s.ready);
+  const openAuth = useAuth((s) => s.openAuth);
 
   const [drawer, setDrawer] = useState(false);
   const [hud, setHud] = useState(false);
@@ -89,6 +94,8 @@ export default function HydraApp() {
     },
     [send],
   );
+
+  useEffect(() => initAuth(), []);
 
   // ── keyboard shortcuts ──
   useEffect(() => {
@@ -203,6 +210,15 @@ export default function HydraApp() {
                 <p className="mx-auto mt-3 max-w-md text-sm text-ink-dim">
                   {persona.emoji} {persona.title}. Ask in English, Hinglish or हिन्दी, by typing or with your voice.
                 </p>
+                {authReady && !user && (
+                  <button
+                    onClick={() => openAuth("signup")}
+                    className="mt-4 inline-flex items-center gap-2 rounded-full border border-glow/30 bg-glow/10 px-4 py-1.5 text-xs text-[#b9fff7] transition hover:border-glow/60 hover:bg-glow/15"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-glow shadow-[0_0_8px_#3ef2e0]" />
+                    Sign in to keep your chats on every device
+                  </button>
+                )}
               </motion.div>
 
               <div className="mt-7 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
@@ -293,6 +309,7 @@ export default function HydraApp() {
       </AnimatePresence>
 
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <AuthDialog />
     </div>
   );
 }

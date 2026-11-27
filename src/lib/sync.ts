@@ -1,0 +1,198 @@
+"use client";
+
+import { supabase } from "./supabase";
+import { useHydra, type Chat, type DayStat, type Settings } from "./store";
+import { useLive } from "./live";
+import { useAuth } from "./auth";
+
+interface ChatRow {
+  id: string;
+  title: string;
+  persona_id: string;
+  messages: Chat["messages"];
+  created_at: string;
+  updated_at: string;
+}
+
+const toRow = (c: Chat) => ({
+  id: c.id,
+  title: c.title,
+  persona_id: c.personaId,
+  messages: c.messages,
+  created_at: new Date(c.createdAt).toISOString(),
+  updated_at: new Date(c.updatedAt).toISOString(),
+});
+
+const fromRow = (r: ChatRow): Chat => ({
+  id: r.id,
+  title: r.title,
+  personaId: r.persona_id,
+  messages: r.messages ?? [],
+  createdAt: Date.parse(r.created_at),
+  updatedAt: Date.parse(r.updated_at),
+});
+
+/** Settings that follow you across devices (device-specific ones stay local). */
+type SyncedSettings = Pick<Settings, "headId" | "auto" | "personaId" | "lang" | "voiceEngine" | "aiVoice" | "rate" | "autoSpeak" | "sound">;
+const pickSettings = (s: Settings): SyncedSettings => ({
+  headId: s.headId,
+  auto: s.auto,
+  personaId: s.personaId,
+  lang: s.lang,
+  voiceEngine: s.voiceEngine,
+  aiVoice: s.aiVoice,
+  rate: s.rate,
+  autoSpeak: s.autoSpeak,
+  sound: s.sound,
+});
+
+let userId: string | null = null;
+let unsub: (() => void) | null = null;
+let timer: ReturnType<typeof setTimeout> | null = null;
+// Last version of each chat we know the server has (by object identity).
+let synced = new Map<string, Chat>();
+let syncedSettings: Settings | null = null;
+let syncedDaily: Record<string, DayStat> | null = null;
+
+function setError(e: unknown) {
+  const msg = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: string }).message) : String(e);
+  console.warn("Hydra sync:", msg);
+  const friendly = /relation .* does not exist|could not find the table/i.test(msg)
+    ? "Cloud sync isn't set up yet (database tables missing)."
+    : "Cloud sync hiccup. Will retry.";
+  useAuth.setState({ syncError: friendly });
+}
+
+async function flush() {
+  timer = null;
+  if (!userId) return;
+  const sb = supabase();
+  const { chats, settings, daily } = useHydra.getState();
+  const streaming = useLive.getState().streamingChatId;
+
+  const dirty = chats.filter((c) => c.messages.length > 0 && c.id !== streaming && synced.get(c.id) !== c);
+  const liveIds = new Set(chats.map((c) => c.id));
+  const removed = [...synced.keys()].filter((id) => !liveIds.has(id));
+
+  try {
+    if (dirty.length) {
+      const { error } = await sb.from("chats").upsert(dirty.map(toRow), { onConflict: "id" });
+      if (error) throw error;
+      dirty.forEach((c) => synced.set(c.id, c));
+    }
+    if (removed.length) {
+      const { error } = await sb.from("chats").delete().in("id", removed);
+      if (error) throw error;
+      removed.forEach((id) => synced.delete(id));
+    }
+    if (settings !== syncedSettings || daily !== syncedDaily) {
+      const { error } = await sb
+        .from("user_settings")
+        .upsert({ user_id: userId, settings: pickSettings(settings), daily, updated_at: new Date().toISOString() });
+      if (error) throw error;
+      syncedSettings = settings;
+      syncedDaily = daily;
+    }
+    useAuth.setState({ syncError: null });
+  } catch (e) {
+    setError(e);
+    schedule(8000);
+  }
+}
+
+function schedule(ms = 1200) {
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(flush, ms);
+}
+
+/** Pull the account's chats, merge with this device's chats, then keep both in sync. */
+export async function startSync(uid: string) {
+  if (userId === uid) return;
+  await stopSync({ clearLocal: false });
+  userId = uid;
+  useAuth.setState({ syncing: true, syncError: null });
+  const sb = supabase();
+
+  try {
+    const [chatsRes, setRes] = await Promise.all([
+      sb.from("chats").select("id,title,persona_id,messages,created_at,updated_at").order("updated_at", { ascending: false }),
+      sb.from("user_settings").select("settings,daily").maybeSingle(),
+    ]);
+    if (chatsRes.error) throw chatsRes.error;
+    if (setRes.error) throw setRes.error;
+    if (userId !== uid) return;
+
+    const remote = (chatsRes.data as ChatRow[]).map(fromRow);
+    const st = useHydra.getState();
+    const byId = new Map<string, Chat>();
+    synced = new Map();
+    for (const c of remote) {
+      byId.set(c.id, c);
+      synced.set(c.id, c);
+    }
+    // Local chats (e.g. made as a guest) join the account; the newer copy wins.
+    for (const c of st.chats) {
+      const r = byId.get(c.id);
+      if (!r || c.updatedAt > r.updatedAt) byId.set(c.id, c);
+    }
+    const merged = [...byId.values()].sort((a, b) => b.updatedAt - a.updatedAt);
+
+    const remoteSettings = (setRes.data?.settings ?? null) as Partial<SyncedSettings> | null;
+    const remoteDaily = (setRes.data?.daily ?? {}) as Record<string, DayStat>;
+    const daily: Record<string, DayStat> = { ...remoteDaily };
+    for (const [d, s] of Object.entries(st.daily)) {
+      const r = daily[d];
+      daily[d] = r
+        ? {
+            prompt: Math.max(r.prompt, s.prompt),
+            completion: Math.max(r.completion, s.completion),
+            reasoning: Math.max(r.reasoning, s.reasoning),
+            messages: Math.max(r.messages, s.messages),
+          }
+        : s;
+    }
+
+    useHydra.setState({
+      chats: merged,
+      activeId: merged.some((c) => c.id === st.activeId) ? st.activeId : null,
+      settings: remoteSettings ? { ...st.settings, ...remoteSettings } : st.settings,
+      daily,
+    });
+    syncedSettings = null; // force one push of the merged settings
+    syncedDaily = null;
+
+    unsub = useHydra.subscribe((s, prev) => {
+      if (s.chats !== prev.chats || s.settings !== prev.settings || s.daily !== prev.daily) schedule();
+    });
+    // Also flush when a reply finishes streaming.
+    const unsubLive = useLive.subscribe((s, prev) => {
+      if (prev.streamingChatId && !s.streamingChatId) schedule(300);
+    });
+    const u = unsub;
+    unsub = () => {
+      u();
+      unsubLive();
+    };
+    schedule(200);
+  } catch (e) {
+    setError(e);
+  } finally {
+    useAuth.setState({ syncing: false });
+  }
+}
+
+export async function stopSync({ clearLocal }: { clearLocal: boolean }) {
+  if (timer) {
+    clearTimeout(timer);
+    timer = null;
+    if (userId) await flush(); // don't lose the last few seconds
+  }
+  unsub?.();
+  unsub = null;
+  userId = null;
+  synced = new Map();
+  syncedSettings = null;
+  syncedDaily = null;
+  // On a shared device, signing out removes this account's chats from the screen.
+  if (clearLocal) useHydra.setState({ chats: [], activeId: null, daily: {} });
+}
