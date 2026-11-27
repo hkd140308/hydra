@@ -291,6 +291,13 @@ body {
   border: 1px solid var(--line);
   padding: 0.45em 0.75em;
   text-align: left;
+  /* keep whole words in cells; the table scrolls sideways on small screens */
+  overflow-wrap: normal;
+  word-break: normal;
+  min-width: 5.5em;
+}
+.prose-hydra th {
+  white-space: nowrap;
 }
 .prose-hydra th {
   background: rgba(62, 242, 224, 0.08);
