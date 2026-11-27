@@ -1,0 +1,152 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useLive } from "@/lib/live";
+
+interface P {
+  x: number;
+  y: number;
+  r: number;
+  vx: number;
+  vy: number;
+  hue: number;
+  tw: number;
+}
+
+// Deep-ocean backdrop: light shafts from the surface + bioluminescent plankton
+// that drift upward and glow brighter near the cursor and when Hydra is active.
+export default function AbyssBackground() {
+  const ref = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = ref.current!;
+    const ctx = canvas.getContext("2d")!;
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let w = 0,
+      h = 0,
+      dpr = 1;
+    let parts: P[] = [];
+    const mouse = { x: -9999, y: -9999 };
+    let raf = 0;
+    let t = 0;
+
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = canvas.clientWidth;
+      h = canvas.clientHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.round(Math.min(160, (w * h) / 9000));
+      parts = Array.from({ length: count }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        r: Math.random() * 1.8 + 0.3,
+        vx: (Math.random() - 0.5) * 0.12,
+        vy: -(Math.random() * 0.25 + 0.05),
+        hue: Math.random() < 0.75 ? 172 : 258,
+        tw: Math.random() * Math.PI * 2,
+      }));
+    };
+
+    const onMove = (e: PointerEvent) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    };
+
+    const draw = () => {
+      t += 1;
+      const { mode, level } = useLive.getState();
+      const energy = mode === "idle" ? 0 : 0.35 + level * 0.65;
+      ctx.clearRect(0, 0, w, h);
+
+      // Light shafts from the surface
+      ctx.save();
+      ctx.globalCompositeOperation = "lighter";
+      for (let i = 0; i < 5; i++) {
+        const base = (w / 5) * i + Math.sin(t / 400 + i * 1.7) * 60;
+        const g = ctx.createLinearGradient(0, 0, 0, h * 0.85);
+        const a = 0.035 + 0.02 * Math.sin(t / 220 + i);
+        g.addColorStop(0, `rgba(120, 230, 255, ${a})`);
+        g.addColorStop(1, "rgba(120, 230, 255, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.moveTo(base - 40, 0);
+        ctx.lineTo(base + 60, 0);
+        ctx.lineTo(base + 220 + Math.sin(t / 300 + i) * 40, h * 0.85);
+        ctx.lineTo(base - 140, h * 0.85);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Plankton
+      for (const p of parts) {
+        if (!reduce) {
+          p.x += p.vx + Math.sin((p.y + t) / 90) * 0.08;
+          p.y += p.vy * (1 + energy * 2.5);
+        }
+        if (p.y < -10) {
+          p.y = h + 10;
+          p.x = Math.random() * w;
+        }
+        if (p.x < -10) p.x = w + 10;
+        if (p.x > w + 10) p.x = -10;
+        const dx = p.x - mouse.x,
+          dy = p.y - mouse.y;
+        const d = Math.sqrt(dx * dx + dy * dy);
+        const near = Math.max(0, 1 - d / 180);
+        if (near > 0 && !reduce) {
+          p.x += (dx / (d || 1)) * near * 0.9;
+          p.y += (dy / (d || 1)) * near * 0.9;
+        }
+        const tw = 0.5 + 0.5 * Math.sin(t / 30 + p.tw);
+        const alpha = Math.min(1, 0.15 + tw * 0.45 + near * 0.8 + energy * 0.3);
+        const r = p.r * (1 + near * 1.6 + energy * 0.6);
+        const grd = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 6);
+        grd.addColorStop(0, `hsla(${p.hue}, 95%, 72%, ${alpha})`);
+        grd.addColorStop(1, `hsla(${p.hue}, 95%, 60%, 0)`);
+        ctx.fillStyle = grd;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, r * 6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+      raf = requestAnimationFrame(draw);
+    };
+
+    resize();
+    draw();
+    window.addEventListener("resize", resize);
+    window.addEventListener("pointermove", onMove);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("resize", resize);
+      window.removeEventListener("pointermove", onMove);
+    };
+  }, []);
+
+  return (
+    <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      <div
+        className="absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(120% 80% at 50% -10%, #0b3352 0%, #061a33 30%, #030a18 60%, #01040b 100%)",
+        }}
+      />
+      <div
+        className="absolute -left-1/4 top-1/3 h-[60vmax] w-[60vmax] rounded-full opacity-30 blur-3xl"
+        style={{ background: "radial-gradient(circle, rgba(167,139,250,0.35), transparent 60%)" }}
+      />
+      <div
+        className="absolute -right-1/4 bottom-0 h-[55vmax] w-[55vmax] rounded-full opacity-30 blur-3xl"
+        style={{ background: "radial-gradient(circle, rgba(62,242,224,0.28), transparent 60%)" }}
+      />
+      <canvas ref={ref} className="absolute inset-0 h-full w-full" />
+      <div
+        className="absolute inset-0"
+        style={{ background: "radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%)" }}
+      />
+    </div>
+  );
+}

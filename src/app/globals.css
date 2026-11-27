@@ -1,26 +1,354 @@
 @import "tailwindcss";
 
+/* ───────────────── Hydra · Abyss theme ───────────────── */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --abyss-0: #01040b;
+  --abyss-1: #030a18;
+  --abyss-2: #071428;
+  --abyss-3: #0c1f3a;
+  --ink: #e6f6ff;
+  --ink-dim: #8aa7c2;
+  --ink-faint: #4b6683;
+  --glow: #3ef2e0; /* bioluminescent cyan */
+  --glow-2: #a78bfa; /* deep-sea violet */
+  --glow-3: #60a5fa; /* abyss blue */
+  --ember: #f97316;
+  --gold: #facc15;
+  --danger: #fb7185;
+  --line: rgba(120, 200, 255, 0.12);
+  --glass: rgba(8, 22, 44, 0.55);
+  --glass-strong: rgba(6, 16, 34, 0.82);
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-abyss-0: var(--abyss-0);
+  --color-abyss-1: var(--abyss-1);
+  --color-abyss-2: var(--abyss-2);
+  --color-abyss-3: var(--abyss-3);
+  --color-ink: var(--ink);
+  --color-ink-dim: var(--ink-dim);
+  --color-ink-faint: var(--ink-faint);
+  --color-glow: var(--glow);
+  --color-glow-2: var(--glow-2);
+  --color-glow-3: var(--glow-3);
+  --color-ember: var(--ember);
+  --color-gold: var(--gold);
+  --color-danger: var(--danger);
+  --color-line: var(--line);
+  --font-display: "Unbounded", "Sora", system-ui, sans-serif;
+  --font-sans: "Sora", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html,
+body {
+  height: 100%;
+  background: var(--abyss-0);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: none;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  overflow: hidden;
+}
+
+::selection {
+  background: rgba(62, 242, 224, 0.3);
+  color: #fff;
+}
+
+/* Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(62, 242, 224, 0.25) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: rgba(62, 242, 224, 0.2);
+  border-radius: 999px;
+}
+
+/* Glass panels */
+.glass {
+  background: linear-gradient(180deg, rgba(14, 34, 64, 0.55), rgba(5, 14, 30, 0.6));
+  border: 1px solid var(--line);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 20px 60px -20px rgba(0, 0, 0, 0.6);
+}
+.glass-strong {
+  background: var(--glass-strong);
+  border: 1px solid var(--line);
+  backdrop-filter: blur(24px) saturate(150%);
+  -webkit-backdrop-filter: blur(24px) saturate(150%);
+}
+
+/* Animated gradient border (used on the composer) */
+.glow-border {
+  position: relative;
+  isolation: isolate;
+}
+.glow-border::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: conic-gradient(
+    from var(--angle, 0deg),
+    rgba(62, 242, 224, 0.05),
+    rgba(62, 242, 224, 0.7),
+    rgba(167, 139, 250, 0.6),
+    rgba(96, 165, 250, 0.1),
+    rgba(62, 242, 224, 0.05)
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  animation: spin-angle 6s linear infinite;
+  z-index: -1;
+  opacity: 0.55;
+  transition: opacity 0.3s;
+}
+.glow-border:focus-within::before {
+  opacity: 1;
+}
+@property --angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes spin-angle {
+  to {
+    --angle: 360deg;
+  }
+}
+
+.text-glow {
+  text-shadow:
+    0 0 18px rgba(62, 242, 224, 0.55),
+    0 0 40px rgba(62, 242, 224, 0.25);
+}
+
+.hydra-title {
+  font-family: var(--font-display);
+  background: linear-gradient(180deg, #ffffff 0%, #b9fff7 40%, #3ef2e0 75%, #1b7f9a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 24px rgba(62, 242, 224, 0.35));
+}
+
+/* Shimmering text for "thinking" */
+.shimmer {
+  background: linear-gradient(90deg, var(--ink-faint) 0%, var(--glow) 50%, var(--ink-faint) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 1.6s linear infinite;
+}
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Streaming caret */
+.caret::after {
+  content: "";
+  display: inline-block;
+  width: 0.55em;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  border-radius: 2px;
+  background: var(--glow);
+  box-shadow: 0 0 12px var(--glow);
+  animation: blink 1s steps(2) infinite;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ── Markdown inside answers ── */
+.prose-hydra {
+  line-height: 1.72;
+  font-size: 0.97rem;
+  color: #d9ecfa;
+  overflow-wrap: anywhere;
+}
+.prose-hydra > *:first-child {
+  margin-top: 0;
+}
+.prose-hydra > *:last-child {
+  margin-bottom: 0;
+}
+.prose-hydra p {
+  margin: 0.65em 0;
+}
+.prose-hydra h1,
+.prose-hydra h2,
+.prose-hydra h3,
+.prose-hydra h4 {
+  font-family: var(--font-display);
+  color: #f2fbff;
+  line-height: 1.3;
+  margin: 1.2em 0 0.5em;
+  font-weight: 600;
+}
+.prose-hydra h1 {
+  font-size: 1.35rem;
+}
+.prose-hydra h2 {
+  font-size: 1.15rem;
+}
+.prose-hydra h3 {
+  font-size: 1.02rem;
+  color: var(--glow);
+}
+.prose-hydra strong {
+  color: #fff;
+  font-weight: 600;
+}
+.prose-hydra a {
+  color: var(--glow);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.prose-hydra ul,
+.prose-hydra ol {
+  margin: 0.6em 0;
+  padding-left: 1.4em;
+}
+.prose-hydra ul {
+  list-style: none;
+}
+.prose-hydra ul > li {
+  position: relative;
+}
+.prose-hydra ul > li::before {
+  content: "";
+  position: absolute;
+  left: -1em;
+  top: 0.72em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--glow);
+  box-shadow: 0 0 8px var(--glow);
+}
+.prose-hydra ol {
+  list-style: decimal;
+}
+.prose-hydra ol > li::marker {
+  color: var(--glow);
+  font-weight: 600;
+}
+.prose-hydra li {
+  margin: 0.3em 0;
+}
+.prose-hydra blockquote {
+  border-left: 3px solid var(--glow-2);
+  background: rgba(167, 139, 250, 0.07);
+  padding: 0.5em 1em;
+  margin: 0.8em 0;
+  border-radius: 0 10px 10px 0;
+  color: #cdd9ff;
+}
+.prose-hydra code:not(pre code) {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  background: rgba(62, 242, 224, 0.1);
+  border: 1px solid rgba(62, 242, 224, 0.18);
+  color: #9ffcf1;
+  padding: 0.1em 0.4em;
+  border-radius: 6px;
+}
+.prose-hydra table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  display: block;
+  overflow-x: auto;
+}
+.prose-hydra th,
+.prose-hydra td {
+  border: 1px solid var(--line);
+  padding: 0.45em 0.75em;
+  text-align: left;
+}
+.prose-hydra th {
+  background: rgba(62, 242, 224, 0.08);
+  color: #eafffc;
+}
+.prose-hydra hr {
+  border: none;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--glow), transparent);
+  margin: 1.4em 0;
+  opacity: 0.4;
+}
+.prose-hydra .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.3em 0;
+}
+
+/* Code highlighting (highlight.js classes), tuned for the abyss */
+.hljs {
+  color: #d6e9ff;
+}
+.hljs-keyword,
+.hljs-selector-tag,
+.hljs-built_in {
+  color: #c4a7ff;
+}
+.hljs-string,
+.hljs-attr {
+  color: #7ff7d4;
+}
+.hljs-number,
+.hljs-literal {
+  color: #ffb86b;
+}
+.hljs-comment {
+  color: #5b7899;
+  font-style: italic;
+}
+.hljs-title,
+.hljs-function {
+  color: #7cc4ff;
+}
+.hljs-variable,
+.hljs-params {
+  color: #f3f8ff;
+}
+.hljs-meta,
+.hljs-type {
+  color: #ff9ecb;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

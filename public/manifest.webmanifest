@@ -1,0 +1,12 @@
+{
+  "name": "Hydra — Many heads. One mind.",
+  "short_name": "Hydra",
+  "description": "A multi-headed AI companion with voices, personas and a live token dashboard.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#01040b",
+  "theme_color": "#01040b",
+  "icons": [
+    { "src": "/hydra.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

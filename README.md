@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🐉 Hydra — Many heads. One mind.
 
-## Getting Started
+Hydra is a multi-headed AI chatbot with a living 3D core, multiple voices, personas, English + Hinglish + हिन्दी replies, and a real-time token dashboard. It works on phones and laptops.
 
-First, run the development server:
+## Features
+
+- **3D Hydra orb** (React Three Fiber + bloom) that reacts live: breathes when idle, glows when listening, swirls when thinking and pulses with the voice when speaking
+- **Cinematic intro** with synthesized deep-sea sound design
+- **Three heads (models)** on Groq: Leviathan (gpt-oss 120B), Viper (Qwen 3.8 27B) and Sprite (gpt-oss 20B), with **auto-switching** when a head is rate-limited
+- **Five personas**: Hydra, The Professor, The Coder, The Roaster and The Sage, each with its own voice
+- **Languages**: English, Hinglish, हिन्दी
+- **Voice**: speak your question (Groq Whisper), hear the answer (Groq Orpheus AI voices or the device's voices, including Hindi)
+- **Token Reactor dashboard**: context ring, input/output/thinking split, tokens/sec, first-token latency, chat and daily totals, 7-day chart, live free-quota batteries, and a "would cost" estimate
+- **Rich answers**: Markdown, tables, KaTeX math, highlighted code with copy, and Hydra's collapsible "thoughts"
+- Chat history with search, edit & resend, regenerate, export to Markdown, and keyboard shortcuts (`/`, `Enter`, `Ctrl/⌘+K`, `Esc`)
+- Installable as an app (PWA manifest); honours reduced-motion settings
+
+## Run locally
 
 ```bash
+npm install
+cp .env.example .env.local   # then add your GROQ_API_KEY
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Deploy (Vercel)
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+1. Import this repo at vercel.com/new.
+2. Add the environment variable `GROQ_API_KEY` (and optionally `OPENROUTER_API_KEY`, `GEMINI_API_KEY`).
+3. Deploy.
 
-## Learn More
+API keys live only on the server (`/api/*` routes) and are never sent to the browser.
 
-To learn more about Next.js, take a look at the following resources:
+## Stack
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · React Three Fiber · Framer Motion · Zustand · Groq API
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Roadmap
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Supabase login (Google + email/password) and chats synced across devices
+- Council Mode (several heads answer, one judge merges the best answer)
+- Study Mode (upload notes/PDF → summary, flashcards, quiz)
+- Live web search with sources (Gemini)

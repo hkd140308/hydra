@@ -1,0 +1,298 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowDown } from "lucide-react";
+import AbyssBackground from "./AbyssBackground";
+import Sidebar from "./Sidebar";
+import TopBar from "./TopBar";
+import Composer from "./Composer";
+import MessageItem from "./MessageItem";
+import TokenHUD from "./TokenHUD";
+import SettingsDialog from "./SettingsDialog";
+import Intro from "./Intro";
+import { useHydra, useActiveChat } from "@/lib/store";
+import { useLive } from "@/lib/live";
+import { useChatEngine } from "@/lib/engine";
+import { getPersona } from "@/lib/personas";
+import { speak, stopSpeaking } from "@/lib/voice";
+
+const HydraOrb = dynamic(() => import("./HydraOrb"), {
+  ssr: false,
+  loading: () => <div className="h-full w-full animate-pulse rounded-full bg-glow/10 blur-2xl" />,
+});
+
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? "Burning the midnight oil" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
+}
+
+export default function HydraApp() {
+  const settings = useHydra((s) => s.settings);
+  const setSettings = useHydra((s) => s.setSettings);
+  const chat = useActiveChat();
+  const streamingChatId = useLive((s) => s.streamingChatId);
+  const mode = useLive((s) => s.mode);
+  const { send, regenerate, editAndResend, stop } = useChatEngine();
+
+  const [drawer, setDrawer] = useState(false);
+  const [hud, setHud] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [stuck, setStuck] = useState(true);
+  const scroller = useRef<HTMLDivElement>(null);
+  const mainRef = useRef<HTMLElement>(null);
+  const [compact, setCompact] = useState(false);
+
+  // Narrow main column: float the mini orb just below the top bar instead of inside it.
+  useEffect(() => {
+    const el = mainRef.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setCompact(e.contentRect.width < 820));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const personaId = chat?.personaId ?? settings.personaId;
+  const persona = getPersona(personaId);
+  const messages = chat?.messages ?? [];
+  const hasMessages = messages.length > 0;
+  const busy = streamingChatId !== null;
+
+  // ── auto-scroll while streaming, unless the user scrolled up ──
+  const lastLen = messages[messages.length - 1]?.content.length ?? 0;
+  useEffect(() => {
+    const el = scroller.current;
+    if (el && stuck && messages.length) el.scrollTo({ top: el.scrollHeight, behavior: busy ? "auto" : "smooth" });
+  }, [messages.length, lastLen, stuck, busy]);
+
+  // A fresh (empty) conversation always starts at the top.
+  useEffect(() => {
+    if (!hasMessages) scroller.current?.scrollTo({ top: 0 });
+  }, [chat?.id, hasMessages]);
+
+  const onScroll = () => {
+    const el = scroller.current;
+    if (!el) return;
+    setStuck(el.scrollHeight - el.scrollTop - el.clientHeight < 80);
+  };
+
+  const handleSend = useCallback(
+    async (text: string, viaVoice: boolean) => {
+      stopSpeaking();
+      setStuck(true);
+      const replyId = await send(text);
+      const st = useHydra.getState();
+      const c = st.chats.find((x) => x.id === st.activeId);
+      const reply = c?.messages.find((m) => m.id === replyId);
+      if (reply?.content && (viaVoice || st.settings.autoSpeak)) void speak(reply.content, reply.id, c!.personaId);
+    },
+    [send],
+  );
+
+  // ── keyboard shortcuts ──
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        stopSpeaking();
+        useHydra.getState().setActive(null);
+      } else if (e.key === "Escape") {
+        if (useLive.getState().streamingChatId) stop();
+        stopSpeaking();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [stop]);
+
+  const statusText =
+    mode === "listening" ? "Listening…" : mode === "thinking" ? "Thinking…" : mode === "streaming" ? "Answering…" : mode === "speaking" ? "Speaking…" : null;
+
+  return (
+    <div className="flex h-[100dvh] w-full overflow-hidden text-ink">
+      <AbyssBackground />
+
+      <AnimatePresence>{!settings.introSeen && <Intro onEnter={() => setSettings({ introSeen: true })} />}</AnimatePresence>
+
+      {/* Sidebar: fixed on desktop, drawer on mobile */}
+      <aside className="glass hidden w-[290px] shrink-0 border-y-0 border-l-0 lg:block">
+        <Sidebar onOpenSettings={() => setSettingsOpen(true)} />
+      </aside>
+      <AnimatePresence>
+        {drawer && (
+          <>
+            <motion.div
+              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm lg:hidden"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setDrawer(false)}
+            />
+            <motion.aside
+              className="glass-strong fixed inset-y-0 left-0 z-50 w-[86vw] max-w-[320px] lg:hidden"
+              initial={{ x: "-100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "-100%" }}
+              transition={{ type: "spring", stiffness: 320, damping: 34 }}
+            >
+              <Sidebar onClose={() => setDrawer(false)} onOpenSettings={() => setSettingsOpen(true)} />
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Main column */}
+      <main ref={mainRef} className="relative flex min-w-0 flex-1 flex-col">
+        <TopBar onMenu={() => setDrawer(true)} onTokens={() => setHud(true)} />
+
+        {/* The one orb: big on the welcome screen, compact while chatting */}
+        <motion.div
+          className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2"
+          style={{ mixBlendMode: "screen", maskImage: "radial-gradient(circle closest-side at 50% 50%, #000 48%, transparent 92%)", WebkitMaskImage: "radial-gradient(circle closest-side at 50% 50%, #000 48%, transparent 92%)" }}
+          initial={false}
+          animate={
+            hasMessages
+              ? compact
+                ? { top: 62, width: 52, height: 52, opacity: 1 }
+                : { top: 6, width: 64, height: 64, opacity: 1 }
+              : { top: 52, width: "min(46vmin, 320px)", height: "min(46vmin, 320px)", opacity: 1 }
+          }
+          transition={{ type: "spring", stiffness: 90, damping: 20 }}
+        >
+          {settings.introSeen && <HydraOrb accent={persona.color} sparkles={!hasMessages} />}
+        </motion.div>
+        <AnimatePresence>
+          {hasMessages && statusText && (
+            <motion.div
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className={`shimmer pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 text-[10px] uppercase tracking-[0.3em] ${compact ? "top-[114px]" : "top-[70px]"}`}
+            >
+              {statusText}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div
+          ref={scroller}
+          onScroll={onScroll}
+          className="relative flex-1 overflow-y-auto overflow-x-hidden"
+          style={{
+            maskImage: "linear-gradient(to bottom, transparent 0, #000 56px, #000 calc(100% - 12px), transparent 100%)",
+            WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 56px, #000 calc(100% - 12px), transparent 100%)",
+          }}
+        >
+          {!hasMessages ? (
+            <div className="mx-auto flex min-h-full max-w-3xl flex-col items-center px-4 pb-6 pt-[calc(min(46vmin,320px)-14px)]">
+              <div className="flex-1" />
+              <motion.div
+                key={persona.id}
+                initial={{ opacity: 0, y: 14 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.6 }}
+                className="text-center"
+              >
+                <div className="text-xs uppercase tracking-[0.35em] text-ink-faint">{greeting()}, diver</div>
+                <h1 className="mt-3 font-display text-3xl font-semibold leading-tight sm:text-5xl">
+                  <span className="text-ink">What shall </span>
+                  <span className="hydra-title">{persona.name === "Hydra" ? "Hydra" : persona.name}</span>
+                  <span className="text-ink"> uncover?</span>
+                </h1>
+                <p className="mx-auto mt-3 max-w-md text-sm text-ink-dim">
+                  {persona.emoji} {persona.title}. Ask in English, Hinglish or हिन्दी, by typing or with your voice.
+                </p>
+              </motion.div>
+
+              <div className="mt-7 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
+                {persona.starters.map((s, i) => (
+                  <motion.button
+                    key={persona.id + s.title}
+                    initial={{ opacity: 0, y: 16 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.15 + i * 0.07 }}
+                    whileHover={{ y: -3 }}
+                    onClick={() => handleSend(s.prompt, false)}
+                    className="glass group relative overflow-hidden rounded-2xl p-4 text-left transition hover:border-glow/40"
+                  >
+                    <span
+                      className="absolute -right-10 -top-10 h-24 w-24 rounded-full opacity-0 blur-2xl transition group-hover:opacity-40"
+                      style={{ background: persona.color }}
+                    />
+                    <div className="text-sm font-semibold text-ink">{s.title}</div>
+                    <div className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-faint">{s.prompt}</div>
+                  </motion.button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className={`mx-auto max-w-3xl space-y-6 px-4 pb-8 sm:px-6 ${compact ? "pt-24" : "pt-16"}`}>
+              {messages.map((m, i) => (
+                <MessageItem
+                  key={m.id}
+                  msg={m}
+                  personaId={chat!.personaId}
+                  streaming={busy && streamingChatId === chat!.id && i === messages.length - 1 && m.role === "assistant"}
+                  onRegenerate={() => chat && !busy && regenerate(chat.id, m.id)}
+                  onEdit={(t) => chat && !busy && editAndResend(chat.id, m.id, t)}
+                />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <AnimatePresence>
+          {hasMessages && !stuck && (
+            <motion.button
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 10 }}
+              onClick={() => setStuck(true)}
+              className="glass absolute bottom-32 left-1/2 z-20 flex h-10 w-10 -translate-x-1/2 items-center justify-center rounded-full text-glow"
+              aria-label="Scroll to latest"
+            >
+              <ArrowDown size={18} />
+            </motion.button>
+          )}
+        </AnimatePresence>
+
+        <div className="relative z-20 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 sm:px-5 sm:pb-5">
+          <Composer onSend={handleSend} onStop={stop} busy={busy} personaId={personaId} />
+        </div>
+      </main>
+
+      {/* Token dashboard: side panel on wide screens, bottom sheet elsewhere */}
+      <aside className="glass hidden w-[330px] shrink-0 border-y-0 border-r-0 xl:block">
+        <TokenHUD />
+      </aside>
+      <AnimatePresence>
+        {hud && (
+          <>
+            <motion.div
+              className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm xl:hidden"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setHud(false)}
+            />
+            <motion.div
+              className="glass-strong fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] rounded-t-[32px] sm:inset-x-auto sm:right-4 sm:bottom-4 sm:w-[380px] sm:rounded-[32px] xl:hidden"
+              initial={{ y: "100%" }}
+              animate={{ y: 0 }}
+              exit={{ y: "100%" }}
+              transition={{ type: "spring", stiffness: 300, damping: 32 }}
+            >
+              <div className="mx-auto mt-2 h-1.5 w-12 rounded-full bg-white/15 sm:hidden" />
+              <div className="max-h-[calc(85dvh-14px)] overflow-y-auto">
+                <TokenHUD onClose={() => setHud(false)} />
+              </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+    </div>
+  );
+}

@@ -1,0 +1,191 @@
+"use client";
+
+import { create } from "zustand";
+import { persist, createJSONStorage } from "zustand/middleware";
+import { DEFAULT_HEAD } from "./models";
+import type { Language } from "./personas";
+
+export interface Usage {
+  prompt: number;
+  completion: number;
+  reasoning: number;
+  completionTime: number | null; // seconds spent generating (from provider)
+  firstTokenMs: number | null;
+  totalMs: number;
+}
+
+export interface Limits {
+  requestsLimit: number | null;
+  requestsRemaining: number | null;
+  tokensLimit: number | null;
+  tokensRemaining: number | null;
+  requestsReset: string | null;
+  tokensReset: string | null;
+}
+
+export interface Message {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  reasoning?: string;
+  headId?: string;
+  usage?: Usage;
+  error?: string;
+  createdAt: number;
+}
+
+export interface Chat {
+  id: string;
+  title: string;
+  personaId: string;
+  createdAt: number;
+  updatedAt: number;
+  messages: Message[];
+}
+
+export interface DayStat {
+  prompt: number;
+  completion: number;
+  reasoning: number;
+  messages: number;
+}
+
+export type VoiceEngine = "ai" | "device";
+
+export interface Settings {
+  headId: string;
+  auto: boolean;
+  personaId: string;
+  lang: Language;
+  voiceEngine: VoiceEngine;
+  aiVoice: Record<string, string>; // persona id -> AI voice id
+  deviceVoice: string | null; // SpeechSynthesisVoice.voiceURI
+  autoSpeak: boolean;
+  rate: number;
+  sound: boolean;
+  introSeen: boolean;
+}
+
+interface State {
+  chats: Chat[];
+  activeId: string | null;
+  settings: Settings;
+  limits: Limits | null;
+  daily: Record<string, DayStat>;
+
+  newChat: () => string;
+  setActive: (id: string | null) => void;
+  deleteChat: (id: string) => void;
+  renameChat: (id: string, title: string) => void;
+  addMessage: (chatId: string, m: Message) => void;
+  patchMessage: (chatId: string, msgId: string, patch: Partial<Message> | ((m: Message) => Partial<Message>)) => void;
+  truncateAfter: (chatId: string, msgId: string) => void;
+  setSettings: (patch: Partial<Settings>) => void;
+  setLimits: (l: Limits) => void;
+  recordUsage: (u: Usage) => void;
+}
+
+export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+
+export const today = () => new Date().toISOString().slice(0, 10);
+
+export const useHydra = create<State>()(
+  persist(
+    (set, get) => ({
+      chats: [],
+      activeId: null,
+      settings: {
+        headId: DEFAULT_HEAD,
+        auto: true,
+        personaId: "hydra",
+        lang: "en",
+        voiceEngine: "ai",
+        aiVoice: {},
+        deviceVoice: null,
+        autoSpeak: false,
+        rate: 1,
+        sound: true,
+        introSeen: false,
+      },
+      limits: null,
+      daily: {},
+
+      newChat: () => {
+        const id = uid();
+        const now = Date.now();
+        set((s) => ({
+          chats: [
+            { id, title: "New conversation", personaId: s.settings.personaId, createdAt: now, updatedAt: now, messages: [] },
+            ...s.chats,
+          ],
+          activeId: id,
+        }));
+        return id;
+      },
+      setActive: (id) => set({ activeId: id }),
+      deleteChat: (id) =>
+        set((s) => ({ chats: s.chats.filter((c) => c.id !== id), activeId: s.activeId === id ? null : s.activeId })),
+      renameChat: (id, title) => set((s) => ({ chats: s.chats.map((c) => (c.id === id ? { ...c, title } : c)) })),
+      addMessage: (chatId, m) =>
+        set((s) => ({
+          chats: s.chats.map((c) => {
+            if (c.id !== chatId) return c;
+            const first = c.messages.length === 0 && m.role === "user";
+            return {
+              ...c,
+              title: first ? m.content.replace(/\s+/g, " ").slice(0, 60) : c.title,
+              updatedAt: Date.now(),
+              messages: [...c.messages, m],
+            };
+          }),
+        })),
+      patchMessage: (chatId, msgId, patch) =>
+        set((s) => ({
+          chats: s.chats.map((c) =>
+            c.id !== chatId
+              ? c
+              : {
+                  ...c,
+                  messages: c.messages.map((m) =>
+                    m.id !== msgId ? m : { ...m, ...(typeof patch === "function" ? patch(m) : patch) },
+                  ),
+                },
+          ),
+        })),
+      truncateAfter: (chatId, msgId) =>
+        set((s) => ({
+          chats: s.chats.map((c) => {
+            if (c.id !== chatId) return c;
+            const i = c.messages.findIndex((m) => m.id === msgId);
+            return i < 0 ? c : { ...c, messages: c.messages.slice(0, i + 1) };
+          }),
+        })),
+      setSettings: (patch) => set((s) => ({ settings: { ...s.settings, ...patch } })),
+      setLimits: (l) => set({ limits: l }),
+      recordUsage: (u) => {
+        const d = today();
+        const prev = get().daily[d] ?? { prompt: 0, completion: 0, reasoning: 0, messages: 0 };
+        set((s) => ({
+          daily: {
+            ...s.daily,
+            [d]: {
+              prompt: prev.prompt + u.prompt,
+              completion: prev.completion + u.completion,
+              reasoning: prev.reasoning + u.reasoning,
+              messages: prev.messages + 1,
+            },
+          },
+        }));
+      },
+    }),
+    {
+      name: "hydra-store-v1",
+      storage: createJSONStorage(() => localStorage),
+      partialize: (s) => ({ chats: s.chats, activeId: s.activeId, settings: s.settings, daily: s.daily }),
+    },
+  ),
+);
+
+export function useActiveChat(): Chat | null {
+  return useHydra((s) => s.chats.find((c) => c.id === s.activeId) ?? null);
+}
