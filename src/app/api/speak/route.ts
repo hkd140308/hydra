@@ -30,5 +30,23 @@ export async function POST(req: NextRequest) {
       { status: res.status },
     );
   }
-  return new Response(res.body, { headers: { "Content-Type": "audio/wav", "Cache-Control": "no-store" } });
+  // Groq streams WAV with placeholder sizes in the header; Safari/iOS refuse that,
+  // so buffer the (small) clip and write the real sizes in.
+  const wav = new Uint8Array(await res.arrayBuffer());
+  fixWavHeader(wav);
+  return new Response(wav, { headers: { "Content-Type": "audio/wav", "Cache-Control": "no-store" } });
+}
+
+function fixWavHeader(b: Uint8Array) {
+  if (b.length < 44 || String.fromCharCode(...b.subarray(0, 4)) !== "RIFF") return;
+  const view = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  view.setUint32(4, b.length - 8, true);
+  for (let i = 12; i + 8 <= b.length; ) {
+    const id = String.fromCharCode(...b.subarray(i, i + 4));
+    if (id === "data") {
+      view.setUint32(i + 4, b.length - (i + 8), true);
+      return;
+    }
+    i += 8 + view.getUint32(i + 4, true);
+  }
 }
