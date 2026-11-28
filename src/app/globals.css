@@ -40,10 +40,13 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
+html {
+  background: var(--abyss-0);
+}
 html,
 body {
   height: 100%;
-  background: var(--abyss-0);
+  /* body stays transparent so the fixed animated background (z-index -10) shows through */
   color: var(--ink);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
@@ -368,6 +371,87 @@ body {
 .hljs-meta,
 .hljs-type {
   color: #ff9ecb;
+}
+
+/* ───────── Futuristic HUD effects ───────── */
+
+/* holographic grid floor scrolling toward the viewer */
+.holo-grid {
+  background-image:
+    linear-gradient(rgba(62, 242, 224, 0.42) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(62, 242, 224, 0.42) 1px, transparent 1px);
+  background-size: 64px 64px;
+  animation: grid-move 3.2s linear infinite;
+}
+@keyframes grid-move {
+  to {
+    background-position: 0 64px;
+  }
+}
+
+/* faint CRT scanlines + an occasional scan sweep */
+.scanlines {
+  background: repeating-linear-gradient(0deg, rgba(160, 230, 255, 0.022) 0 1px, transparent 1px 3px);
+}
+.scan-sweep {
+  background: linear-gradient(180deg, transparent, rgba(62, 242, 224, 0.07) 45%, rgba(62, 242, 224, 0.12) 50%, transparent);
+  animation: sweep 9s cubic-bezier(0.6, 0, 0.4, 1) infinite;
+}
+@keyframes sweep {
+  0% {
+    transform: translateY(-30vh);
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  40% {
+    transform: translateY(130vh);
+    opacity: 1;
+  }
+  41%,
+  100% {
+    transform: translateY(130vh);
+    opacity: 0;
+  }
+}
+
+/* glowing hairline with a travelling highlight */
+.hud-line {
+  position: relative;
+  height: 1px;
+  overflow: hidden;
+  background: linear-gradient(90deg, transparent, rgba(62, 242, 224, 0.35), rgba(167, 139, 250, 0.3), transparent);
+}
+.hud-line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 18%;
+  background: linear-gradient(90deg, transparent, #9ffcf1, transparent);
+  filter: blur(0.5px);
+  animation: hud-run 5s ease-in-out infinite;
+}
+@keyframes hud-run {
+  from {
+    transform: translateX(-120%);
+  }
+  to {
+    transform: translateX(650%);
+  }
+}
+
+.hud-pulse > span {
+  animation: hud-pulse 2.8s ease-in-out infinite;
+}
+@keyframes hud-pulse {
+  0%,
+  100% {
+    opacity: 0.55;
+  }
+  50% {
+    opacity: 1;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

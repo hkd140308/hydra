@@ -9,6 +9,7 @@ import { useLive } from "@/lib/live";
 import { getPersona, LANGUAGES } from "@/lib/personas";
 import { useHydra } from "@/lib/store";
 import { sfx } from "@/lib/sfx";
+import HudCorners from "./fx/HudCorners";
 
 interface Props {
   onSend: (text: string, viaVoice: boolean) => void;
@@ -19,6 +20,12 @@ interface Props {
 
 export default function Composer({ onSend, onStop, busy, personaId }: Props) {
   const [text, setText] = useState("");
+  const [waves, setWaves] = useState<number[]>([]);
+  const shock = () => {
+    const id = Date.now();
+    setWaves((w) => [...w, id]);
+    setTimeout(() => setWaves((w) => w.filter((x) => x !== id)), 900);
+  };
   const ta = useRef<HTMLTextAreaElement>(null);
   const level = useLive((s) => s.level);
   const lang = useHydra((s) => s.settings.lang);
@@ -26,7 +33,10 @@ export default function Composer({ onSend, onStop, busy, personaId }: Props) {
   const council = useHydra((s) => !!s.settings.council);
   const setSettings = useHydra((s) => s.setSettings);
   const persona = getPersona(personaId);
-  const rec = useRecorder((t) => onSend(t, true));
+  const rec = useRecorder((t) => {
+    shock();
+    onSend(t, true);
+  });
 
   useEffect(() => {
     const el = ta.current;
@@ -50,6 +60,7 @@ export default function Composer({ onSend, onStop, busy, personaId }: Props) {
   const submit = () => {
     const t = text.trim();
     if (!t || busy) return;
+    shock();
     onSend(t, false);
     setText("");
   };
@@ -94,6 +105,22 @@ export default function Composer({ onSend, onStop, busy, personaId }: Props) {
       </AnimatePresence>
 
       <div data-tour="composer" className="glow-border glass rounded-[28px] p-2 pl-4 transition">
+        <HudCorners size={16} inset={-3} pulse />
+        {/* send shockwave */}
+        <AnimatePresence>
+          {waves.map((id) => (
+            <motion.span
+              key={id}
+              aria-hidden
+              className="pointer-events-none absolute inset-0 rounded-[28px] border-2 border-glow"
+              initial={{ opacity: 0.9, scale: 1 }}
+              animate={{ opacity: 0, scale: 1.08 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+              style={{ boxShadow: "0 0 40px rgba(62,242,224,0.6)" }}
+            />
+          ))}
+        </AnimatePresence>
         <div className="flex items-center gap-1.5 pt-1">
           <button
             type="button"

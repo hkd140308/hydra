@@ -5,6 +5,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Activity, Battery, Brain, Cpu, Gauge, Info, Timer, X, Zap } from "lucide-react";
 import { useHydra, useActiveChat, today } from "@/lib/store";
 import { getHead } from "@/lib/models";
+import HudCorners from "./fx/HudCorners";
+import { useCountUp } from "./fx/fx";
 
 const USD_TO_INR = 84;
 
@@ -13,6 +15,7 @@ const fmt = (n: number) =>
 
 function Ring({ value, max, label }: { value: number; max: number; label: string }) {
   const pct = max ? Math.min(1, value / max) : 0;
+  const shownPct = useCountUp(pct * 100);
   const R = 52;
   const C = 2 * Math.PI * R;
   return (
@@ -53,7 +56,7 @@ function Ring({ value, max, label }: { value: number; max: number; label: string
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-        <div className="font-display text-2xl font-semibold text-ink">{(pct * 100).toFixed(pct < 0.1 ? 2 : 1)}%</div>
+        <div className="font-display text-2xl font-semibold text-ink">{shownPct.toFixed(pct < 0.1 ? 2 : 1)}%</div>
         <div className="text-[10px] uppercase tracking-[0.2em] text-ink-faint">{label}</div>
       </div>
     </div>
@@ -69,7 +72,7 @@ function Stat({
 }: {
   icon: React.ReactNode;
   label: string;
-  value: string;
+  value: React.ReactNode;
   sub?: string;
   tip?: React.ReactNode;
 }) {
@@ -137,6 +140,10 @@ function InfoTip({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+function CountUp({ value }: { value: number }) {
+  return <>{fmt(Math.round(useCountUp(value)))}</>;
+}
+
 function Bar({
   label,
   value,
@@ -158,7 +165,9 @@ function Bar({
           {label}
           {tip && <InfoTip title={label}>{tip}</InfoTip>}
         </span>
-        <span className="font-mono text-ink">{fmt(value)}</span>
+        <span className="font-mono text-ink">
+          <CountUp value={value} />
+        </span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-white/5">
         <motion.div
@@ -274,6 +283,7 @@ export default function TokenHUD({ onClose }: { onClose?: () => void }) {
       </div>
 
       <div className="relative rounded-3xl border border-line bg-white/[0.02] p-4">
+        <HudCorners size={12} inset={-2} color="rgba(167,139,250,0.7)" />
         <Ring value={u?.prompt ?? 0} max={head.context} label="memory used" />
         <div className="mt-1 flex items-center justify-center gap-1 text-center text-[11px] text-ink-faint">
           {fmt(u?.prompt ?? 0)} of {fmt(head.context)} context tokens
@@ -359,7 +369,7 @@ export default function TokenHUD({ onClose }: { onClose?: () => void }) {
         <Stat
           icon={<Cpu size={11} />}
           label="This chat"
-          value={fmt(session.prompt + session.completion)}
+          value={<CountUp value={session.prompt + session.completion} />}
           sub={`${fmt(session.reasoning)} thinking`}
           tip={
             <>

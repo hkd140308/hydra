@@ -35,7 +35,7 @@ export default function Intro({ onEnter }: { onEnter: () => void }) {
 
       <motion.div
         className="relative h-[46vmin] w-[46vmin] min-h-[240px] min-w-[240px]"
-        style={{ mixBlendMode: "screen", maskImage: "radial-gradient(circle closest-side at 50% 50%, #000 48%, transparent 92%)", WebkitMaskImage: "radial-gradient(circle closest-side at 50% 50%, #000 48%, transparent 92%)" }}
+        style={{ mixBlendMode: "screen", maskImage: "radial-gradient(circle closest-side at 50% 50%, #000 66%, transparent 100%)", WebkitMaskImage: "radial-gradient(circle closest-side at 50% 50%, #000 66%, transparent 100%)" }}
         initial={{ opacity: 0, y: 120, scale: 0.6 }}
         animate={leaving ? { scale: 6, opacity: 0 } : { opacity: 1, y: 0, scale: 1 }}
         transition={leaving ? { duration: 1.1, ease: [0.7, 0, 0.3, 1] } : { duration: 2.2, ease: [0.16, 1, 0.3, 1] }}

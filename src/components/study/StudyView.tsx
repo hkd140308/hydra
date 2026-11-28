@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import clsx from "clsx";
 import Markdown from "../Markdown";
+import HudCorners from "../fx/HudCorners";
 import Flashcards from "./Flashcards";
 import Quiz from "./Quiz";
 import MindMap from "./MindMap";
@@ -124,7 +125,8 @@ function CreatePack() {
         </p>
       </motion.div>
 
-      <div className="glass mt-7 rounded-[28px] p-4 sm:p-6">
+      <div className="glass relative mt-7 rounded-[28px] p-4 sm:p-6">
+        <HudCorners size={18} inset={-3} pulse />
         <div className="flex rounded-2xl border border-line bg-white/[0.03] p-1" role="tablist">
           {(
             [

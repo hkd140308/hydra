@@ -17,6 +17,27 @@ interface P {
 // that drift upward and glow brighter near the cursor and when Hydra is active.
 export default function AbyssBackground() {
   const ref = useRef<HTMLCanvasElement>(null);
+  const spot = useRef<HTMLDivElement>(null);
+
+  // A soft glow that follows the cursor (mouse/trackpad only).
+  useEffect(() => {
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+    const el = spot.current;
+    if (!el) return;
+    let raf = 0;
+    const move = (e: PointerEvent) => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        el.style.transform = `translate(${e.clientX - 300}px, ${e.clientY - 300}px)`;
+        el.style.opacity = "1";
+      });
+    };
+    window.addEventListener("pointermove", move);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("pointermove", move);
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = ref.current!;
@@ -143,10 +164,30 @@ export default function AbyssBackground() {
         style={{ background: "radial-gradient(circle, rgba(62,242,224,0.28), transparent 60%)" }}
       />
       <canvas ref={ref} className="absolute inset-0 h-full w-full" />
+      <div className="scanlines absolute inset-0" />
+      <div className="scan-sweep absolute inset-x-0 top-0 h-[22vh]" />
+      <div
+        ref={spot}
+        className="absolute left-0 top-0 h-[600px] w-[600px] rounded-full opacity-0 transition-opacity duration-700"
+        style={{ background: "radial-gradient(circle, rgba(62,242,224,0.09), rgba(167,139,250,0.04) 40%, transparent 70%)" }}
+      />
       <div
         className="absolute inset-0"
         style={{ background: "radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,0.55) 100%)" }}
       />
+      {/* holographic grid floor */}
+      <div
+        className="absolute inset-x-0 bottom-0 h-[46vh] overflow-hidden opacity-90"
+        style={{
+          perspective: "520px",
+          maskImage: "linear-gradient(to top, #000 0%, rgba(0,0,0,0.6) 45%, transparent 100%)",
+          WebkitMaskImage: "linear-gradient(to top, #000 0%, rgba(0,0,0,0.6) 45%, transparent 100%)",
+        }}
+      >
+        <div className="holo-grid absolute -left-1/2 -right-1/2 bottom-0 h-[260%]" style={{ transform: "rotateX(62deg)", transformOrigin: "50% 100%" }} />
+        <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-glow/60 to-transparent" />
+      </div>
+
     </div>
   );
 }

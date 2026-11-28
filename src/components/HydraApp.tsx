@@ -15,6 +15,7 @@ import Intro from "./Intro";
 import AuthDialog from "./AuthDialog";
 import StudyView from "./study/StudyView";
 import Tour from "./Tour";
+import { DecodeText, Glare, useTilt } from "./fx/fx";
 import { useView } from "@/lib/study";
 import { initAuth, useAuth } from "@/lib/auth";
 import { useHydra, useActiveChat } from "@/lib/store";
@@ -27,6 +28,30 @@ const HydraOrb = dynamic(() => import("./HydraOrb"), {
   ssr: false,
   loading: () => <div className="h-full w-full animate-pulse rounded-full bg-glow/10 blur-2xl" />,
 });
+
+function StarterCard({ title, prompt, color, onClick }: { title: string; prompt: string; color: string; onClick: () => void }) {
+  const tilt = useTilt<HTMLButtonElement>(10);
+  return (
+    <button
+      ref={tilt}
+      onClick={onClick}
+      className="glass group relative h-full w-full overflow-hidden rounded-2xl p-4 text-left transition-colors hover:border-glow/40"
+    >
+      <Glare />
+      <span
+        className="pointer-events-none absolute -right-10 -top-10 h-24 w-24 rounded-full opacity-0 blur-2xl transition group-hover:opacity-50"
+        style={{ background: color }}
+      />
+      <span className="pointer-events-none absolute inset-x-4 top-0 h-px bg-gradient-to-r from-transparent via-glow/50 to-transparent opacity-0 transition group-hover:opacity-100" />
+      <div className="relative text-sm font-semibold text-ink" style={{ transform: "translateZ(30px)" }}>
+        {title}
+      </div>
+      <div className="relative mt-1 line-clamp-2 text-xs leading-relaxed text-ink-faint" style={{ transform: "translateZ(18px)" }}>
+        {prompt}
+      </div>
+    </button>
+  );
+}
 
 function greeting() {
   const h = new Date().getHours();
@@ -52,6 +77,7 @@ export default function HydraApp() {
   const scroller = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
   const [compact, setCompact] = useState(false);
+  const [orbReady, setOrbReady] = useState(false);
 
   // Narrow main column: float the mini orb just below the top bar instead of inside it.
   useEffect(() => {
@@ -168,6 +194,7 @@ export default function HydraApp() {
       {/* Main column */}
       <main ref={mainRef} className="relative flex min-w-0 flex-1 flex-col">
         <TopBar onMenu={() => setDrawer(true)} onTokens={() => setHud(true)} />
+        <div className="hud-line mx-3 sm:mx-5" />
 
         {view === "study" ? (
           <div
@@ -184,7 +211,7 @@ export default function HydraApp() {
         {/* The one orb: big on the welcome screen, compact while chatting */}
         <motion.div
           className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2"
-          style={{ mixBlendMode: "screen", maskImage: "radial-gradient(circle closest-side at 50% 50%, #000 48%, transparent 92%)", WebkitMaskImage: "radial-gradient(circle closest-side at 50% 50%, #000 48%, transparent 92%)" }}
+          style={{ mixBlendMode: "screen", maskImage: "radial-gradient(circle closest-side at 50% 50%, #000 66%, transparent 100%)", WebkitMaskImage: "radial-gradient(circle closest-side at 50% 50%, #000 66%, transparent 100%)" }}
           initial={false}
           animate={
             hasMessages
@@ -195,7 +222,18 @@ export default function HydraApp() {
           }
           transition={{ type: "spring", stiffness: 90, damping: 20 }}
         >
-          {settings.introSeen && <HydraOrb accent={persona.color} sparkles={!hasMessages} />}
+          {/* soft glow until the 3D creature's first frame is drawn */}
+          <AnimatePresence>
+            {!orbReady && (
+              <motion.div
+                className="absolute inset-[22%] animate-pulse rounded-full"
+                style={{ background: "radial-gradient(circle, rgba(62,242,224,0.55), rgba(62,242,224,0.08) 55%, transparent 70%)" }}
+                exit={{ opacity: 0, scale: 1.3 }}
+                transition={{ duration: 0.6 }}
+              />
+            )}
+          </AnimatePresence>
+          {settings.introSeen && <HydraOrb accent={persona.color} sparkles={!hasMessages} onReady={() => setOrbReady(true)} />}
         </motion.div>
         <AnimatePresence>
           {hasMessages && statusText && (
@@ -229,7 +267,7 @@ export default function HydraApp() {
                 transition={{ duration: 0.6 }}
                 className="text-center"
               >
-                <div className="text-xs uppercase tracking-[0.35em] text-ink-faint">{greeting()}, diver</div>
+                <DecodeText text={`${greeting()}, diver`.toUpperCase()} className="block font-mono text-xs tracking-[0.35em] text-ink-faint" />
                 <h1 className="mt-3 font-display text-3xl font-semibold leading-tight sm:text-5xl">
                   <span className="text-ink">What shall </span>
                   <span className="hydra-title">{persona.name === "Hydra" ? "Hydra" : persona.name}</span>
@@ -251,22 +289,14 @@ export default function HydraApp() {
 
               <div className="mt-7 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {persona.starters.map((s, i) => (
-                  <motion.button
+                  <motion.div
                     key={persona.id + s.title}
-                    initial={{ opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.15 + i * 0.07 }}
-                    whileHover={{ y: -3 }}
-                    onClick={() => handleSend(s.prompt, false)}
-                    className="glass group relative overflow-hidden rounded-2xl p-4 text-left transition hover:border-glow/40"
+                    initial={{ opacity: 0, y: 16, rotateX: -12 }}
+                    animate={{ opacity: 1, y: 0, rotateX: 0 }}
+                    transition={{ delay: 0.15 + i * 0.07, type: "spring", stiffness: 160, damping: 18 }}
                   >
-                    <span
-                      className="absolute -right-10 -top-10 h-24 w-24 rounded-full opacity-0 blur-2xl transition group-hover:opacity-40"
-                      style={{ background: persona.color }}
-                    />
-                    <div className="text-sm font-semibold text-ink">{s.title}</div>
-                    <div className="mt-1 line-clamp-2 text-xs leading-relaxed text-ink-faint">{s.prompt}</div>
-                  </motion.button>
+                    <StarterCard title={s.title} prompt={s.prompt} color={persona.color} onClick={() => handleSend(s.prompt, false)} />
+                  </motion.div>
                 ))}
               </div>
             </div>

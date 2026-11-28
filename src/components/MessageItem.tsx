@@ -122,6 +122,7 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
   const searches = (msg.tools ?? []).filter((t) => t.kind === "search" && t.query);
   const reading = (msg.tools ?? []).filter((t) => t.kind === "open" && t.results[0]);
   const judging = !!msg.council && msg.council.phase !== "done";
+  const fresh = Date.now() - msg.createdAt < 10_000;
 
   const doShare = async () => {
     if (share.state === "busy") return;
@@ -183,7 +184,23 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
 
         {msg.council && <CouncilPanel council={msg.council} live={streaming} />}
 
-        <div className="glass relative overflow-hidden rounded-3xl rounded-tl-lg px-4 py-3.5 sm:px-5">
+        <motion.div
+          className="glass relative overflow-hidden rounded-3xl rounded-tl-lg px-4 py-3.5 sm:px-5"
+          initial={fresh ? { clipPath: "inset(0 0 100% 0 round 24px)" } : false}
+          animate={{ clipPath: "inset(0 0 0% 0 round 24px)" }}
+          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
+        >
+          {fresh && (
+            <motion.span
+              aria-hidden
+              className="pointer-events-none absolute inset-x-0 z-10 h-10"
+              style={{ background: "linear-gradient(180deg, transparent, rgba(62,242,224,0.25), transparent)" }}
+              initial={{ top: "-10%", opacity: 1 }}
+              animate={{ top: "110%", opacity: 0 }}
+              transition={{ duration: 0.9, ease: "easeInOut" }}
+            />
+          )}
+          <span aria-hidden className="pointer-events-none absolute left-0 top-3 h-8 w-[2px] rounded-full" style={{ background: persona.color, boxShadow: `0 0 10px ${persona.color}` }} />
           <div
             className="pointer-events-none absolute -top-24 right-0 h-48 w-48 rounded-full opacity-20 blur-3xl"
             style={{ background: persona.color }}
@@ -307,7 +324,7 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
               <span>{msg.error}</span>
             </div>
           )}
-        </div>
+        </motion.div>
 
         {!streaming && (
           <div className="mt-1.5 flex flex-wrap items-center gap-0.5">
