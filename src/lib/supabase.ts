@@ -18,3 +18,18 @@ export function supabase(): SupabaseClient {
   }
   return client;
 }
+
+/** Which sign-in providers are switched on in Supabase (cached for the session). */
+let providers: Promise<Record<string, boolean>> | null = null;
+export function enabledProviders(): Promise<Record<string, boolean>> {
+  if (!providers) {
+    providers = fetch(`${URL}/auth/v1/settings`, { headers: { apikey: KEY } })
+      .then((r) => (r.ok ? r.json() : { external: {} }))
+      .then((j) => (j.external ?? {}) as Record<string, boolean>)
+      .catch(() => {
+        providers = null;
+        return {};
+      });
+  }
+  return providers;
+}

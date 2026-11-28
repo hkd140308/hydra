@@ -2,7 +2,7 @@
 
 import { create } from "zustand";
 import type { User } from "@supabase/supabase-js";
-import { supabase } from "./supabase";
+import { supabase, enabledProviders } from "./supabase";
 import { startSync, stopSync } from "./sync";
 
 export type AuthView = "signin" | "signup" | "forgot" | "check-email" | "new-password";
@@ -64,6 +64,9 @@ export async function signUpWithEmail(email: string, password: string, name: str
 }
 
 export async function signInWithGoogle() {
+  // Without this check, Supabase shows a raw error page when Google isn't switched on.
+  const p = await enabledProviders();
+  if (!p.google) throw new Error("Google sign-in is not switched on yet. Please use email for now.");
   const { error } = await supabase().auth.signInWithOAuth({ provider: "google", options: { redirectTo: redirectTo() } });
   if (error) throw new Error(friendlyError(error.message));
 }
