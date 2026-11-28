@@ -1,7 +1,8 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { Activity, Battery, Brain, Cpu, Gauge, Timer, X, Zap } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
+import { Activity, Battery, Brain, Cpu, Gauge, Info, Timer, X, Zap } from "lucide-react";
 import { useHydra, useActiveChat, today } from "@/lib/store";
 import { getHead } from "@/lib/models";
 
@@ -72,12 +73,78 @@ function Stat({ icon, label, value, sub }: { icon: React.ReactNode; label: strin
   );
 }
 
-function Bar({ label, value, max, color }: { label: string; value: number; max: number; color: string }) {
+/** A small ⓘ that explains a stat: hover on laptops, tap on phones. */
+function InfoTip({ title, children }: { title: string; children: React.ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e: PointerEvent) => !ref.current?.contains(e.target as Node) && setOpen(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("pointerdown", close);
+    window.addEventListener("keydown", esc);
+    return () => {
+      window.removeEventListener("pointerdown", close);
+      window.removeEventListener("keydown", esc);
+    };
+  }, [open]);
+  return (
+    // Not `relative`: the popover anchors to the whole stat row, so it never runs off the panel edge.
+    <span
+      ref={ref}
+      className="inline-flex"
+      onPointerEnter={(e) => e.pointerType === "mouse" && setOpen(true)}
+      onPointerLeave={(e) => e.pointerType === "mouse" && setOpen(false)}
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label={`What is ${title}?`}
+        aria-expanded={open}
+        className={`flex h-4 w-4 items-center justify-center rounded-full transition ${open ? "text-glow" : "text-ink-faint hover:text-glow"}`}
+      >
+        <Info size={12} />
+      </button>
+      <AnimatePresence>
+        {open && (
+          <motion.span
+            role="tooltip"
+            initial={{ opacity: 0, y: -4, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -4, scale: 0.97 }}
+            transition={{ duration: 0.14 }}
+            className="pointer-events-none absolute inset-x-0 top-full z-50 mt-1.5 block rounded-2xl border border-glow/25 bg-[#061226] p-3 text-left text-[11.5px] normal-case leading-relaxed tracking-normal text-ink-dim shadow-[0_20px_50px_-10px_rgba(0,0,0,0.8),0_0_30px_-12px_rgba(62,242,224,0.5)]"
+          >
+            <span className="mb-1 block text-[12px] font-semibold text-ink">{title}</span>
+            {children}
+          </motion.span>
+        )}
+      </AnimatePresence>
+    </span>
+  );
+}
+
+function Bar({
+  label,
+  value,
+  max,
+  color,
+  tip,
+}: {
+  label: string;
+  value: number;
+  max: number;
+  color: string;
+  tip?: React.ReactNode;
+}) {
   const pct = max ? Math.min(100, (value / max) * 100) : 0;
   return (
     <div>
-      <div className="mb-1 flex justify-between text-[11px]">
-        <span className="text-ink-dim">{label}</span>
+      <div className="relative mb-1 flex justify-between text-[11px]">
+        <span className="flex items-center gap-1 text-ink-dim">
+          {label}
+          {tip && <InfoTip title={label}>{tip}</InfoTip>}
+        </span>
         <span className="font-mono text-ink">{fmt(value)}</span>
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-white/5">
@@ -214,9 +281,43 @@ export default function TokenHUD({ onClose }: { onClose?: () => void }) {
         <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-ink-faint">
           <Activity size={11} /> Last reply
         </div>
-        <Bar label="Input (you + history)" value={u?.prompt ?? 0} max={lastMax} color="#60a5fa" />
-        <Bar label="Output (answer)" value={(u?.completion ?? 0) - (u?.reasoning ?? 0)} max={lastMax} color="#3ef2e0" />
-        <Bar label="Thinking" value={u?.reasoning ?? 0} max={lastMax} color="#a78bfa" />
+        <Bar
+          label="Input (you + history)"
+          value={u?.prompt ?? 0}
+          max={lastMax}
+          color="#60a5fa"
+          tip={
+            <>
+              Everything Hydra had to <b className="text-ink">read</b> before answering: your message, the earlier messages in this chat,
+              its built-in instructions, and any web pages it searched. It grows as a chat gets longer, so start a{" "}
+              <b className="text-ink">New conversation</b> to keep replies fast and save your free limit.
+            </>
+          }
+        />
+        <Bar
+          label="Output (answer)"
+          value={(u?.completion ?? 0) - (u?.reasoning ?? 0)}
+          max={lastMax}
+          color="#3ef2e0"
+          tip={
+            <>
+              What Hydra <b className="text-ink">wrote</b> back to you. A token is about ¾ of an English word, so 100 tokens is roughly 75
+              words.
+            </>
+          }
+        />
+        <Bar
+          label="Thinking"
+          value={u?.reasoning ?? 0}
+          max={lastMax}
+          color="#a78bfa"
+          tip={
+            <>
+              Tokens Hydra spent <b className="text-ink">reasoning privately</b> before it answered. Harder questions (maths, code, tricky
+              logic) mean more thinking. Open <b className="text-ink">Hydra&apos;s thoughts</b> on an answer to read it.
+            </>
+          }
+        />
       </div>
 
       <div className="grid grid-cols-2 gap-2">
