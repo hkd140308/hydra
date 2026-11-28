@@ -8,8 +8,10 @@ Hydra is a multi-headed AI chatbot with a living 3D core, multiple voices, perso
 - **Cinematic intro** with synthesized deep-sea sound design
 - **Live web search** (Groq browser search on gpt-oss): Hydra looks up anything current (news, weather, sports, prices) and shows numbered citations and source chips
 - **Council Mode**: all three heads answer in parallel (live race with timers and placings), then a judge head merges the best final answer with council notes
-- **📚 Study Mode**: drop a PDF/TXT/MD (read on-device), paste notes or type a topic → summary with key terms, 3D flip flashcards with mastery tracking, a scored quiz with explanations and best score, and a mind map. Long documents are condensed in chunks across all heads to fit free-tier limits
-- **Login & sync** with Supabase: Google or email + password, guest mode, chats/settings/usage synced across devices (row-level security)
+- **📚 Study Mode**: drop a PDF/TXT/MD (read on-device), up to 8 **photos of notes** (even handwritten, read by the vision head), paste notes or type a topic → summary with key terms, 3D flip flashcards with mastery tracking, a scored quiz with explanations and best score, and a mind map. Long documents are condensed in chunks across all heads to fit free-tier limits
+- **Share this answer**: one tap creates a public link (`/s/…`) with the question, answer and sources; native share sheet on phones
+- **Guided tour** for first-time visitors (replay from Settings) and ⓘ tooltips on every dashboard stat
+- **Login & sync** with Supabase: Google or email + password, guest mode, chats, study packs, settings and usage synced across devices (row-level security)
 - **Three heads (models)** on Groq: Leviathan (gpt-oss 120B), Viper (Qwen 3.8 27B) and Sprite (gpt-oss 20B), with **auto-switching** when a head is rate-limited
 - **Five personas**: Hydra, The Professor, The Coder, The Roaster and The Sage, each with its own voice
 - **Languages**: English, Hinglish, हिन्दी
@@ -49,6 +51,5 @@ Run `supabase/schema.sql` once in the Supabase SQL editor.
 
 ## Roadmap
 
-- Sync study packs across devices
-- Read scanned notes (images) with a vision model
+- Optional premium heads when API credits are available
 - Optional premium heads (Gemini / Claude / Grok) when API credits are available

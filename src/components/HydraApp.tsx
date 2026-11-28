@@ -14,6 +14,7 @@ import SettingsDialog from "./SettingsDialog";
 import Intro from "./Intro";
 import AuthDialog from "./AuthDialog";
 import StudyView from "./study/StudyView";
+import Tour from "./Tour";
 import { useView } from "@/lib/study";
 import { initAuth, useAuth } from "@/lib/auth";
 import { useHydra, useActiveChat } from "@/lib/store";
@@ -275,6 +276,7 @@ export default function HydraApp() {
                 <MessageItem
                   key={m.id}
                   msg={m}
+                  question={messages[i - 1]?.role === "user" ? messages[i - 1].content : ""}
                   personaId={chat!.personaId}
                   streaming={busy && streamingChatId === chat!.id && i === messages.length - 1 && m.role === "assistant"}
                   onRegenerate={() => chat && !busy && regenerate(chat.id, m.id)}
@@ -308,7 +310,7 @@ export default function HydraApp() {
       </main>
 
       {/* Token dashboard: side panel on wide screens, bottom sheet elsewhere */}
-      <aside className="glass hidden w-[330px] shrink-0 border-y-0 border-r-0 xl:block">
+      <aside data-tour="tokens" className="glass hidden w-[330px] shrink-0 border-y-0 border-r-0 xl:block">
         <TokenHUD />
       </aside>
       <AnimatePresence>
@@ -339,6 +341,9 @@ export default function HydraApp() {
 
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <AuthDialog />
+      <AnimatePresence>
+        {settings.introSeen && !settings.tourSeen && <Tour onDone={() => setSettings({ tourSeen: true })} />}
+      </AnimatePresence>
     </div>
   );
 }

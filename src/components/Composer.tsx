@@ -93,7 +93,7 @@ export default function Composer({ onSend, onStop, busy, personaId }: Props) {
         )}
       </AnimatePresence>
 
-      <div className="glow-border glass rounded-[28px] p-2 pl-4 transition">
+      <div data-tour="composer" className="glow-border glass rounded-[28px] p-2 pl-4 transition">
         <div className="flex items-center gap-1.5 pt-1">
           <button
             type="button"
@@ -102,6 +102,7 @@ export default function Composer({ onSend, onStop, busy, personaId }: Props) {
               setSettings({ web: !web });
             }}
             aria-pressed={web}
+            data-tour="web"
             title="Live web search: Hydra looks things up when a question needs current info"
             className={clsx(
               "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition",
@@ -117,6 +118,7 @@ export default function Composer({ onSend, onStop, busy, personaId }: Props) {
               setSettings({ council: !council });
             }}
             aria-pressed={council}
+            data-tour="council"
             title="Council Mode: all heads answer, a judge merges the best answer"
             className={clsx(
               "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition",

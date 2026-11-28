@@ -99,6 +99,8 @@ export interface Settings {
   rate: number;
   sound: boolean;
   introSeen: boolean;
+  /** first-visit guided tour finished (device-only) */
+  tourSeen?: boolean;
 }
 
 interface State {

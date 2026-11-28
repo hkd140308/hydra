@@ -26,7 +26,7 @@ import Markdown from "../Markdown";
 import Flashcards from "./Flashcards";
 import Quiz from "./Quiz";
 import MindMap from "./MindMap";
-import { createDeck, readFile, runSection, useStudy, useStudyStep, type Deck, type SectionKey } from "@/lib/study";
+import { createDeck, isImage, readFile, readPhotos, runSection, useStudy, useStudyStep, type Deck, type SectionKey } from "@/lib/study";
 import { useHydra } from "@/lib/store";
 import { LANGUAGES } from "@/lib/personas";
 import { speak, stopSpeaking } from "@/lib/voice";
@@ -40,7 +40,8 @@ const TOPICS = ["Photosynthesis", "Newton's laws of motion", "SQL joins", "The F
 function CreatePack() {
   const lang = useHydra((s) => s.settings.lang);
   const [mode, setMode] = useState<"file" | "text" | "topic">("file");
-  const [file, setFile] = useState<{ name: string; text: string; pages?: number } | null>(null);
+  const [file, setFile] = useState<{ name: string; text: string; pages?: number; photos?: number } | null>(null);
+  const [readStep, setReadStep] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [topic, setTopic] = useState("");
   const [difficulty, setDifficulty] = useState<"easy" | "medium" | "hard">("medium");
@@ -52,19 +53,33 @@ function CreatePack() {
   const input = useRef<HTMLInputElement>(null);
   const setStep = useStudyStep((s) => s.set);
 
-  const onFile = async (f: File | undefined) => {
-    if (!f) return;
+  const onFiles = async (list: FileList | null | undefined) => {
+    const files = Array.from(list ?? []);
+    if (!files.length) return;
     setError(null);
     setReading(true);
     try {
-      const r = await readFile(f);
-      setFile({ name: f.name, text: r.text, pages: r.pages });
+      const photos = files.filter(isImage);
+      if (photos.length) {
+        if (photos.length !== files.length) throw new Error("Choose either photos or one document, not both.");
+        if (photos.length > 8) throw new Error("Up to 8 photos at a time, please.");
+        const r = await readPhotos(photos, setReadStep);
+        setFile({
+          name: photos.length === 1 ? photos[0].name : `${photos.length} photos of notes`,
+          text: r.text,
+          photos: photos.length,
+        });
+      } else {
+        const r = await readFile(files[0]);
+        setFile({ name: files[0].name, text: r.text, pages: r.pages });
+      }
       sfx("click");
     } catch (e) {
       setFile(null);
       setError(e instanceof Error ? e.message : "Could not read that file");
     } finally {
       setReading(false);
+      setReadStep(null);
     }
   };
 
@@ -148,7 +163,7 @@ function CreatePack() {
               onDrop={(e) => {
                 e.preventDefault();
                 setDrag(false);
-                void onFile(e.dataTransfer.files?.[0]);
+                void onFiles(e.dataTransfer.files);
               }}
               onClick={() => input.current?.click()}
               role="button"
@@ -162,14 +177,19 @@ function CreatePack() {
               <input
                 ref={input}
                 type="file"
-                accept=".pdf,.txt,.md,.markdown,application/pdf,text/plain"
+                accept=".pdf,.txt,.md,.markdown,application/pdf,text/plain,image/png,image/jpeg,image/webp"
+                multiple
                 className="hidden"
-                onChange={(e) => void onFile(e.target.files?.[0])}
+                onChange={(e) => {
+                  void onFiles(e.target.files);
+                  e.target.value = "";
+                }}
               />
               {reading ? (
                 <>
                   <Loader2 size={30} className="animate-spin text-glow" />
-                  <div className="mt-3 text-sm text-ink-dim">Reading your file…</div>
+                  <div className="mt-3 text-sm text-ink-dim">{readStep ?? "Reading your file…"}</div>
+                  {readStep && <div className="mt-1 text-xs text-ink-faint">Hydra&apos;s vision head is transcribing your notes</div>}
                 </>
               ) : file ? (
                 <>
@@ -178,7 +198,7 @@ function CreatePack() {
                   </div>
                   <div className="mt-3 max-w-full truncate px-4 text-sm font-medium text-ink">{file.name}</div>
                   <div className="mt-1 text-xs text-ink-faint">
-                    {file.pages ? `${file.pages} pages · ` : ""}
+                    {file.photos ? `${file.photos} photo${file.photos > 1 ? "s" : ""} transcribed · ` : file.pages ? `${file.pages} pages · ` : ""}
                     {file.text.length.toLocaleString()} characters · tap to change
                   </div>
                 </>
@@ -187,8 +207,10 @@ function CreatePack() {
                   <motion.div animate={{ y: [0, -6, 0] }} transition={{ duration: 2.4, repeat: Infinity }}>
                     <UploadCloud size={36} className="text-glow" />
                   </motion.div>
-                  <div className="mt-3 text-sm font-medium text-ink">Drop a PDF, TXT or Markdown file</div>
-                  <div className="mt-1 text-xs text-ink-faint">or tap to choose · up to 20 MB · read on your device</div>
+                  <div className="mt-3 text-sm font-medium text-ink">Drop a PDF, or photos of your notes 📸</div>
+                  <div className="mt-1 text-xs text-ink-faint">
+                    PDF, TXT, Markdown · or up to 8 photos (even handwritten) · tap to choose
+                  </div>
                 </>
               )}
             </div>

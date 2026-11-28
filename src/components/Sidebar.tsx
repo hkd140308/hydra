@@ -94,6 +94,7 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
         </motion.button>
 
         <motion.button
+          data-tour="study"
           whileTap={{ scale: 0.98 }}
           onClick={() => {
             stopSpeaking();
@@ -223,7 +224,9 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
         >
           <Settings size={16} /> Voices & settings
         </button>
-        <AccountCard onClose={onClose} />
+        <div data-tour="account">
+          <AccountCard onClose={onClose} />
+        </div>
       </div>
     </div>
   );

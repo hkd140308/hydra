@@ -92,6 +92,7 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
         <Menu size={20} />
       </button>
 
+      <div data-tour="persona">
       <Dropdown
         width="w-80"
         trigger={(open) => (
@@ -135,7 +136,9 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
           </div>
         )}
       </Dropdown>
+      </div>
 
+      <div data-tour="head">
       <Dropdown
         width="w-80"
         trigger={(open) => (
@@ -187,6 +190,7 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
           </div>
         )}
       </Dropdown>
+      </div>
 
       <div className="flex-1" />
 
@@ -217,6 +221,7 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
         onClick={onTokens}
         className="flex items-center gap-1.5 rounded-2xl border border-line bg-white/[0.03] px-2.5 py-2.5 text-[12px] text-ink-dim transition hover:border-glow/30 hover:text-ink sm:px-3 xl:hidden"
         aria-label="Open token dashboard"
+        data-tour="tokens"
       >
         <Gauge size={15} className="text-glow" />
         <span className="hidden font-mono sm:inline">{todayTokens.toLocaleString()}</span>

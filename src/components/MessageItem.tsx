@@ -2,11 +2,12 @@
 
 import { memo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, BookOpen, Brain, Check, ChevronDown, Copy, Globe, Pencil, RotateCcw, Search, Square, Volume2 } from "lucide-react";
+import { AlertTriangle, BookOpen, Brain, Check, ChevronDown, Copy, Globe, Loader2, Pencil, RotateCcw, Search, Share2, Square, Volume2 } from "lucide-react";
 import clsx from "clsx";
 import Markdown from "./Markdown";
 import CouncilPanel from "./CouncilPanel";
 import { withCitations, favicon } from "@/lib/cite";
+import { createShare, shareLink } from "@/lib/share";
 import type { Message } from "@/lib/store";
 import { getHead } from "@/lib/models";
 import { getPersona } from "@/lib/personas";
@@ -15,6 +16,8 @@ import { speak, stopSpeaking } from "@/lib/voice";
 
 interface Props {
   msg: Message;
+  /** the user question this answer replies to (for sharing) */
+  question?: string;
   personaId: string;
   streaming: boolean;
   onRegenerate: () => void;
@@ -38,11 +41,12 @@ function Action({ onClick, label, children, active }: { onClick: () => void; lab
   );
 }
 
-function MessageItem({ msg, personaId, streaming, onRegenerate, onEdit }: Props) {
+function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, onEdit }: Props) {
   const [copied, setCopied] = useState(false);
   const [showThoughts, setShowThoughts] = useState(false);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(msg.content);
+  const [share, setShare] = useState<{ state: "idle" | "busy" | "copied" | "shared" | "error"; error?: string }>({ state: "idle" });
   const speakingId = useLive((s) => s.speakingMsgId);
   const persona = getPersona(personaId);
 
@@ -118,6 +122,25 @@ function MessageItem({ msg, personaId, streaming, onRegenerate, onEdit }: Props)
   const searches = (msg.tools ?? []).filter((t) => t.kind === "search" && t.query);
   const reading = (msg.tools ?? []).filter((t) => t.kind === "open" && t.results[0]);
   const judging = !!msg.council && msg.council.phase !== "done";
+
+  const doShare = async () => {
+    if (share.state === "busy") return;
+    setShare({ state: "busy" });
+    try {
+      const url = await createShare({
+        question,
+        answer: shown,
+        persona: personaId,
+        head: msg.headId,
+        sources,
+        council: !!msg.council,
+      });
+      setShare({ state: await shareLink(url, question.slice(0, 90)) });
+    } catch (e) {
+      setShare({ state: "error", error: e instanceof Error ? e.message : "Couldn't share" });
+    }
+    setTimeout(() => setShare({ state: "idle" }), 3200);
+  };
   const isSpeaking = speakingId === msg.id;
   const tps = msg.usage?.completionTime ? Math.round(msg.usage.completion / msg.usage.completionTime) : null;
 
@@ -304,6 +327,38 @@ function MessageItem({ msg, personaId, streaming, onRegenerate, onEdit }: Props)
             <Action onClick={onRegenerate} label="Regenerate">
               <RotateCcw size={14} />
             </Action>
+            {!!msg.content && (
+              <span className="relative">
+                <Action onClick={() => void doShare()} label="Share this answer" active={share.state === "copied" || share.state === "shared"}>
+                  {share.state === "busy" ? (
+                    <Loader2 size={14} className="animate-spin" />
+                  ) : share.state === "copied" || share.state === "shared" ? (
+                    <Check size={14} />
+                  ) : (
+                    <Share2 size={14} />
+                  )}
+                  <span className="hidden sm:inline">
+                    {share.state === "copied" ? "Link copied!" : share.state === "shared" ? "Shared!" : "Share"}
+                  </span>
+                </Action>
+                <AnimatePresence>
+                  {(share.state === "copied" || share.state === "error") && (
+                    <motion.span
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0 }}
+                      role="status"
+                      className={clsx(
+                        "absolute bottom-full left-1/2 z-30 mb-1.5 w-max max-w-[240px] -translate-x-1/2 rounded-xl border px-2.5 py-1.5 text-[11px] shadow-xl",
+                        share.state === "error" ? "border-danger/40 bg-[#2a0d16] text-[#ffc2cc]" : "border-glow/40 bg-[#061a26] text-[#b9fff7]",
+                      )}
+                    >
+                      {share.state === "error" ? share.error : "🔗 Public link copied: paste it anywhere"}
+                    </motion.span>
+                  )}
+                </AnimatePresence>
+              </span>
+            )}
             {msg.usage && (
               <span className="ml-1 flex items-center gap-2 rounded-full border border-line px-2.5 py-1 font-mono text-[10.5px] text-ink-faint">
                 <span title="input tokens">↑{msg.usage.prompt}</span>

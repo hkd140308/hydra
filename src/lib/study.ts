@@ -65,6 +65,35 @@ export const useView = create<{ view: "chat" | "study"; setView: (v: "chat" | "s
 
 export const MAX_FILE_MB = 20;
 
+export const isImage = (f: File) => /^image\/(png|jpe?g|webp|heic|heif)$/i.test(f.type) || /\.(png|jpe?g|webp)$/i.test(f.name);
+
+/** Shrink a photo on-device (max 1600px, JPEG) so it uploads fast and fits the model's limits. */
+async function photoToDataUrl(file: File): Promise<string> {
+  const bmp = await createImageBitmap(file).catch(() => {
+    throw new Error(`Couldn't open ${file.name}. Use a JPG, PNG or WebP photo.`);
+  });
+  const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * scale);
+  c.height = Math.round(bmp.height * scale);
+  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", 0.85);
+}
+
+/** Read photos of notes (handwritten or printed) with Hydra's vision head. */
+export async function readPhotos(files: File[], onStep: (s: string) => void): Promise<{ text: string; pages: number }> {
+  const parts: string[] = [];
+  for (let i = 0; i < files.length; i++) {
+    onStep(`Reading photo ${i + 1} of ${files.length}…`);
+    const image = await photoToDataUrl(files[i]);
+    const d = await api({ action: "ocr", image, material: "-" });
+    parts.push(files.length > 1 ? `--- Page ${i + 1} ---\n${d.text}` : d.text);
+  }
+  const text = parts.join("\n\n").trim();
+  if (text.replace(/\s/g, "").length < 20) throw new Error("Hydra couldn't find readable text in those photos.");
+  return { text, pages: files.length };
+}
+
 export async function readFile(file: File): Promise<{ text: string; pages?: number }> {
   if (file.size > MAX_FILE_MB * 1024 * 1024) throw new Error(`That file is over ${MAX_FILE_MB} MB.`);
   const name = file.name.toLowerCase();
@@ -72,7 +101,7 @@ export async function readFile(file: File): Promise<{ text: string; pages?: numb
   if (/\.(txt|md|markdown|csv|json|html?)$/.test(name) || file.type.startsWith("text/")) {
     return { text: await file.text() };
   }
-  throw new Error("Hydra can read PDF, TXT and Markdown files. For Word files, save as PDF first.");
+  throw new Error("Hydra can read PDFs, photos (JPG/PNG/WebP), TXT and Markdown. For Word files, save as PDF first.");
 }
 
 async function readPdf(file: File): Promise<{ text: string; pages: number }> {

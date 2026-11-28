@@ -4,6 +4,7 @@ import { supabase } from "./supabase";
 import { useHydra, type Chat, type DayStat, type Settings } from "./store";
 import { useLive } from "./live";
 import { useAuth } from "./auth";
+import { useStudy, type Deck } from "./study";
 
 interface ChatRow {
   id: string;
@@ -55,6 +56,54 @@ let timer: ReturnType<typeof setTimeout> | null = null;
 let synced = new Map<string, Chat>();
 let syncedSettings: Settings | null = null;
 let syncedDaily: Record<string, DayStat> | null = null;
+// Study packs: last version the server has, and whether the table exists yet.
+let syncedDecks = new Map<string, Deck>();
+let decksEnabled = false;
+
+const deckBusy = (d: Deck) => Object.values(d.status).some((x) => x === "pending");
+
+async function flushDecks() {
+  if (!userId || !decksEnabled) return;
+  const sb = supabase();
+  const { decks } = useStudy.getState();
+  const dirty = decks.filter((d) => !deckBusy(d) && syncedDecks.get(d.id) !== d);
+  const live = new Set(decks.map((d) => d.id));
+  const removed = [...syncedDecks.keys()].filter((id) => !live.has(id));
+  if (dirty.length) {
+    const { error } = await sb
+      .from("study_decks")
+      .upsert(dirty.map((d) => ({ id: d.id, deck: d, updated_at: new Date().toISOString() })), { onConflict: "id" });
+    if (error) throw error;
+    dirty.forEach((d) => syncedDecks.set(d.id, d));
+  }
+  if (removed.length) {
+    const { error } = await sb.from("study_decks").delete().in("id", removed);
+    if (error) throw error;
+    removed.forEach((id) => syncedDecks.delete(id));
+  }
+}
+
+/** Merge the account's study packs with this device's. Missing table = study sync stays off. */
+async function pullDecks() {
+  const { data, error } = await supabase().from("study_decks").select("id,deck").order("updated_at", { ascending: false });
+  if (error) {
+    decksEnabled = false;
+    console.warn("Hydra study sync off:", error.message);
+    return;
+  }
+  decksEnabled = true;
+  syncedDecks = new Map();
+  const byId = new Map<string, Deck>();
+  for (const row of data as { id: string; deck: Deck }[]) {
+    byId.set(row.id, row.deck);
+    syncedDecks.set(row.id, row.deck);
+  }
+  // This device's packs (e.g. made as a guest) join the account.
+  for (const d of useStudy.getState().decks) if (!byId.has(d.id) || !deckBusy(d)) byId.set(d.id, d);
+  const merged = [...byId.values()].sort((a, b) => b.createdAt - a.createdAt);
+  const active = useStudy.getState().activeId;
+  useStudy.setState({ decks: merged, activeId: merged.some((d) => d.id === active) ? active : null });
+}
 
 function setError(e: unknown) {
   const msg = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: string }).message) : String(e);
@@ -95,6 +144,7 @@ async function flush() {
       syncedSettings = settings;
       syncedDaily = daily;
     }
+    await flushDecks();
     useAuth.setState({ syncError: null });
   } catch (e) {
     setError(e);
@@ -162,6 +212,7 @@ export async function startSync(uid: string) {
     });
     syncedSettings = null; // force one push of the merged settings
     syncedDaily = null;
+    await pullDecks();
 
     unsub = useHydra.subscribe((s, prev) => {
       if (s.chats !== prev.chats || s.settings !== prev.settings || s.daily !== prev.daily) schedule();
@@ -170,10 +221,14 @@ export async function startSync(uid: string) {
     const unsubLive = useLive.subscribe((s, prev) => {
       if (prev.streamingChatId && !s.streamingChatId) schedule(300);
     });
+    const unsubStudy = useStudy.subscribe((s, prev) => {
+      if (s.decks !== prev.decks) schedule();
+    });
     const u = unsub;
     unsub = () => {
       u();
       unsubLive();
+      unsubStudy();
     };
     schedule(200);
   } catch (e) {
@@ -195,6 +250,11 @@ export async function stopSync({ clearLocal }: { clearLocal: boolean }) {
   synced = new Map();
   syncedSettings = null;
   syncedDaily = null;
-  // On a shared device, signing out removes this account's chats from the screen.
-  if (clearLocal) useHydra.setState({ chats: [], activeId: null, daily: {} });
+  syncedDecks = new Map();
+  decksEnabled = false;
+  // On a shared device, signing out removes this account's chats and study packs from the screen.
+  if (clearLocal) {
+    useHydra.setState({ chats: [], activeId: null, daily: {} });
+    useStudy.setState({ decks: [], activeId: null });
+  }
 }

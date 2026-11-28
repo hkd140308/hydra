@@ -6,11 +6,13 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-type Action = "condense" | "summary" | "flashcards" | "quiz" | "mindmap";
+type Action = "condense" | "summary" | "flashcards" | "quiz" | "mindmap" | "ocr";
 
 interface Body {
   action: Action;
   material: string;
+  /** for "ocr": a data URL of a photo of notes */
+  image?: string;
   title?: string;
   lang?: Language;
   count?: number;
@@ -24,6 +26,7 @@ const MAX_MATERIAL = 16000;
 // Each action prefers a different head so parallel requests don't share one rate limit.
 const PREF: Record<Action, string[]> = {
   condense: ["sprite", "viper", "leviathan"],
+  ocr: ["viper"],
   summary: ["leviathan", "sprite", "viper"],
   flashcards: ["sprite", "viper", "leviathan"],
   quiz: ["viper", "leviathan", "sprite"],
@@ -72,6 +75,8 @@ function prompt(b: Body): { system: string; user: string; json: boolean; maxToke
         json: true,
         maxTokens: 1400,
       };
+    default:
+      throw new Error("No text prompt for this action");
   }
 }
 
@@ -198,6 +203,46 @@ function shape(action: Action, content: string) {
   }
 }
 
+const OCR_PROMPT = `Transcribe ALL the text in this photo of study notes (it may be handwritten, printed, or a whiteboard/textbook page).
+Keep the structure: headings, numbered and bulleted lists, tables (as Markdown), equations (plain text or LaTeX).
+For a diagram or figure, add one line like [Diagram: short description of what it shows].
+If a word is unreadable, write [?]. Output only the transcription, no commentary.`;
+
+async function ocr(image: string, signal: AbortSignal) {
+  const head = getHead("viper");
+  const provider = PROVIDERS[head.provider];
+  const key = process.env[provider.envKey];
+  if (!key) throw new CallError(`${provider.label} key is not configured`, 401, 0);
+  const res = await fetch(`${provider.baseUrl}/chat/completions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model: head.model,
+      temperature: 0.1,
+      max_completion_tokens: 3000,
+      messages: [{ role: "user", content: [{ type: "text", text: OCR_PROMPT }, { type: "image_url", image_url: { url: image } }] }],
+    }),
+    signal,
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const ra = Number(res.headers.get("retry-after"));
+    throw new CallError(j?.error?.message ?? `Error ${res.status}`, res.status, Number.isFinite(ra) && ra > 0 ? ra * 1000 : 0);
+  }
+  const u = j.usage ?? {};
+  return {
+    text: String(j.choices?.[0]?.message?.content ?? "").trim(),
+    usage: {
+      prompt: u.prompt_tokens ?? 0,
+      completion: u.completion_tokens ?? 0,
+      reasoning: 0,
+      completionTime: u.completion_time ?? null,
+      firstTokenMs: null,
+      totalMs: Math.round((u.total_time ?? 0) * 1000),
+    },
+  };
+}
+
 export async function POST(req: NextRequest) {
   let b: Body;
   try {
@@ -206,6 +251,26 @@ export async function POST(req: NextRequest) {
     return Response.json({ error: "Bad JSON" }, { status: 400 });
   }
   if (!PREF[b.action]) return Response.json({ error: "Unknown action" }, { status: 400 });
+
+  if (b.action === "ocr") {
+    if (typeof b.image !== "string" || !/^data:image\/(png|jpe?g|webp);base64,/.test(b.image))
+      return Response.json({ error: "Please send a PNG, JPG or WebP photo." }, { status: 400 });
+    if (b.image.length > 4_000_000) return Response.json({ error: "That photo is too large." }, { status: 413 });
+    const deadline = Date.now() + 50_000;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        const { text, usage } = await ocr(b.image, req.signal);
+        if (!text) return Response.json({ error: "No readable text found in that photo." }, { status: 422 });
+        return Response.json({ data: { text }, head: "viper", usage });
+      } catch (e) {
+        const ce = e as CallError;
+        if (req.signal.aborted) return Response.json({ error: "aborted" }, { status: 499 });
+        if (ce.status !== 429 || Date.now() + 4000 > deadline) return Response.json({ error: ce.message }, { status: ce.status || 500 });
+        await new Promise((r) => setTimeout(r, Math.min(Math.max(ce.retryMs, 3000), 12_000)));
+      }
+    }
+    return Response.json({ error: "Hydra's vision head is resting. Try again in a minute." }, { status: 503 });
+  }
   if (typeof b.material !== "string" || !b.material.trim()) return Response.json({ error: "Nothing to study" }, { status: 400 });
 
   const p = prompt(b);

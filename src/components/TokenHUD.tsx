@@ -60,12 +60,25 @@ function Ring({ value, max, label }: { value: number; max: number; label: string
   );
 }
 
-function Stat({ icon, label, value, sub }: { icon: React.ReactNode; label: string; value: string; sub?: string }) {
+function Stat({
+  icon,
+  label,
+  value,
+  sub,
+  tip,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  sub?: string;
+  tip?: React.ReactNode;
+}) {
   return (
     <div className="rounded-2xl border border-line bg-white/[0.025] p-3">
-      <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-ink-faint">
+      <div className="flex items-center gap-1.5 whitespace-nowrap text-[10px] uppercase tracking-[0.12em] text-ink-faint">
         {icon}
         {label}
+        {tip && <InfoTip title={label}>{tip}</InfoTip>}
       </div>
       <div className="mt-1 font-display text-lg font-semibold text-ink">{value}</div>
       {sub && <div className="text-[11px] text-ink-faint">{sub}</div>}
@@ -260,20 +273,42 @@ export default function TokenHUD({ onClose }: { onClose?: () => void }) {
         </div>
       </div>
 
-      <div className="rounded-3xl border border-line bg-white/[0.02] p-4">
+      <div className="relative rounded-3xl border border-line bg-white/[0.02] p-4">
         <Ring value={u?.prompt ?? 0} max={head.context} label="memory used" />
-        <div className="mt-1 text-center text-[11px] text-ink-faint">
+        <div className="mt-1 flex items-center justify-center gap-1 text-center text-[11px] text-ink-faint">
           {fmt(u?.prompt ?? 0)} of {fmt(head.context)} context tokens
+          <InfoTip title="Memory used">
+            How full Hydra&apos;s <b className="text-ink">short-term memory</b> (its context window) is in this chat. {head.name} can hold about{" "}
+            {fmt(head.context)} tokens, roughly 100,000 words. If a chat ever fills it, the oldest messages are forgotten, so start a new
+            chat for a new topic.
+          </InfoTip>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
-        <Stat icon={<Zap size={11} />} label="Speed" value={tps ? `${fmt(tps)} t/s` : "—"} sub="tokens per second" />
+      <div className="relative grid grid-cols-2 gap-2">
+        <Stat
+          icon={<Zap size={11} />}
+          label="Speed"
+          value={tps ? `${fmt(tps)} t/s` : "—"}
+          sub="tokens per second"
+          tip={
+            <>
+              How fast Hydra <b className="text-ink">wrote</b> its last answer, in tokens per second (about ¾ of a word each). Hydra runs on Groq&apos;s
+              special AI chips, which is why answers appear almost instantly.
+            </>
+          }
+        />
         <Stat
           icon={<Timer size={11} />}
           label="First token"
           value={u?.firstTokenMs != null ? `${u.firstTokenMs} ms` : "—"}
           sub={u ? `total ${(u.totalMs / 1000).toFixed(2)}s` : "waiting"}
+          tip={
+            <>
+              How long you waited before the <b className="text-ink">first word</b> appeared (1000 ms = 1 second). &quot;Total&quot; is the time for the whole
+              answer, including any web searches.
+            </>
+          }
         />
       </div>
 
@@ -320,25 +355,40 @@ export default function TokenHUD({ onClose }: { onClose?: () => void }) {
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-2">
+      <div className="relative grid grid-cols-2 gap-2">
         <Stat
           icon={<Cpu size={11} />}
           label="This chat"
           value={fmt(session.prompt + session.completion)}
           sub={`${fmt(session.reasoning)} thinking`}
+          tip={
+            <>
+              <b className="text-ink">All tokens</b> used in this conversation so far: every question Hydra read, every answer and all its thinking,
+              including every head in Council Mode.
+            </>
+          }
         />
         <Stat
           icon={<Brain size={11} />}
           label="You saved"
           value={`₹${(cost * USD_TO_INR).toFixed(cost * USD_TO_INR < 1 ? 3 : 2)}`}
           sub="paid AI would charge this · Hydra is free"
+          tip={
+            <>
+              What this chat <b className="text-ink">would have cost</b> on a paid AI service at typical prices for these models. Hydra uses free plans,
+              so you pay <b className="text-ink">₹0</b>.
+            </>
+          }
         />
       </div>
 
-      <div className="rounded-2xl border border-line bg-white/[0.02] p-3">
+      <div className="relative rounded-2xl border border-line bg-white/[0.02] p-3">
         <div className="mb-2 flex items-center justify-between text-[10px] uppercase tracking-[0.16em] text-ink-faint">
           <span className="flex items-center gap-1.5">
             <Gauge size={11} /> Last 7 days
+            <InfoTip title="Last 7 days">
+              How many tokens you used <b className="text-ink">each day</b> this week, across all chats and study packs. The bright bar is today.
+            </InfoTip>
           </span>
           <span className="normal-case tracking-normal text-ink-dim">
             today {fmt((t?.prompt ?? 0) + (t?.completion ?? 0))} · {t?.messages ?? 0} replies
@@ -347,9 +397,13 @@ export default function TokenHUD({ onClose }: { onClose?: () => void }) {
         <Sparkline values={days} />
       </div>
 
-      <div className="space-y-3 rounded-2xl border border-line bg-white/[0.02] p-3">
+      <div className="relative space-y-3 rounded-2xl border border-line bg-white/[0.02] p-3">
         <div className="flex items-center gap-1.5 text-[10px] uppercase tracking-[0.16em] text-ink-faint">
           <Battery size={11} /> Free quota
+          <InfoTip title="Free quota">
+            Hydra&apos;s <b className="text-ink">free-plan limits</b> for the head that answered last: requests per day and tokens per minute. They refill
+            by themselves (see &quot;resets&quot;). If a head runs low, Hydra switches to another head automatically.
+          </InfoTip>
         </div>
         <Quota
           label="Requests (per day)"

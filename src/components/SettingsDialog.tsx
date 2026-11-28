@@ -217,6 +217,15 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
               </button>
               <button
                 onClick={() => {
+                  setSettings({ tourSeen: false });
+                  onClose();
+                }}
+                className="flex items-center gap-2 rounded-xl border border-line px-3 py-2 text-sm text-ink-dim hover:bg-white/5 hover:text-ink"
+              >
+                <Sparkles size={15} /> Replay tour
+              </button>
+              <button
+                onClick={() => {
                   if (confirm("Delete all chats on this device?")) useHydra.setState({ chats: [], activeId: null });
                 }}
                 className="flex items-center gap-2 rounded-xl border border-danger/30 px-3 py-2 text-sm text-[#ffb3c1] hover:bg-danger/10"
