@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { useHydra, useActiveChat, today } from "@/lib/store";
 import { HEADS, getHead } from "@/lib/models";
 import { LANGUAGES, PERSONAS, getPersona } from "@/lib/personas";
+import { usePersonaColor } from "@/lib/useTheme";
 import { sfx } from "@/lib/sfx";
 import MusicPlayer from "./MusicPlayer";
 
@@ -73,6 +74,7 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
   const chat = useActiveChat();
   const personaId = chat?.personaId ?? settings.personaId;
   const persona = getPersona(personaId);
+  const personaColor = usePersonaColor(persona.color);
   const head = getHead(settings.headId);
   const t = daily[today()];
   const todayTokens = (t?.prompt ?? 0) + (t?.completion ?? 0);
@@ -100,7 +102,7 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
           <span className="flex items-center gap-1.5 rounded-2xl border border-line bg-white/[0.03] py-1.5 pl-1.5 pr-2 transition hover:border-glow/30 sm:gap-2 sm:pr-3">
             <span
               className="flex h-8 w-8 items-center justify-center rounded-xl text-base"
-              style={{ background: persona.color + "22", boxShadow: `0 0 16px ${persona.color}44` }}
+              style={{ background: personaColor + "22", boxShadow: `0 0 16px ${personaColor}44` }}
             >
               {persona.emoji}
             </span>
@@ -213,7 +215,7 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
             )}
           >
             {settings.lang === l.id && (
-              <motion.span layoutId="lang-pill" className="absolute inset-0 rounded-xl bg-glow shadow-[0_0_14px_rgba(62,242,224,0.6)]" />
+              <motion.span layoutId="lang-pill" className="absolute inset-0 rounded-xl bg-glow shadow-[0_0_14px_rgb(var(--glow-rgb)/0.6)]" />
             )}
             <span className="relative">{l.short}</span>
           </button>

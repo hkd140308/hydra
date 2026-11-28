@@ -11,6 +11,7 @@ import { createShare, shareLink } from "@/lib/share";
 import type { Message } from "@/lib/store";
 import { getHead } from "@/lib/models";
 import { getPersona } from "@/lib/personas";
+import { usePersonaColor } from "@/lib/useTheme";
 import { useLive } from "@/lib/live";
 import { speak, stopSpeaking } from "@/lib/voice";
 
@@ -49,6 +50,7 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
   const [share, setShare] = useState<{ state: "idle" | "busy" | "copied" | "shared" | "error"; error?: string }>({ state: "idle" });
   const speakingId = useLive((s) => s.speakingMsgId);
   const persona = getPersona(personaId);
+  const personaColor = usePersonaColor(persona.color);
 
   const copy = () => {
     void navigator.clipboard.writeText(msg.content);
@@ -82,7 +84,7 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
                   setEditing(false);
                   if (draft.trim()) onEdit(draft.trim());
                 }}
-                className="rounded-xl bg-glow px-3 py-1.5 text-xs font-semibold text-abyss-0 shadow-[0_0_20px_rgba(62,242,224,0.5)]"
+                className="rounded-xl bg-glow px-3 py-1.5 text-xs font-semibold text-abyss-0 shadow-[0_0_20px_rgb(var(--glow-rgb)/0.5)]"
               >
                 Save & ask again
               </button>
@@ -90,8 +92,8 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
           </div>
         ) : (
           <div
-            className="max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-lg border border-glow/25 px-4 py-3 text-[0.95rem] leading-relaxed text-ink shadow-[0_10px_40px_-15px_rgba(62,242,224,0.45)]"
-            style={{ background: "linear-gradient(135deg, rgba(62,242,224,0.16), rgba(96,165,250,0.12) 60%, rgba(167,139,250,0.14))" }}
+            className="max-w-[85%] whitespace-pre-wrap rounded-3xl rounded-br-lg border border-glow/25 px-4 py-3 text-[0.95rem] leading-relaxed text-ink shadow-[0_10px_40px_-15px_rgb(var(--glow-rgb)/0.45)]"
+            style={{ background: "linear-gradient(135deg, rgb(var(--glow-rgb)/0.16), rgb(var(--glow-3-rgb)/0.12) 60%, rgb(var(--glow-2-rgb)/0.14))" }}
           >
             {msg.content}
           </div>
@@ -155,7 +157,7 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
       <div className="relative mt-1 hidden h-9 w-9 shrink-0 sm:block">
         <div
           className={clsx("absolute inset-0 rounded-full blur-md", (thinking || streaming || isSpeaking) && "animate-pulse")}
-          style={{ background: persona.color, opacity: 0.45 }}
+          style={{ background: personaColor, opacity: 0.45 }}
         />
         <div className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-abyss-2 text-lg">
           {persona.emoji}
@@ -164,7 +166,7 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
 
       <div className="min-w-0 flex-1">
         <div className="mb-1.5 flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-display font-semibold tracking-wide" style={{ color: persona.color }}>
+          <span className="font-display font-semibold tracking-wide" style={{ color: personaColor }}>
             {persona.name}
           </span>
           {msg.headId && (
@@ -194,16 +196,16 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
             <motion.span
               aria-hidden
               className="pointer-events-none absolute inset-x-0 z-10 h-10"
-              style={{ background: "linear-gradient(180deg, transparent, rgba(62,242,224,0.25), transparent)" }}
+              style={{ background: "linear-gradient(180deg, transparent, rgb(var(--glow-rgb)/0.25), transparent)" }}
               initial={{ top: "-10%", opacity: 1 }}
               animate={{ top: "110%", opacity: 0 }}
               transition={{ duration: 0.9, ease: "easeInOut" }}
             />
           )}
-          <span aria-hidden className="pointer-events-none absolute left-0 top-3 h-8 w-[2px] rounded-full" style={{ background: persona.color, boxShadow: `0 0 10px ${persona.color}` }} />
+          <span aria-hidden className="pointer-events-none absolute left-0 top-3 h-8 w-[2px] rounded-full" style={{ background: personaColor, boxShadow: `0 0 10px ${personaColor}` }} />
           <div
             className="pointer-events-none absolute -top-24 right-0 h-48 w-48 rounded-full opacity-20 blur-3xl"
-            style={{ background: persona.color }}
+            style={{ background: personaColor }}
           />
 
           {!!msg.reasoning && (
@@ -367,7 +369,7 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
                       role="status"
                       className={clsx(
                         "absolute bottom-full left-1/2 z-30 mb-1.5 w-max max-w-[240px] -translate-x-1/2 rounded-xl border px-2.5 py-1.5 text-[11px] shadow-xl",
-                        share.state === "error" ? "border-danger/40 bg-[#2a0d16] text-[#ffc2cc]" : "border-glow/40 bg-[#061a26] text-[#b9fff7]",
+                        share.state === "error" ? "border-danger/40 bg-[#2a0d16] text-[#ffc2cc]" : "border-glow/40 bg-[#061a26] text-[var(--glow-soft)]",
                       )}
                     >
                       {share.state === "error" ? share.error : "🔗 Public link copied: paste it anywhere"}

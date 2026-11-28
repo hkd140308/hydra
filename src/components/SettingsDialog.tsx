@@ -7,6 +7,7 @@ import clsx from "clsx";
 import { useHydra } from "@/lib/store";
 import { PERSONAS } from "@/lib/personas";
 import { AI_VOICES } from "@/lib/voices";
+import { ThemeCards } from "./ThemePicker";
 import { speak, stopSpeaking } from "@/lib/voice";
 
 function Toggle({ on, onChange, label, sub }: { on: boolean; onChange: (v: boolean) => void; label: string; sub: string }) {
@@ -16,7 +17,7 @@ function Toggle({ on, onChange, label, sub }: { on: boolean; onChange: (v: boole
         <span className="block text-sm text-ink">{label}</span>
         <span className="block text-xs text-ink-faint">{sub}</span>
       </span>
-      <span className={clsx("relative h-6 w-11 shrink-0 rounded-full transition", on ? "bg-glow shadow-[0_0_14px_rgba(62,242,224,0.6)]" : "bg-white/10")}>
+      <span className={clsx("relative h-6 w-11 shrink-0 rounded-full transition", on ? "bg-glow shadow-[0_0_14px_rgb(var(--glow-rgb)/0.6)]" : "bg-white/10")}>
         <span className={clsx("absolute top-1 h-4 w-4 rounded-full bg-white transition-all", on ? "left-6" : "left-1")} />
       </span>
     </button>
@@ -75,8 +76,8 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
           >
             <div className="mb-5 flex items-center justify-between">
               <div>
-                <div className="font-display text-xl font-semibold text-ink">Voices & settings</div>
-                <div className="text-xs text-ink-faint">Give every head its own voice</div>
+                <div className="font-display text-xl font-semibold text-ink">Theme, voices & settings</div>
+                <div className="text-xs text-ink-faint">Make Hydra look and sound the way you like</div>
               </div>
               <button
                 onClick={() => {
@@ -90,6 +91,9 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
               </button>
             </div>
 
+            <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Theme</div>
+            <ThemeCards />
+            <div className="mb-2 mt-6 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Voice</div>
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
@@ -103,7 +107,7 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
                   className={clsx(
                     "rounded-2xl border p-4 text-left transition",
                     settings.voiceEngine === o.id
-                      ? "border-glow/60 bg-glow/10 shadow-[0_0_30px_-10px_rgba(62,242,224,0.7)]"
+                      ? "border-glow/60 bg-glow/10 shadow-[0_0_30px_-10px_rgb(var(--glow-rgb)/0.7)]"
                       : "border-line bg-white/[0.02] hover:border-glow/30",
                   )}
                 >
@@ -190,7 +194,7 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
                 step={0.05}
                 value={settings.rate}
                 onChange={(e) => setSettings({ rate: Number(e.target.value) })}
-                className="w-full accent-[#3ef2e0]"
+                className="w-full accent-[var(--glow)]"
                 aria-label="Speaking speed"
               />
             </div>

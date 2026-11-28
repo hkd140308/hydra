@@ -65,7 +65,7 @@ export default function Flashcards({ deck }: { deck: Deck }) {
           <motion.div
             className="h-full rounded-full bg-gradient-to-r from-glow to-glow-2"
             animate={{ width: `${pct}%` }}
-            style={{ boxShadow: "0 0 10px #3ef2e0" }}
+            style={{ boxShadow: "0 0 10px var(--glow)" }}
           />
         </div>
         <span className="font-mono text-xs text-ink-dim">
@@ -99,7 +99,7 @@ export default function Flashcards({ deck }: { deck: Deck }) {
               {/* front */}
               <div
                 className="glass absolute inset-0 flex flex-col rounded-[28px] p-6 sm:p-8"
-                style={{ backfaceVisibility: "hidden", boxShadow: "0 30px 80px -30px rgba(62,242,224,0.45)" }}
+                style={{ backfaceVisibility: "hidden", boxShadow: "0 30px 80px -30px rgb(var(--glow-rgb)/0.45)" }}
               >
                 <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.2em] text-ink-faint">
                   <span>Question {pos + 1} / {cards.length}</span>
@@ -116,8 +116,8 @@ export default function Flashcards({ deck }: { deck: Deck }) {
                 style={{
                   backfaceVisibility: "hidden",
                   transform: "rotateY(180deg)",
-                  background: "linear-gradient(145deg, rgba(62,242,224,0.16), rgba(8,22,44,0.92) 55%, rgba(167,139,250,0.18))",
-                  boxShadow: "0 30px 80px -30px rgba(167,139,250,0.55)",
+                  background: "linear-gradient(145deg, rgb(var(--glow-rgb)/0.16), rgba(8,22,44,0.92) 55%, rgb(var(--glow-2-rgb)/0.18))",
+                  boxShadow: "0 30px 80px -30px rgb(var(--glow-2-rgb)/0.55)",
                 }}
               >
                 <div className="text-[11px] uppercase tracking-[0.2em] text-glow">Answer</div>
@@ -144,7 +144,7 @@ export default function Flashcards({ deck }: { deck: Deck }) {
           </button>
           <button
             onClick={() => mark(true)}
-            className="flex items-center gap-1.5 rounded-full border border-glow/50 bg-glow/15 px-4 py-2.5 text-sm text-[#b9fff7] hover:bg-glow/25"
+            className="flex items-center gap-1.5 rounded-full border border-glow/50 bg-glow/15 px-4 py-2.5 text-sm text-[var(--glow-soft)] hover:bg-glow/25"
           >
             <Check size={15} /> Got it
           </button>

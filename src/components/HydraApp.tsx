@@ -17,6 +17,7 @@ import StudyView from "./study/StudyView";
 import Tour from "./Tour";
 import TapSounds from "./fx/TapSounds";
 import VoiceCall from "./VoiceCall";
+import { ThemeApplier } from "./ThemePicker";
 import { useMusic } from "@/lib/music";
 import { DecodeText, Glare, useTilt } from "./fx/fx";
 import { useView } from "@/lib/study";
@@ -25,6 +26,7 @@ import { useHydra, useActiveChat } from "@/lib/store";
 import { useLive } from "@/lib/live";
 import { useChatEngine } from "@/lib/engine";
 import { getPersona } from "@/lib/personas";
+import { usePersonaColor } from "@/lib/useTheme";
 import { speak, stopSpeaking } from "@/lib/voice";
 
 const HydraOrb = dynamic(() => import("./HydraOrb"), {
@@ -99,6 +101,7 @@ export default function HydraApp() {
 
   const personaId = chat?.personaId ?? settings.personaId;
   const persona = getPersona(personaId);
+  const personaColor = usePersonaColor(persona.color);
   const messages = chat?.messages ?? [];
   const hasMessages = messages.length > 0;
   const busy = streamingChatId !== null;
@@ -247,13 +250,13 @@ export default function HydraApp() {
             {!orbReady && (
               <motion.div
                 className="absolute inset-[22%] animate-pulse rounded-full"
-                style={{ background: "radial-gradient(circle, rgba(62,242,224,0.55), rgba(62,242,224,0.08) 55%, transparent 70%)" }}
+                style={{ background: "radial-gradient(circle, rgb(var(--glow-rgb)/0.55), rgb(var(--glow-rgb)/0.08) 55%, transparent 70%)" }}
                 exit={{ opacity: 0, scale: 1.3 }}
                 transition={{ duration: 0.6 }}
               />
             )}
           </AnimatePresence>
-          {entered && <HydraOrb accent={persona.color} sparkles={!hasMessages} onReady={() => setOrbReady(true)} />}
+          {entered && <HydraOrb accent={personaColor} sparkles={!hasMessages} onReady={() => setOrbReady(true)} />}
         </motion.div>
         <AnimatePresence>
           {hasMessages && statusText && (
@@ -299,9 +302,9 @@ export default function HydraApp() {
                 {authReady && !user && (
                   <button
                     onClick={() => openAuth("signup")}
-                    className="mt-4 inline-flex items-center gap-2 rounded-full border border-glow/30 bg-glow/10 px-4 py-1.5 text-xs text-[#b9fff7] transition hover:border-glow/60 hover:bg-glow/15"
+                    className="mt-4 inline-flex items-center gap-2 rounded-full border border-glow/30 bg-glow/10 px-4 py-1.5 text-xs text-[var(--glow-soft)] transition hover:border-glow/60 hover:bg-glow/15"
                   >
-                    <span className="h-1.5 w-1.5 rounded-full bg-glow shadow-[0_0_8px_#3ef2e0]" />
+                    <span className="h-1.5 w-1.5 rounded-full bg-glow shadow-[0_0_8px_var(--glow)]" />
                     Sign in to keep your chats on every device
                   </button>
                 )}
@@ -315,7 +318,7 @@ export default function HydraApp() {
                     animate={{ opacity: 1, y: 0, rotateX: 0 }}
                     transition={{ delay: 0.15 + i * 0.07, type: "spring", stiffness: 160, damping: 18 }}
                   >
-                    <StarterCard title={s.title} prompt={s.prompt} color={persona.color} onClick={() => handleSend(s.prompt, false)} />
+                    <StarterCard title={s.title} prompt={s.prompt} color={personaColor} onClick={() => handleSend(s.prompt, false)} />
                   </motion.div>
                 ))}
               </div>
@@ -393,6 +396,7 @@ export default function HydraApp() {
       <AnimatePresence>{calling && <VoiceCall onClose={() => setCalling(false)} />}</AnimatePresence>
       <AuthDialog />
       <TapSounds />
+      <ThemeApplier />
       <AnimatePresence>
         {entered && !settings.tourSeen && <Tour onDone={() => setSettings({ tourSeen: true })} />}
       </AnimatePresence>

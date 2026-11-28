@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useLive } from "@/lib/live";
+import { currentTheme } from "@/lib/useTheme";
 
 interface P {
   x: number;
@@ -65,7 +66,7 @@ export default function AbyssBackground() {
         r: Math.random() * 1.8 + 0.3,
         vx: (Math.random() - 0.5) * 0.12,
         vy: -(Math.random() * 0.25 + 0.05),
-        hue: Math.random() < 0.75 ? 172 : 258,
+        hue: Math.random() < 0.75 ? 0 : 1,
         tw: Math.random() * Math.PI * 2,
       }));
     };
@@ -78,6 +79,7 @@ export default function AbyssBackground() {
     const draw = () => {
       t += 1;
       const { mode, level } = useLive.getState();
+      const th = currentTheme();
       const energy = mode === "idle" ? 0 : 0.35 + level * 0.65;
       ctx.clearRect(0, 0, w, h);
 
@@ -88,8 +90,8 @@ export default function AbyssBackground() {
         const base = (w / 5) * i + Math.sin(t / 400 + i * 1.7) * 60;
         const g = ctx.createLinearGradient(0, 0, 0, h * 0.85);
         const a = 0.035 + 0.02 * Math.sin(t / 220 + i);
-        g.addColorStop(0, `rgba(120, 230, 255, ${a})`);
-        g.addColorStop(1, "rgba(120, 230, 255, 0)");
+        g.addColorStop(0, `rgba(${th.shaft}, ${a})`);
+        g.addColorStop(1, `rgba(${th.shaft}, 0)`);
         ctx.fillStyle = g;
         ctx.beginPath();
         ctx.moveTo(base - 40, 0);
@@ -124,8 +126,9 @@ export default function AbyssBackground() {
         const alpha = Math.min(1, 0.15 + tw * 0.45 + near * 0.8 + energy * 0.3);
         const r = p.r * (1 + near * 1.6 + energy * 0.6);
         const grd = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 6);
-        grd.addColorStop(0, `hsla(${p.hue}, 95%, 72%, ${alpha})`);
-        grd.addColorStop(1, `hsla(${p.hue}, 95%, 60%, 0)`);
+        const hue = th.hues[p.hue];
+        grd.addColorStop(0, `hsla(${hue}, 95%, 70%, ${alpha})`);
+        grd.addColorStop(1, `hsla(${hue}, 95%, 60%, 0)`);
         ctx.fillStyle = grd;
         ctx.beginPath();
         ctx.arc(p.x, p.y, r * 6, 0, Math.PI * 2);
@@ -152,16 +155,16 @@ export default function AbyssBackground() {
         className="absolute inset-0"
         style={{
           background:
-            "radial-gradient(120% 80% at 50% -10%, #0b3352 0%, #061a33 30%, #030a18 60%, #01040b 100%)",
+            "radial-gradient(120% 80% at 50% -10%, var(--bg-1) 0%, var(--bg-2) 30%, var(--bg-3) 60%, var(--bg-4) 100%)",
         }}
       />
       <div
         className="absolute -left-1/4 top-1/3 h-[60vmax] w-[60vmax] rounded-full opacity-30 blur-3xl"
-        style={{ background: "radial-gradient(circle, rgba(167,139,250,0.35), transparent 60%)" }}
+        style={{ background: "radial-gradient(circle, rgb(var(--glow-2-rgb)/0.35), transparent 60%)" }}
       />
       <div
         className="absolute -right-1/4 bottom-0 h-[55vmax] w-[55vmax] rounded-full opacity-30 blur-3xl"
-        style={{ background: "radial-gradient(circle, rgba(62,242,224,0.28), transparent 60%)" }}
+        style={{ background: "radial-gradient(circle, rgb(var(--glow-rgb)/0.28), transparent 60%)" }}
       />
       <canvas ref={ref} className="absolute inset-0 h-full w-full" />
       <div className="scanlines absolute inset-0" />
@@ -169,7 +172,7 @@ export default function AbyssBackground() {
       <div
         ref={spot}
         className="absolute left-0 top-0 h-[600px] w-[600px] rounded-full opacity-0 transition-opacity duration-700"
-        style={{ background: "radial-gradient(circle, rgba(62,242,224,0.09), rgba(167,139,250,0.04) 40%, transparent 70%)" }}
+        style={{ background: "radial-gradient(circle, rgb(var(--glow-rgb)/0.09), rgb(var(--glow-2-rgb)/0.04) 40%, transparent 70%)" }}
       />
       <div
         className="absolute inset-0"

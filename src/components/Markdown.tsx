@@ -33,12 +33,12 @@ function rehypeBr() {
 function CodeBlock({ children, lang }: { children: ReactNode; lang: string }) {
   const [copied, setCopied] = useState(false);
   return (
-    <div className="group/code relative my-4 overflow-hidden rounded-2xl border border-line bg-[#020812]/90 shadow-[0_0_40px_-20px_rgba(62,242,224,0.5)]">
+    <div className="group/code relative my-4 overflow-hidden rounded-2xl border border-line bg-[#020812]/90 shadow-[0_0_40px_-20px_rgb(var(--glow-rgb)/0.5)]">
       <div className="flex items-center justify-between border-b border-line bg-white/[0.03] px-4 py-2">
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-[#fb7185]/70" />
           <span className="h-2.5 w-2.5 rounded-full bg-[#facc15]/70" />
-          <span className="h-2.5 w-2.5 rounded-full bg-[#3ef2e0]/70" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[var(--glow)]/70" />
           <span className="ml-2 font-mono text-[11px] uppercase tracking-widest text-ink-faint">{lang || "code"}</span>
         </div>
         <button

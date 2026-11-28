@@ -6,15 +6,16 @@ import { Bloom, EffectComposer } from "@react-three/postprocessing";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useLive, type OrbMode } from "@/lib/live";
-import { getHead } from "@/lib/models";
+import { useTheme } from "@/lib/useTheme";
+import type { Theme } from "@/lib/theme";
 
-const MODE_COLOR: Record<OrbMode, string> = {
-  idle: "#3ef2e0",
-  listening: "#a78bfa",
-  thinking: "#60a5fa",
-  streaming: "#5ffbf1",
-  speaking: "#3ef2e0",
-};
+const modeColor = (t: Theme): Record<OrbMode, string> => ({
+  idle: t.glow,
+  listening: t.glow2,
+  thinking: t.glow3,
+  streaming: t.glow,
+  speaking: t.glow,
+});
 
 const CORE_Y = -0.95;
 const BEADS = 42;
@@ -22,7 +23,8 @@ const tmpColor = new THREE.Color();
 
 // ───────────────────────── the body ─────────────────────────
 
-function Core({ accent }: { accent: string }) {
+function Core({ accent, theme }: { accent: string; theme: Theme }) {
+  const MODE_COLOR = useMemo(() => modeColor(theme), [theme]);
   const mesh = useRef<THREE.Mesh>(null);
   const mat = useRef<THREE.MeshStandardMaterial & { distort: number; speed: number }>(null);
   const smooth = useRef({ level: 0, distort: 0.3, scale: 1 });
@@ -53,12 +55,12 @@ function Core({ accent }: { accent: string }) {
   return (
     <mesh ref={mesh} position={[0, CORE_Y, 0]}>
       <sphereGeometry args={[1, 96, 96]} />
-      <MeshDistortMaterial ref={mat as never} color="#3ef2e0" emissive="#3ef2e0" emissiveIntensity={0.6} roughness={0.15} metalness={0.35} distort={0.3} speed={1.5} />
+      <MeshDistortMaterial ref={mat as never} color={theme.glow} emissive={theme.glow} emissiveIntensity={0.6} roughness={0.15} metalness={0.35} distort={0.3} speed={1.5} />
     </mesh>
   );
 }
 
-function Shell() {
+function Shell({ theme }: { theme: Theme }) {
   const ref = useRef<THREE.Group>(null);
   useFrame((_, dt) => {
     const { mode } = useLive.getState();
@@ -72,16 +74,16 @@ function Shell() {
       <group ref={ref}>
         <mesh>
           <icosahedronGeometry args={[1.18, 1]} />
-          <meshBasicMaterial color="#7ff7ea" wireframe transparent opacity={0.14} />
+          <meshBasicMaterial color={theme.glow} wireframe transparent opacity={0.16} />
         </mesh>
       </group>
       <mesh rotation={[Math.PI / 2.2, 0, 0]}>
         <torusGeometry args={[1.45, 0.009, 8, 160]} />
-        <meshBasicMaterial color="#3ef2e0" transparent opacity={0.6} toneMapped={false} />
+        <meshBasicMaterial color={theme.glow} transparent opacity={0.6} toneMapped={false} />
       </mesh>
       <mesh rotation={[Math.PI / 2.05, 0.35, 0.2]}>
         <torusGeometry args={[1.75, 0.006, 8, 160]} />
-        <meshBasicMaterial color="#a78bfa" transparent opacity={0.45} toneMapped={false} />
+        <meshBasicMaterial color={theme.glow2} transparent opacity={0.45} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -251,19 +253,19 @@ function Neck({ spec }: { spec: NeckSpec }) {
   );
 }
 
-function Necks() {
+function Necks({ theme }: { theme: Theme }) {
   const specs = useMemo<NeckSpec[]>(
     () => [
-      { id: "viper", color: getHead("viper").color, side: -1, size: 0.95, phase: 1.7 },
-      { id: "leviathan", color: getHead("leviathan").color, side: 0, size: 1.15, phase: 0 },
-      { id: "sprite", color: getHead("sprite").color, side: 1, size: 0.95, phase: 3.4 },
+      { id: "viper", color: theme.heads[0], side: -1, size: 0.95, phase: 1.7 },
+      { id: "leviathan", color: theme.heads[1], side: 0, size: 1.15, phase: 0 },
+      { id: "sprite", color: theme.heads[2], side: 1, size: 0.95, phase: 3.4 },
     ],
-    [],
+    [theme],
   );
   return (
     <>
       {specs.map((s) => (
-        <Neck key={s.id} spec={s} />
+        <Neck key={s.id + s.color} spec={s} />
       ))}
     </>
   );
@@ -299,6 +301,7 @@ export default function HydraOrb({
   sparkles?: boolean;
   onReady?: () => void;
 }) {
+  const theme = useTheme();
   return (
     <Canvas
       dpr={[1, 1.75]}
@@ -314,10 +317,10 @@ export default function HydraOrb({
       <pointLight position={[4, 4, 4]} intensity={30} color="#9ffcf1" />
       <pointLight position={[-4, -2, -3]} intensity={18} color="#a78bfa" />
       <pointLight position={[0, 2.5, 2]} intensity={12} color="#ffffff" />
-      <Core accent={accent} />
-      <Shell />
-      <Necks />
-      {sparkles && <Sparkles count={70} scale={[6, 5, 4]} position={[0, 0.3, 0]} size={2.2} speed={0.35} color="#9ffcf1" opacity={0.7} />}
+      <Core accent={accent} theme={theme} />
+      <Shell theme={theme} />
+      <Necks theme={theme} />
+      {sparkles && <Sparkles count={70} scale={[6, 5, 4]} position={[0, 0.3, 0]} size={2.2} speed={0.35} color={theme.glow} opacity={0.7} />}
       <Rig />
       <FirstFrame onReady={onReady} />
       <EffectComposer>

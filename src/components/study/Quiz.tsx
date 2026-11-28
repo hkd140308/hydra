@@ -10,9 +10,9 @@ import { sfx } from "@/lib/sfx";
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
 function verdict(pct: number) {
-  if (pct === 100) return { title: "Flawless. Legendary diver! 🐉", color: "#a78bfa" };
-  if (pct >= 80) return { title: "Excellent work! 🌊", color: "#3ef2e0" };
-  if (pct >= 60) return { title: "Good. A little more practice 💪", color: "#60a5fa" };
+  if (pct === 100) return { title: "Flawless. Legendary diver! 🐉", color: "var(--glow-2)" };
+  if (pct >= 80) return { title: "Excellent work! 🌊", color: "var(--glow)" };
+  if (pct >= 60) return { title: "Good. A little more practice 💪", color: "var(--glow-3)" };
   if (pct >= 40) return { title: "Getting there, review the summary 📖", color: "#facc15" };
   return { title: "Let's dive back into the notes 🔁", color: "#fb923c" };
 }
@@ -96,7 +96,7 @@ export default function Quiz({ deck }: { deck: Deck }) {
           </div>
           <button
             onClick={restart}
-            className="mx-auto mt-5 flex items-center gap-2 rounded-full bg-gradient-to-r from-glow to-[#38bdf8] px-5 py-2.5 text-sm font-semibold text-abyss-0 shadow-[0_0_30px_-6px_rgba(62,242,224,0.7)]"
+            className="mx-auto mt-5 flex items-center gap-2 rounded-full bg-gradient-to-r from-glow to-[#38bdf8] px-5 py-2.5 text-sm font-semibold text-abyss-0 shadow-[0_0_30px_-6px_rgb(var(--glow-rgb)/0.7)]"
           >
             <RotateCcw size={15} /> Try again
           </button>
@@ -112,7 +112,7 @@ export default function Quiz({ deck }: { deck: Deck }) {
                   <div className="mt-2 flex items-start gap-2 text-[#ffc2cc]">
                     <X size={14} className="mt-0.5 shrink-0" /> You chose: {qq.options[answers[k]]}
                   </div>
-                  <div className="mt-1 flex items-start gap-2 text-[#b9fff7]">
+                  <div className="mt-1 flex items-start gap-2 text-[var(--glow-soft)]">
                     <Check size={14} className="mt-0.5 shrink-0" /> Correct: {qq.options[qq.answer]}
                   </div>
                   {qq.explanation && <div className="mt-2 text-xs leading-relaxed text-ink-dim">{qq.explanation}</div>}
@@ -160,7 +160,7 @@ export default function Quiz({ deck }: { deck: Deck }) {
                   className={clsx(
                     "flex w-full items-center gap-3 rounded-2xl border px-4 py-3.5 text-left text-[15px] transition",
                     isRight
-                      ? "border-glow/70 bg-glow/15 text-ink shadow-[0_0_24px_-8px_#3ef2e0]"
+                      ? "border-glow/70 bg-glow/15 text-ink shadow-[0_0_24px_-8px_var(--glow)]"
                       : isWrong
                         ? "border-[#fb7185]/60 bg-[#fb7185]/10 text-ink"
                         : answered
@@ -187,7 +187,7 @@ export default function Quiz({ deck }: { deck: Deck }) {
                 <div
                   className={clsx(
                     "rounded-2xl border px-4 py-3 text-sm leading-relaxed",
-                    correct ? "border-glow/30 bg-glow/10 text-[#b9fff7]" : "border-[#fb7185]/30 bg-[#fb7185]/10 text-[#ffd1d9]",
+                    correct ? "border-glow/30 bg-glow/10 text-[var(--glow-soft)]" : "border-[#fb7185]/30 bg-[#fb7185]/10 text-[#ffd1d9]",
                   )}
                 >
                   <span className="font-semibold">{correct ? "Correct! " : "Not quite. "}</span>

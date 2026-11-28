@@ -27,7 +27,7 @@ function Eq({ playing, bars = 4, className }: { playing: boolean; bars?: number;
   return (
     <span ref={ref} className={clsx("flex h-4 items-end gap-[2px]", className)} aria-hidden>
       {Array.from({ length: bars }).map((_, i) => (
-        <span key={i} className="h-full w-[3px] origin-bottom rounded-full bg-glow transition-transform duration-75" style={{ boxShadow: "0 0 6px #3ef2e0" }} />
+        <span key={i} className="h-full w-[3px] origin-bottom rounded-full bg-glow transition-transform duration-75" style={{ boxShadow: "0 0 6px var(--glow)" }} />
       ))}
     </span>
   );
@@ -140,7 +140,7 @@ export default function MusicPlayer() {
               </button>
               <button
                 onClick={toggle}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-glow text-abyss-0 shadow-[0_0_18px_rgba(62,242,224,0.6)]"
+                className="flex h-9 w-9 items-center justify-center rounded-full bg-glow text-abyss-0 shadow-[0_0_18px_rgb(var(--glow-rgb)/0.6)]"
                 aria-label={playing ? "Pause music" : "Play music"}
               >
                 {playing ? <Pause size={15} fill="currentColor" /> : <Play size={15} fill="currentColor" />}
@@ -158,7 +158,7 @@ export default function MusicPlayer() {
                 step={0.01}
                 value={volume}
                 onChange={(e) => setVolume(Number(e.target.value))}
-                className="w-24 accent-[#3ef2e0]"
+                className="w-24 accent-[var(--glow)]"
                 aria-label="Music volume"
               />
             </div>

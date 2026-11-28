@@ -47,7 +47,7 @@ export function useTilt<T extends HTMLElement>(max = 9) {
 }
 
 /** The light reflection that follows the cursor on a tilt card. */
-export function Glare({ color = "rgba(160,255,245,0.22)" }: { color?: string }) {
+export function Glare({ color = "rgb(var(--glow-rgb)/0.22)" }: { color?: string }) {
   return (
     <span
       aria-hidden

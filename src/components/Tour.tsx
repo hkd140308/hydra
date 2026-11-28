@@ -151,7 +151,7 @@ export default function Tour({ onDone }: { onDone: () => void }) {
         }
         transition={{ type: "spring", stiffness: 180, damping: 26 }}
         style={{
-          boxShadow: "0 0 0 9999px rgba(1,4,11,0.78), 0 0 0 2px rgba(62,242,224,0.9), 0 0 40px 6px rgba(62,242,224,0.45)",
+          boxShadow: "0 0 0 9999px rgba(1,4,11,0.78), 0 0 0 2px rgb(var(--glow-rgb)/0.9), 0 0 40px 6px rgb(var(--glow-rgb)/0.45)",
         }}
       />
       {/* clicks outside the card do nothing (prevents accidental actions mid-tour) */}
@@ -164,7 +164,7 @@ export default function Tour({ onDone }: { onDone: () => void }) {
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -6, scale: 0.98 }}
           transition={{ duration: 0.22 }}
-          className="absolute rounded-3xl border border-glow/40 bg-[#061226] p-5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9),0_0_50px_-15px_rgba(62,242,224,0.6)]"
+          className="absolute rounded-3xl border border-glow/40 bg-[#061226] p-5 shadow-[0_30px_80px_-20px_rgba(0,0,0,0.9),0_0_50px_-15px_rgb(var(--glow-rgb)/0.6)]"
           style={cardStyle}
         >
           <div className="flex items-start justify-between gap-3">
@@ -194,7 +194,7 @@ export default function Tour({ onDone }: { onDone: () => void }) {
             )}
             <button
               onClick={next}
-              className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-glow to-[#38bdf8] px-4 py-2 text-sm font-semibold text-abyss-0 shadow-[0_0_24px_-6px_rgba(62,242,224,0.8)]"
+              className="flex items-center gap-1.5 rounded-full bg-gradient-to-r from-glow to-[#38bdf8] px-4 py-2 text-sm font-semibold text-abyss-0 shadow-[0_0_24px_-6px_rgb(var(--glow-rgb)/0.8)]"
             >
               {i === STEPS.length - 1 ? "Start diving" : "Next"}
               {i < STEPS.length - 1 && <ArrowRight size={15} />}

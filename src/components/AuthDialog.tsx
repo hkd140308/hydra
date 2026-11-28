@@ -36,8 +36,8 @@ function strength(pw: string): { score: number; label: string; color: string } {
     { score, label: "Too weak", color: "#fb7185" },
     { score, label: "Weak", color: "#fb923c" },
     { score, label: "Okay", color: "#facc15" },
-    { score, label: "Strong", color: "#3ef2e0" },
-    { score, label: "Legendary", color: "#a78bfa" },
+    { score, label: "Strong", color: "var(--glow)" },
+    { score, label: "Legendary", color: "var(--glow-2)" },
   ][score];
 }
 
@@ -59,7 +59,7 @@ function Field({
   trailing?: React.ReactNode;
 }) {
   return (
-    <label className="flex items-center gap-3 rounded-2xl border border-line bg-white/[0.03] px-4 py-3 transition focus-within:border-glow/50 focus-within:shadow-[0_0_24px_-8px_rgba(62,242,224,0.6)]">
+    <label className="flex items-center gap-3 rounded-2xl border border-line bg-white/[0.03] px-4 py-3 transition focus-within:border-glow/50 focus-within:shadow-[0_0_24px_-8px_rgb(var(--glow-rgb)/0.6)]">
       <span className="text-ink-faint">{icon}</span>
       <input
         type={type}
@@ -173,7 +173,7 @@ export default function AuthDialog() {
           >
             <div
               className="pointer-events-none absolute -top-32 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full opacity-40 blur-3xl"
-              style={{ background: "radial-gradient(circle, #3ef2e0, transparent 65%)" }}
+              style={{ background: "radial-gradient(circle, var(--glow), transparent 65%)" }}
             />
             {view !== "new-password" && (
               <button
@@ -187,7 +187,7 @@ export default function AuthDialog() {
 
             <div className="relative text-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/hydra.svg" alt="" className="mx-auto h-14 w-14 rounded-2xl shadow-[0_0_40px_rgba(62,242,224,0.45)]" />
+              <img src="/hydra.svg" alt="" className="mx-auto h-14 w-14 rounded-2xl shadow-[0_0_40px_rgb(var(--glow-rgb)/0.45)]" />
               <h2 className="mt-4 font-display text-2xl font-semibold text-ink">{titles[view].t}</h2>
               {titles[view].s && <p className="mt-1.5 text-sm text-ink-dim">{titles[view].s}</p>}
             </div>
@@ -293,7 +293,7 @@ export default function AuthDialog() {
                         exit={{ opacity: 0, height: 0 }}
                         className={clsx(
                           "rounded-2xl border px-3.5 py-2.5 text-sm",
-                          error ? "border-danger/30 bg-danger/10 text-[#ffc2cc]" : "border-glow/30 bg-glow/10 text-[#b9fff7]",
+                          error ? "border-danger/30 bg-danger/10 text-[#ffc2cc]" : "border-glow/30 bg-glow/10 text-[var(--glow-soft)]",
                         )}
                         role={error ? "alert" : "status"}
                       >
@@ -306,7 +306,7 @@ export default function AuthDialog() {
                     whileTap={{ scale: 0.98 }}
                     type="submit"
                     disabled={!!busy}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-glow to-[#38bdf8] px-4 py-3.5 text-sm font-semibold text-abyss-0 shadow-[0_0_30px_-6px_rgba(62,242,224,0.7)] transition disabled:opacity-60"
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-glow to-[#38bdf8] px-4 py-3.5 text-sm font-semibold text-abyss-0 shadow-[0_0_30px_-6px_rgb(var(--glow-rgb)/0.7)] transition disabled:opacity-60"
                   >
                     {busy === "email" && <Loader2 size={17} className="animate-spin" />}
                     {view === "signin" && "Sign in"}

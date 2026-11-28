@@ -113,7 +113,7 @@ function CreatePack() {
   return (
     <div className="mx-auto max-w-3xl px-4 pb-10 pt-6 sm:px-6">
       <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-glow/30 to-glow-2/30 text-2xl shadow-[0_0_40px_-10px_#3ef2e0]">
+        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-glow/30 to-glow-2/30 text-2xl shadow-[0_0_40px_-10px_var(--glow)]">
           📚
         </div>
         <div className="mt-4 text-xs uppercase tracking-[0.35em] text-ink-faint">Study Mode</div>
@@ -145,7 +145,7 @@ function CreatePack() {
                 mode === t.id ? "text-abyss-0" : "text-ink-dim hover:text-ink",
               )}
             >
-              {mode === t.id && <motion.span layoutId="study-mode" className="absolute inset-0 rounded-xl bg-glow shadow-[0_0_16px_rgba(62,242,224,0.6)]" />}
+              {mode === t.id && <motion.span layoutId="study-mode" className="absolute inset-0 rounded-xl bg-glow shadow-[0_0_16px_rgb(var(--glow-rgb)/0.6)]" />}
               <span className="relative flex items-center gap-1.5">
                 {t.icon}
                 {t.label}
@@ -302,7 +302,7 @@ function CreatePack() {
           whileTap={{ scale: 0.98 }}
           onClick={() => void go()}
           disabled={!ready || busy}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-glow via-[#38bdf8] to-glow-2 px-4 py-4 font-display text-sm font-semibold tracking-wide text-abyss-0 shadow-[0_0_40px_-8px_rgba(62,242,224,0.8)] transition disabled:from-white/10 disabled:via-white/10 disabled:to-white/10 disabled:text-ink-faint disabled:shadow-none"
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-glow via-[#38bdf8] to-glow-2 px-4 py-4 font-display text-sm font-semibold tracking-wide text-abyss-0 shadow-[0_0_40px_-8px_rgb(var(--glow-rgb)/0.8)] transition disabled:from-white/10 disabled:via-white/10 disabled:to-white/10 disabled:text-ink-faint disabled:shadow-none"
         >
           {busy ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} />}
           {busy ? "Building your pack…" : "Create study pack"}

@@ -23,8 +23,8 @@ function Ring({ value, max, label }: { value: number; max: number; label: string
       <svg viewBox="0 0 128 128" className="h-full w-full -rotate-90">
         <defs>
           <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#3ef2e0" />
-            <stop offset="1" stopColor="#a78bfa" />
+            <stop offset="0" style={{ stopColor: "var(--glow)" }} />
+            <stop offset="1" style={{ stopColor: "var(--glow-2)" }} />
           </linearGradient>
         </defs>
         <circle cx="64" cy="64" r={R} fill="none" stroke="rgba(120,200,255,0.08)" strokeWidth="10" />
@@ -52,7 +52,7 @@ function Ring({ value, max, label }: { value: number; max: number; label: string
           initial={false}
           animate={{ strokeDashoffset: C * (1 - Math.max(pct, 0.004)) }}
           transition={{ type: "spring", stiffness: 60, damping: 18 }}
-          style={{ filter: "drop-shadow(0 0 6px rgba(62,242,224,0.6))" }}
+          style={{ filter: "drop-shadow(0 0 6px rgb(var(--glow-rgb)/0.6))" }}
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
@@ -129,7 +129,7 @@ function InfoTip({ title, children }: { title: string; children: React.ReactNode
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.97 }}
             transition={{ duration: 0.14 }}
-            className="pointer-events-none absolute inset-x-0 top-full z-50 mt-1.5 block rounded-2xl border border-glow/25 bg-[#061226] p-3 text-left text-[11.5px] normal-case leading-relaxed tracking-normal text-ink-dim shadow-[0_20px_50px_-10px_rgba(0,0,0,0.8),0_0_30px_-12px_rgba(62,242,224,0.5)]"
+            className="pointer-events-none absolute inset-x-0 top-full z-50 mt-1.5 block rounded-2xl border border-glow/25 bg-[#061226] p-3 text-left text-[11.5px] normal-case leading-relaxed tracking-normal text-ink-dim shadow-[0_20px_50px_-10px_rgba(0,0,0,0.8),0_0_30px_-12px_rgb(var(--glow-rgb)/0.5)]"
           >
             <span className="mb-1 block text-[12px] font-semibold text-ink">{title}</span>
             {children}
@@ -184,7 +184,7 @@ function Bar({
 
 function Quota({ label, remaining, limit, reset }: { label: string; remaining: number | null; limit: number | null; reset: string | null }) {
   const pct = remaining != null && limit ? remaining / limit : null;
-  const color = pct == null ? "#4b6683" : pct > 0.5 ? "#3ef2e0" : pct > 0.2 ? "#facc15" : "#fb7185";
+  const color = pct == null ? "#4b6683" : pct > 0.5 ? "var(--glow)" : pct > 0.2 ? "#facc15" : "#fb7185";
   return (
     <div className="flex items-center gap-3">
       <div className="relative h-5 w-10 rounded-md border border-line p-[2px]">
@@ -216,7 +216,7 @@ function Sparkline({ values }: { values: number[] }) {
           key={i}
           className="flex-1 rounded-t-md"
           style={{
-            background: i === values.length - 1 ? "linear-gradient(#3ef2e0,#0e7490)" : "linear-gradient(#a78bfa66,#a78bfa22)",
+            background: i === values.length - 1 ? "linear-gradient(var(--glow),#0e7490)" : "linear-gradient(#a78bfa66,#a78bfa22)",
           }}
           initial={false}
           animate={{ height: `${Math.max(6, (v / max) * 100)}%` }}
@@ -283,7 +283,7 @@ export default function TokenHUD({ onClose }: { onClose?: () => void }) {
       </div>
 
       <div className="relative rounded-3xl border border-line bg-white/[0.02] p-4">
-        <HudCorners size={12} inset={-2} color="rgba(167,139,250,0.7)" />
+        <HudCorners size={12} inset={-2} color="rgb(var(--glow-2-rgb)/0.7)" />
         <Ring value={u?.prompt ?? 0} max={head.context} label="memory used" />
         <div className="mt-1 flex items-center justify-center gap-1 text-center text-[11px] text-ink-faint">
           {fmt(u?.prompt ?? 0)} of {fmt(head.context)} context tokens
@@ -330,7 +330,7 @@ export default function TokenHUD({ onClose }: { onClose?: () => void }) {
           label="Input (you + history)"
           value={u?.prompt ?? 0}
           max={lastMax}
-          color="#60a5fa"
+          color="var(--glow-3)"
           tip={
             <>
               Everything Hydra had to <b className="text-ink">read</b> before answering: your message, the earlier messages in this chat,
@@ -343,7 +343,7 @@ export default function TokenHUD({ onClose }: { onClose?: () => void }) {
           label="Output (answer)"
           value={(u?.completion ?? 0) - (u?.reasoning ?? 0)}
           max={lastMax}
-          color="#3ef2e0"
+          color="var(--glow)"
           tip={
             <>
               What Hydra <b className="text-ink">wrote</b> back to you. A token is about ¾ of an English word, so 100 tokens is roughly 75
@@ -355,7 +355,7 @@ export default function TokenHUD({ onClose }: { onClose?: () => void }) {
           label="Thinking"
           value={u?.reasoning ?? 0}
           max={lastMax}
-          color="#a78bfa"
+          color="var(--glow-2)"
           tip={
             <>
               Tokens Hydra spent <b className="text-ink">reasoning privately</b> before it answered. Harder questions (maths, code, tricky

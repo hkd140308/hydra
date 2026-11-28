@@ -9,6 +9,7 @@ import { getPersona } from "@/lib/personas";
 import { stopSpeaking } from "@/lib/voice";
 import { useAuth, signOut, displayName, avatarUrl } from "@/lib/auth";
 import { useStudy, useView } from "@/lib/study";
+import { ThemeSwatches } from "./ThemePicker";
 
 function groupLabel(ts: number): string {
   const d = new Date(ts);
@@ -62,7 +63,7 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
       <div className="flex items-center justify-between px-4 pb-3 pt-4">
         <div className="flex items-center gap-2.5">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/hydra.svg" alt="" className="h-9 w-9 rounded-xl shadow-[0_0_20px_rgba(62,242,224,0.35)]" />
+          <img src="/hydra.svg" alt="" className="h-9 w-9 rounded-xl shadow-[0_0_20px_rgb(var(--glow-rgb)/0.35)]" />
           <div>
             <div className="hydra-title text-lg font-extrabold leading-none tracking-[0.18em]">HYDRA</div>
             <div className="mt-1 text-[10px] uppercase tracking-[0.25em] text-ink-faint">Many heads · one mind</div>
@@ -85,7 +86,7 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
             setActive(null);
             onClose?.();
           }}
-          className="group flex w-full items-center gap-2.5 rounded-2xl border border-glow/30 bg-gradient-to-r from-glow/15 to-glow-2/10 px-3.5 py-3 text-sm font-medium text-ink shadow-[0_0_30px_-10px_rgba(62,242,224,0.6)] transition hover:border-glow/60"
+          className="group flex w-full items-center gap-2.5 rounded-2xl border border-glow/30 bg-gradient-to-r from-glow/15 to-glow-2/10 px-3.5 py-3 text-sm font-medium text-ink shadow-[0_0_30px_-10px_rgb(var(--glow-rgb)/0.6)] transition hover:border-glow/60"
         >
           <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-glow text-abyss-0">
             <Plus size={15} strokeWidth={3} />
@@ -115,6 +116,11 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
           Study Mode
           <span className="ml-auto rounded-full bg-glow-2/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#ddd0ff]">new</span>
         </motion.button>
+
+        <div className="mt-3" data-tour="theme">
+          <div className="mb-1.5 px-1 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Skin</div>
+          <ThemeSwatches />
+        </div>
 
         <label className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-white/[0.03] px-3 py-2 text-sm focus-within:border-glow/40">
           <Search size={15} className="text-ink-faint" />
@@ -177,7 +183,7 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
                   {on && (
                     <motion.span
                       layoutId="active-chat"
-                      className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-glow shadow-[0_0_10px_#3ef2e0]"
+                      className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-glow shadow-[0_0_10px_var(--glow)]"
                     />
                   )}
                   <button

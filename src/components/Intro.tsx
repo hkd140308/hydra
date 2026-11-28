@@ -80,7 +80,7 @@ export default function Intro({ returning, onEnter }: { returning: boolean; onEn
       exit={{ opacity: 0 }}
       transition={{ duration: 0.6 }}
     >
-      <div className="absolute inset-0" style={{ background: "radial-gradient(70% 55% at 50% 42%, #0b3352 0%, #041226 45%, #01040b 100%)" }} />
+      <div className="absolute inset-0" style={{ background: "radial-gradient(70% 55% at 50% 42%, var(--bg-1) 0%, var(--bg-2) 45%, var(--bg-4) 100%)" }} />
       <div className="scanlines pointer-events-none absolute inset-0" />
       {/* perspective grid floor */}
       <div
@@ -102,7 +102,7 @@ export default function Intro({ returning, onEnter }: { returning: boolean; onEn
               src="/hydra.svg"
               alt=""
               className="mb-6 h-14 w-14 rounded-2xl"
-              animate={{ boxShadow: ["0 0 20px rgba(62,242,224,0.3)", "0 0 50px rgba(62,242,224,0.8)", "0 0 20px rgba(62,242,224,0.3)"] }}
+              animate={{ boxShadow: ["0 0 20px rgb(var(--glow-rgb)/0.3)", "0 0 50px rgb(var(--glow-rgb)/0.8)", "0 0 20px rgb(var(--glow-rgb)/0.3)"] }}
               transition={{ duration: 1.4, repeat: Infinity }}
             />
             <div className="font-mono text-[12.5px] leading-7 text-ink-dim">
@@ -119,7 +119,7 @@ export default function Intro({ returning, onEnter }: { returning: boolean; onEn
             <div className="mt-6 h-[3px] w-full overflow-hidden rounded-full bg-white/5">
               <div
                 className="h-full rounded-full bg-gradient-to-r from-glow via-[#38bdf8] to-glow-2"
-                style={{ width: `${count}%`, boxShadow: "0 0 12px #3ef2e0" }}
+                style={{ width: `${count}%`, boxShadow: "0 0 12px var(--glow)" }}
               />
             </div>
           </motion.div>
@@ -177,7 +177,7 @@ export default function Intro({ returning, onEnter }: { returning: boolean; onEn
                 onClick={() => enter(true)}
                 whileHover={{ scale: 1.04 }}
                 whileTap={{ scale: 0.97 }}
-                className="group relative flex items-center gap-3 overflow-hidden rounded-full border border-glow/60 bg-glow/10 px-8 py-4 font-display text-sm font-semibold uppercase tracking-[0.3em] text-ink shadow-[0_0_50px_-8px_rgba(62,242,224,0.9)] backdrop-blur"
+                className="group relative flex items-center gap-3 overflow-hidden rounded-full border border-glow/60 bg-glow/10 px-8 py-4 font-display text-sm font-semibold uppercase tracking-[0.3em] text-ink shadow-[0_0_50px_-8px_rgb(var(--glow-rgb)/0.9)] backdrop-blur"
               >
                 <HudCorners size={10} inset={-5} pulse />
                 <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/25 to-transparent transition duration-700 group-hover:translate-x-full" />
@@ -223,7 +223,7 @@ export default function Intro({ returning, onEnter }: { returning: boolean; onEn
           <motion.div
             exit={{ opacity: 0, y: 20 }}
             className="pointer-events-none absolute bottom-4 right-6 font-display text-[22vw] font-black leading-none sm:text-[9rem]"
-            style={{ background: "linear-gradient(180deg, rgba(230,246,255,0.9), rgba(62,242,224,0.08))", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}
+            style={{ background: "linear-gradient(180deg, rgba(230,246,255,0.9), rgb(var(--glow-rgb)/0.08))", WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent" }}
           >
             {count}
           </motion.div>
@@ -237,7 +237,7 @@ export default function Intro({ returning, onEnter }: { returning: boolean; onEn
             <motion.span
               key={i}
               className="absolute rounded-full border-2"
-              style={{ borderColor: HEADS[i]?.color ?? "#3ef2e0", boxShadow: `0 0 40px ${HEADS[i]?.color ?? "#3ef2e0"}` }}
+              style={{ borderColor: HEADS[i]?.color ?? "var(--glow)", boxShadow: `0 0 40px ${HEADS[i]?.color ?? "var(--glow)"}` }}
               initial={{ width: 40, height: 40, opacity: 1 }}
               animate={{ width: "220vmax", height: "220vmax", opacity: 0 }}
               transition={{ duration: 1.5, delay: 0.3 + d, ease: [0.16, 1, 0.3, 1] }}
@@ -255,7 +255,7 @@ export default function Intro({ returning, onEnter }: { returning: boolean; onEn
           ))}
           <motion.div
             className="absolute inset-0"
-            style={{ background: "radial-gradient(circle, rgba(220,255,250,0.95), rgba(62,242,224,0.5) 40%, transparent 75%)" }}
+            style={{ background: "radial-gradient(circle, rgba(220,255,250,0.95), rgb(var(--glow-rgb)/0.5) 40%, transparent 75%)" }}
             initial={{ opacity: 0 }}
             animate={{ opacity: [0, 0, 1, 0] }}
             transition={{ duration: 1.9, times: [0, 0.62, 0.78, 1] }}

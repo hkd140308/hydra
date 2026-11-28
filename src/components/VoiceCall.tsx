@@ -9,6 +9,7 @@ import { useHydra } from "@/lib/store";
 import { useLive } from "@/lib/live";
 import { useChatEngine } from "@/lib/engine";
 import { getPersona, LANGUAGES } from "@/lib/personas";
+import { usePersonaColor, useTheme } from "@/lib/useTheme";
 import { speak, speakable, stopSpeaking } from "@/lib/voice";
 import { audioContext, sfx } from "@/lib/sfx";
 import { useMusic } from "@/lib/music";
@@ -48,6 +49,8 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
   const chatPersona = useHydra((s) => s.chats.find((c) => c.id === s.activeId)?.personaId);
   const personaId = chatPersona ?? settings.personaId;
   const persona = getPersona(personaId);
+  const personaColor = usePersonaColor(persona.color);
+  const theme = useTheme();
   const level = useLive((s) => s.level);
   const { send, stop } = useChatEngine();
 
@@ -313,7 +316,7 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
   const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
   const ss = String(seconds % 60).padStart(2, "0");
   const active = state === "hearing" || state === "speaking";
-  const ringColor = state === "speaking" ? persona.color : state === "hearing" || state === "listening" ? "#a78bfa" : "#60a5fa";
+  const ringColor = state === "speaking" ? personaColor : state === "hearing" || state === "listening" ? theme.glow2 : theme.glow3;
 
   return (
     <motion.div
@@ -331,7 +334,7 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
         animate={{ opacity: 0.55 + level * 0.45 }}
         transition={{ duration: 0.12 }}
         style={{
-          background: `radial-gradient(60% 45% at 50% 42%, ${ringColor}40, transparent 70%), radial-gradient(90% 70% at 50% 100%, rgba(62,242,224,0.12), transparent 70%), #01040b`,
+          background: `radial-gradient(60% 45% at 50% 42%, ${ringColor}40, transparent 70%), radial-gradient(90% 70% at 50% 100%, rgb(var(--glow-rgb)/0.12), transparent 70%), var(--abyss-0)`,
         }}
       />
       <div className="scanlines pointer-events-none absolute inset-0" />
@@ -384,12 +387,12 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
             animate={{ scale: 1 + level * 0.06 }}
             transition={{ duration: 0.1 }}
           >
-            <HydraOrb accent={persona.color} />
+            <HydraOrb accent={personaColor} />
           </motion.button>
         </div>
 
         <div className="mt-2 text-center">
-          <div className="font-display text-2xl font-semibold" style={{ color: persona.color }}>
+          <div className="font-display text-2xl font-semibold" style={{ color: personaColor }}>
             {persona.emoji} {persona.name}
           </div>
           <AnimatePresence mode="wait">

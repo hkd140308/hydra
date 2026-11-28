@@ -120,7 +120,7 @@ export default function Composer({ onSend, onStop, onCall, busy, personaId }: Pr
               animate={{ opacity: 0, scale: 1.08 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.8, ease: "easeOut" }}
-              style={{ boxShadow: "0 0 40px rgba(62,242,224,0.6)" }}
+              style={{ boxShadow: "0 0 40px rgb(var(--glow-rgb)/0.6)" }}
             />
           ))}
         </AnimatePresence>
@@ -136,7 +136,7 @@ export default function Composer({ onSend, onStop, onCall, busy, personaId }: Pr
             title={web ? "Web: Auto. Hydra searches the web by itself whenever a question needs current info. Tap to turn web search off." : "Web search is off. Tap to let Hydra search automatically again."}
             className={clsx(
               "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition",
-              web ? "border-glow-3/50 bg-glow-3/15 text-[#bfdbfe] shadow-[0_0_14px_-4px_#60a5fa]" : "border-line text-ink-faint hover:text-ink",
+              web ? "border-glow-3/50 bg-glow-3/15 text-[#bfdbfe] shadow-[0_0_14px_-4px_var(--glow-3)]" : "border-line text-ink-faint hover:text-ink",
             )}
           >
             <Globe size={12} /> Web: {web ? "Auto" : "Off"}
@@ -159,7 +159,7 @@ export default function Composer({ onSend, onStop, onCall, busy, personaId }: Pr
             className={clsx(
               "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition",
               councilMode === "on"
-                ? "border-glow-2/60 bg-glow-2/20 text-[#ddd0ff] shadow-[0_0_14px_-4px_#a78bfa]"
+                ? "border-glow-2/60 bg-glow-2/20 text-[#ddd0ff] shadow-[0_0_14px_-4px_var(--glow-2)]"
                 : councilMode === "auto"
                   ? "border-glow-2/40 bg-glow-2/10 text-[#cbb8ff]"
                   : "border-line text-ink-faint hover:text-ink",
@@ -197,7 +197,7 @@ export default function Composer({ onSend, onStop, onCall, busy, personaId }: Pr
               data-tour="call"
               aria-label="Start a live voice call with Hydra"
               title="Live voice call: talk to Hydra hands-free"
-              className="group relative flex h-11 shrink-0 items-center gap-1.5 overflow-hidden rounded-full border border-glow-2/50 bg-gradient-to-br from-glow-2/25 to-glow/15 px-3 text-[#e9e1ff] shadow-[0_0_22px_-6px_#a78bfa] transition disabled:opacity-40"
+              className="group relative flex h-11 shrink-0 items-center gap-1.5 overflow-hidden rounded-full border border-glow-2/50 bg-gradient-to-br from-glow-2/25 to-glow/15 px-3 text-[#e9e1ff] shadow-[0_0_22px_-6px_var(--glow-2)] transition disabled:opacity-40"
             >
               <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition duration-700 group-hover:translate-x-full" />
               <AudioLines size={18} className="relative" />
@@ -240,7 +240,7 @@ export default function Composer({ onSend, onStop, onCall, busy, personaId }: Pr
               disabled={!text.trim()}
               whileTap={{ scale: 0.9 }}
               aria-label="Send"
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-glow to-[#38bdf8] text-abyss-0 shadow-[0_0_25px_rgba(62,242,224,0.55)] transition disabled:from-white/10 disabled:to-white/5 disabled:text-ink-faint disabled:shadow-none"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-glow to-[#38bdf8] text-abyss-0 shadow-[0_0_25px_rgb(var(--glow-rgb)/0.55)] transition disabled:from-white/10 disabled:to-white/5 disabled:text-ink-faint disabled:shadow-none"
             >
               <ArrowUp size={20} strokeWidth={2.5} />
             </motion.button>

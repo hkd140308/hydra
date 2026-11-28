@@ -108,6 +108,8 @@ export interface Settings {
   autoSpeak: boolean;
   rate: number;
   sound: boolean;
+  /** colour skin */
+  theme?: "abyss" | "neon" | "gold" | "crimson";
   /** a soft sound on every button tap (undefined = on) */
   tapSounds?: boolean;
   introSeen: boolean;

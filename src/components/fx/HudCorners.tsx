@@ -1,6 +1,6 @@
 /** Sci-fi corner brackets for a panel. Place inside a `relative` container. */
 export default function HudCorners({
-  color = "rgba(62,242,224,0.75)",
+  color = "rgb(var(--glow-rgb)/0.75)",
   size = 14,
   inset = -1,
   pulse = false,
