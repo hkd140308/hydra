@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { BookOpenText, CloudCheck, CloudOff, Download, Loader2, LogIn, LogOut, Plus, Search, Settings, Trash2, X } from "lucide-react";
+import { BookOpenText, Brain, Command, CloudCheck, CloudOff, Download, Loader2, LogIn, LogOut, Plus, Search, Settings, Trash2, X } from "lucide-react";
 import clsx from "clsx";
 import { useHydra, type Chat } from "@/lib/store";
 import { getPersona } from "@/lib/personas";
@@ -10,6 +10,8 @@ import { stopSpeaking } from "@/lib/voice";
 import { useAuth, signOut, displayName, avatarUrl } from "@/lib/auth";
 import { useStudy, useView } from "@/lib/study";
 import { ThemeSwatches } from "./ThemePicker";
+import { useUI } from "@/lib/ui";
+import { usePwa } from "@/lib/pwa";
 
 function groupLabel(ts: number): string {
   const d = new Date(ts);
@@ -40,6 +42,8 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
   const deleteChat = useHydra((s) => s.deleteChat);
   const [q, setQ] = useState("");
   const view = useView((s) => s.view);
+  const pwa = usePwa();
+  const memoryCount = useHydra((s) => (s.settings.memoryOn === false ? 0 : (s.settings.memories ?? []).length));
   const setView = useView((s) => s.setView);
   const decks = useStudy((s) => s.decks);
   const activeDeck = useStudy((s) => s.activeId);
@@ -131,6 +135,16 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
             className="w-full bg-transparent text-ink placeholder:text-ink-faint focus:outline-none"
           />
         </label>
+        <button
+          onClick={() => {
+            useUI.getState().set({ palette: true });
+            onClose?.();
+          }}
+          className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-[12px] text-ink-faint transition hover:bg-white/5 hover:text-ink"
+        >
+          <Command size={13} /> Quick actions
+          <kbd className="ml-auto rounded-md border border-line px-1.5 font-mono text-[10px]">Ctrl K</kbd>
+        </button>
       </div>
 
       <div className="mt-3 flex-1 overflow-y-auto px-2 pb-2">
@@ -221,6 +235,27 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
             <Download size={16} /> Export this chat
           </button>
         )}
+        {pwa.canInstall && !pwa.installed && (
+          <motion.button
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            onClick={() => void pwa.install()}
+            className="flex w-full items-center gap-2.5 rounded-xl border border-glow/30 bg-glow/10 px-3 py-2.5 text-sm text-ink transition hover:bg-glow/15"
+          >
+            <Download size={16} className="text-glow" /> Install Hydra app
+            <span className="ml-auto text-[10px] text-ink-faint">{pwa.ios ? "iPhone" : "1 tap"}</span>
+          </motion.button>
+        )}
+        <button
+          onClick={() => {
+            useUI.getState().set({ memory: true });
+            onClose?.();
+          }}
+          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-ink-dim transition hover:bg-white/5 hover:text-ink"
+        >
+          <Brain size={16} /> Memory
+          {memoryCount > 0 && <span className="ml-auto rounded-full bg-glow-2/20 px-1.5 text-[10px] font-bold text-[#ddd0ff]">{memoryCount}</span>}
+        </button>
         <button
           onClick={() => {
             onOpenSettings();

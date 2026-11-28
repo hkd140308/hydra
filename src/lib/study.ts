@@ -3,6 +3,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import { useHydra, uid, type Usage } from "./store";
+import { earn } from "./progress";
 import type { Language } from "./personas";
 
 export type SectionKey = "summary" | "flashcards" | "quiz" | "mindmap";
@@ -224,6 +225,8 @@ export async function createDeck(input: CreateInput, onStep: (s: string) => void
   ]);
   // The mind map works from the summary when available (smaller input, less waiting).
   await runSection(id, "mindmap");
+  const done = useStudy.getState().decks.find((d) => d.id === id);
+  if (done && Object.values(done.status).some((x) => x === "done")) earn({ type: "pack" });
   return id;
 }
 

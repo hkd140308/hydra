@@ -6,7 +6,8 @@ import { Check, ChevronDown, Gauge, Menu, Sparkles, Zap } from "lucide-react";
 import clsx from "clsx";
 import { useHydra, useActiveChat, today } from "@/lib/store";
 import { HEADS, getHead } from "@/lib/models";
-import { LANGUAGES, PERSONAS, getPersona } from "@/lib/personas";
+import { LANGUAGES, allPersonas, getPersona } from "@/lib/personas";
+import { useUI } from "@/lib/ui";
 import { usePersonaColor } from "@/lib/useTheme";
 import { sfx } from "@/lib/sfx";
 import MusicPlayer from "./MusicPlayer";
@@ -69,6 +70,7 @@ function Dropdown({
 
 export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTokens: () => void }) {
   const settings = useHydra((s) => s.settings);
+  useHydra((s) => s.settings.customPersonas); // re-render when custom personas change
   const setSettings = useHydra((s) => s.setSettings);
   const daily = useHydra((s) => s.daily);
   const chat = useActiveChat();
@@ -117,14 +119,14 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
         {(close) => (
           <div>
             <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Choose a persona</div>
-            {PERSONAS.map((p) => (
+            {allPersonas().map((p) => (
+              <div key={p.id} className="group flex items-center">
               <button
-                key={p.id}
                 onClick={() => {
                   choosePersona(p.id);
                   close();
                 }}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-white/5"
+                className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-3 py-2.5 text-left transition hover:bg-white/5"
               >
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl text-lg" style={{ background: p.color + "22" }}>
                   {p.emoji}
@@ -135,7 +137,31 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
                 </span>
                 {p.id === personaId && <Check size={16} className="text-glow" />}
               </button>
+              {p.custom && (
+                <button
+                  onClick={() => {
+                    useUI.getState().openBuilder(p.id);
+                    close();
+                  }}
+                  className="mr-1 rounded-lg px-2 py-1 text-[11px] text-ink-faint opacity-100 hover:bg-white/5 hover:text-ink sm:opacity-0 sm:group-hover:opacity-100"
+                  aria-label={`Edit ${p.name}`}
+                >
+                  Edit
+                </button>
+              )}
+              </div>
             ))}
+            <div className="mx-2 my-1.5 h-px bg-line" />
+            <button
+              onClick={() => {
+                useUI.getState().openBuilder(null);
+                close();
+              }}
+              className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm text-glow transition hover:bg-glow/10"
+            >
+              <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-dashed border-glow/50 text-lg">+</span>
+              Create your own persona
+            </button>
           </div>
         )}
       </Dropdown>

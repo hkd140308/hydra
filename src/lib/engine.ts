@@ -7,6 +7,14 @@ import { sfx } from "./sfx";
 import { HEADS } from "./models";
 import { councilSetting } from "./store";
 import { needsCouncil } from "./autoCouncil";
+import { maybeRemember, memoryFacts } from "./memory";
+import { reactCreature } from "./live";
+
+/** For a user-made persona, send its description so the server can play it. */
+function customPersonaPayload(id: string) {
+  const p = (useHydra.getState().settings.customPersonas ?? []).find((x) => x.id === id);
+  return p ? { name: p.name, emoji: p.emoji, title: p.title, personality: p.personality } : null;
+}
 
 /** Streams a reply (normal or Council Mode) from the API into the store. */
 export function useChatEngine() {
@@ -102,6 +110,8 @@ export function useChatEngine() {
           messages: history,
           headId: st.settings.headId,
           personaId: chat.personaId,
+          persona: customPersonaPayload(chat.personaId),
+          memory: memoryFacts(),
           lang: st.settings.lang,
           auto: st.settings.auto,
           web: st.settings.web !== false,
@@ -191,6 +201,7 @@ export function useChatEngine() {
       flush();
       patch((m) => ({ searching: false, ...(m.council ? { council: { ...m.council, phase: "done" } } : {}) }));
       sfx("done");
+      reactCreature(useHydra.getState().chats.find((c) => c.id === chatId)?.messages.find((m) => m.id === reply.id)?.error ? "shake" : "happy");
     } catch (e) {
       if (raf) cancelAnimationFrame(raf);
       flush();
@@ -199,7 +210,10 @@ export function useChatEngine() {
         ...(m.council ? { council: { ...m.council, phase: "done" } } : {}),
         ...(ctrl.signal.aborted ? {} : { error: e instanceof Error ? e.message : "Something went wrong" }),
       }));
-      if (!ctrl.signal.aborted) sfx("error");
+      if (!ctrl.signal.aborted) {
+        sfx("error");
+        reactCreature("shake");
+      }
     } finally {
       abortRef.current = null;
       const l = useLive.getState();
@@ -217,6 +231,8 @@ export function useChatEngine() {
       if (!chatId || !st.chats.some((c) => c.id === chatId)) chatId = st.newChat();
       st.addMessage(chatId, { id: uid(), role: "user", content: text, createdAt: Date.now() });
       if (!opts.voice) sfx("send");
+      reactCreature("nod");
+      void maybeRemember(text);
       return run(chatId, opts);
     },
     [run],

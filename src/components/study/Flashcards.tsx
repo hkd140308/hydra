@@ -6,6 +6,7 @@ import { Check, ChevronLeft, ChevronRight, RotateCcw, Shuffle, X } from "lucide-
 import clsx from "clsx";
 import { useStudy, type Deck } from "@/lib/study";
 import { sfx } from "@/lib/sfx";
+import { earn } from "@/lib/progress";
 
 export default function Flashcards({ deck }: { deck: Deck }) {
   const cards = deck.cards ?? [];
@@ -36,6 +37,7 @@ export default function Flashcards({ deck }: { deck: Deck }) {
   const mark = (got: boolean) => {
     sfx(got ? "done" : "click");
     const k = new Set(known);
+    if (got && !k.has(idx)) earn({ type: "mastered" });
     if (got) k.add(idx);
     else k.delete(idx);
     patch(deck.id, { known: [...k] });

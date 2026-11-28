@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     "Hydra is a multi-headed AI companion: lightning-fast answers, multiple voices, personas, English + Hinglish + Hindi, and a live token dashboard.",
   applicationName: "Hydra",
   manifest: "/manifest.webmanifest",
-  icons: { icon: "/hydra.svg", apple: "/hydra.svg" },
+  icons: { icon: [{ url: "/hydra.svg", type: "image/svg+xml" }, { url: "/icon-192.png", sizes: "192x192" }], apple: "/apple-touch-icon.png" },
   appleWebApp: { capable: true, title: "Hydra", statusBarStyle: "black-translucent" },
 };
 

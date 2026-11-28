@@ -48,7 +48,8 @@ function Core({ accent, theme }: { accent: string; theme: Theme }) {
       tmpColor.set(mode === "speaking" ? accent : MODE_COLOR[mode]);
       mat.current.color.lerp(tmpColor, Math.min(1, dt * 3));
       mat.current.emissive.lerp(tmpColor, Math.min(1, dt * 3));
-      mat.current.emissiveIntensity = 0.6 + s.level * 1.1 + (mode === "thinking" ? 0.35 : 0);
+      const zz = useLive.getState().sleeping ? 0.45 : 1;
+      mat.current.emissiveIntensity = (0.6 + s.level * 1.1 + (mode === "thinking" ? 0.35 : 0)) * zz;
     }
   });
 
@@ -118,7 +119,8 @@ function Neck({ spec }: { spec: NeckSpec }) {
   const head = useRef<THREE.Group>(null);
   const jaw = useRef<THREE.Mesh>(null);
   const born = useRef<number | null>(null);
-  const smooth = useRef({ level: 0, energy: 0, lookX: 0, lookY: 0 });
+  const smooth = useRef({ level: 0, energy: 0, lookX: 0, lookY: 0, sleep: 0 });
+  const eyes = useRef<(THREE.Mesh | null)[]>([]);
   const v = useMemo(
     () => ({
       p0: new THREE.Vector3(),
@@ -151,19 +153,45 @@ function Neck({ spec }: { spec: NeckSpec }) {
     sm.lookY += (state.pointer.y - sm.lookY) * Math.min(1, dt * 2);
 
     const { side, size, phase } = spec;
-    const speed = 1 + sm.energy * 1.6;
-    const amp = 0.18 + sm.energy * 0.32;
+    // sleep: necks droop, sway slows, eyes close
+    const { reaction, sleeping } = useLive.getState();
+    sm.sleep += ((sleeping ? 1 : 0) - sm.sleep) * Math.min(1, dt * (sleeping ? 0.8 : 4));
+    const speed = (1 + sm.energy * 1.6) * (1 - sm.sleep * 0.75);
+    const amp = (0.18 + sm.energy * 0.32) * (1 - sm.sleep * 0.6);
     const tt = t * speed + phase;
     const listenLean = mode === "listening" ? 0.55 : 0;
-    const endY = (side === 0 ? 1.95 : 1.45) + Math.sin(tt * 1.3) * 0.08 * (1 + sm.energy);
+    // short gestures: nod (send), shake (error), happy bounce (answer done), stretch (wake)
+    let gx = 0,
+      gy = 0,
+      gz = 0;
+    if (reaction) {
+      const age = (performance.now() - reaction.at) / 1000;
+      const p = age - (side === 0 ? 0 : side < 0 ? 0.08 : 0.16);
+      if (reaction.type === "nod" && p > 0 && p < 0.7) {
+        gy = -0.32 * Math.sin((p / 0.7) * Math.PI * 2) * (1 - p / 0.7);
+        gz = 0.25 * Math.sin((p / 0.7) * Math.PI);
+      } else if (reaction.type === "shake" && p > 0 && p < 0.9) gx = 0.28 * Math.sin((p / 0.9) * Math.PI * 6) * (1 - p / 0.9);
+      else if (reaction.type === "happy" && p > 0 && p < 1) {
+        gy = 0.26 * Math.abs(Math.sin(p * Math.PI * 3)) * (1 - p);
+        gx = side * 0.12 * Math.sin(p * Math.PI * 4) * (1 - p);
+      } else if (reaction.type === "wake" && p > 0 && p < 1.2) {
+        gy = 0.45 * Math.sin((p / 1.2) * Math.PI);
+        gx = side * 0.3 * Math.sin((p / 1.2) * Math.PI);
+      }
+    }
+    const endY = (side === 0 ? 1.95 : 1.45) + Math.sin(tt * 1.3) * 0.08 * (1 + sm.energy) - sm.sleep * (side === 0 ? 1.35 : 1.05) + gy;
 
     v.p0.set(side * 0.3, CORE_Y + 0.62, 0.12);
     v.p1.set(side * 0.55, CORE_Y + 1.5, 0.38);
     v.p3.set(
-      side * 1.45 + Math.sin(tt * 0.9) * amp + sm.lookX * 0.35,
-      endY + sm.lookY * 0.25,
-      0.25 + Math.sin(tt * 0.7 + 1) * amp * 0.8 + listenLean,
+      side * (1.45 - sm.sleep * 0.25) + Math.sin(tt * 0.9) * amp + sm.lookX * 0.35 * (1 - sm.sleep) + gx,
+      endY + sm.lookY * 0.25 * (1 - sm.sleep),
+      0.25 + Math.sin(tt * 0.7 + 1) * amp * 0.8 + listenLean + sm.sleep * 0.5 + gz,
     );
+    // eyes: blink every few seconds, closed while asleep
+    const blink = Math.sin(t * 0.9 + phase * 3) > 0.985 ? 0.12 : 1;
+    const open = Math.max(0.08, (1 - sm.sleep) * blink);
+    for (const e of eyes.current) if (e) e.scale.set(1, open, 1);
     v.p2.set(side * 1.2 + Math.sin(tt * 1.1 + 2) * amp * 0.6, endY - 0.9, -0.12 + Math.cos(tt * 0.8) * amp * 0.5);
     // shrink the curve toward the base while rising
     v.p1.lerpVectors(v.p0, v.p1, grow);
@@ -243,7 +271,7 @@ function Neck({ spec }: { spec: NeckSpec }) {
         ))}
         {/* glowing eyes */}
         {[-1, 1].map((s) => (
-          <mesh key={"e" + s} position={[s * 0.095, 0.075, 0.07]}>
+          <mesh key={"e" + s} ref={(el) => void (eyes.current[s < 0 ? 0 : 1] = el)} position={[s * 0.095, 0.075, 0.07]}>
             <sphereGeometry args={[0.036, 14, 14]} />
             <meshBasicMaterial color={new THREE.Color("#ffffff").lerp(new THREE.Color(spec.color), 0.25).multiplyScalar(2.2)} toneMapped={false} />
           </mesh>

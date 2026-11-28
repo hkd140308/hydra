@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Cpu, Play, RotateCcw, Sparkles, Trash2, Volume2, X } from "lucide-react";
 import clsx from "clsx";
 import { useHydra } from "@/lib/store";
-import { PERSONAS } from "@/lib/personas";
+import { allPersonas } from "@/lib/personas";
 import { AI_VOICES } from "@/lib/voices";
 import { ThemeCards } from "./ThemePicker";
 import { speak, stopSpeaking } from "@/lib/voice";
@@ -46,7 +46,7 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
   }, [open, onClose]);
 
   const preview = (personaId: string) => {
-    const p = PERSONAS.find((x) => x.id === personaId)!;
+    const p = allPersonas().find((x) => x.id === personaId)!;
     void speak(`Hi, I'm ${p.name}. ${p.title}. Ask me anything.`, `preview-${personaId}`, personaId);
   };
 
@@ -121,7 +121,7 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
             {settings.voiceEngine === "ai" ? (
               <div className="mt-5 space-y-2">
                 <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Voice per persona</div>
-                {PERSONAS.map((p) => {
+                {allPersonas().map((p) => {
                   const v = settings.aiVoice[p.id] ?? p.voice;
                   return (
                     <div key={p.id} className="flex items-center gap-3 rounded-2xl border border-line bg-white/[0.02] p-2.5">

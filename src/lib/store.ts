@@ -83,6 +83,30 @@ export interface DayStat {
   messages: number;
 }
 
+export interface MemoryFact {
+  id: string;
+  text: string;
+  createdAt: number;
+}
+
+export interface CustomPersonaDef {
+  id: string;
+  name: string;
+  emoji: string;
+  title: string;
+  personality: string;
+  color: string;
+  voice: string;
+}
+
+export interface Progress {
+  xp: number;
+  /** YYYY-MM-DD dates with study activity */
+  days: string[];
+  badges: Record<string, number>; // badge id -> unlocked at
+  stats: { packs: number; quizzes: number; perfect: number; mastered: number; correct: number };
+}
+
 export type VoiceEngine = "ai" | "device";
 export type CouncilSetting = "auto" | "on" | "off";
 
@@ -108,6 +132,13 @@ export interface Settings {
   autoSpeak: boolean;
   rate: number;
   sound: boolean;
+  /** long-term memory about the user */
+  memoryOn?: boolean;
+  memories?: MemoryFact[];
+  /** user-made personas */
+  customPersonas?: CustomPersonaDef[];
+  /** study XP, streak and badges */
+  progress?: Progress;
   /** colour skin */
   theme?: "abyss" | "neon" | "gold" | "crimson";
   /** a soft sound on every button tap (undefined = on) */

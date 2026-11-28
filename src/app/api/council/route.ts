@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { HEADS, getHead, type Head } from "@/lib/models";
-import { buildSystemPrompt, type Language } from "@/lib/personas";
+import { buildSystemPrompt, type CustomPersonaInput, type Language } from "@/lib/personas";
 import { COUNCIL_WEB_NOTE, HeadError, ndjson, sanitize, streamHead, WEB_RULE, type InMessage, type UsageOut } from "@/lib/llm";
 
 export const runtime = "nodejs";
@@ -11,6 +11,8 @@ interface Body {
   messages: InMessage[];
   personaId: string;
   lang: Language;
+  persona?: CustomPersonaInput | null; // user-made persona
+  memory?: string[] | null; // facts the user asked Hydra to remember
   web?: boolean;
 }
 
@@ -37,7 +39,7 @@ export async function POST(req: NextRequest) {
   if (!messages.length || messages[messages.length - 1].role !== "user") {
     return new Response("Last message must be from the user", { status: 400 });
   }
-  const persona = `${buildSystemPrompt(body.personaId ?? "hydra", body.lang ?? "en")}\n\n${COUNCIL_WEB_NOTE}`;
+  const persona = `${buildSystemPrompt(body.personaId ?? "hydra", body.lang ?? "en", { custom: body.persona, memory: body.memory })}\n\n${COUNCIL_WEB_NOTE}`;
   const question = messages[messages.length - 1].content;
 
   return ndjson(async (send) => {

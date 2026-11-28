@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { fallbackChain, getHead } from "@/lib/models";
-import { buildSystemPrompt, type Language } from "@/lib/personas";
+import { buildSystemPrompt, type CustomPersonaInput, type Language } from "@/lib/personas";
 import { HeadError, ndjson, NO_WEB_RULE, sanitize, streamHead, WEB_BUSY_RULE, WEB_RULE, type InMessage } from "@/lib/llm";
 
 export const runtime = "nodejs";
@@ -12,6 +12,8 @@ interface Body {
   headId: string;
   personaId: string;
   lang: Language;
+  persona?: CustomPersonaInput | null; // user-made persona
+  memory?: string[] | null; // facts the user asked Hydra to remember
   auto?: boolean; // allow switching heads (rate limits, or to a web-capable head)
   web?: boolean; // live web search
   voice?: boolean; // live voice call: short spoken replies
@@ -30,7 +32,7 @@ export async function POST(req: NextRequest) {
   }
   const web = body.web !== false;
   const base =
-    buildSystemPrompt(body.personaId ?? "hydra", body.lang ?? "en") +
+    buildSystemPrompt(body.personaId ?? "hydra", body.lang ?? "en", { custom: body.persona, memory: body.memory }) +
     (body.voice
       ? `\n\nTHIS IS A LIVE VOICE CALL. Your reply will be spoken aloud. Talk like a friendly person on a phone call: short natural sentences, usually 1 to 3 (max about 60 words) unless the user asks for detail. No Markdown, lists, tables, code, emojis, URLs or citation marks. Say numbers and symbols the way people speak them. If you searched the web, just say what you found ("According to BBC..."). End with a natural follow-up only when it helps.`
       : "");

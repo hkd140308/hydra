@@ -6,6 +6,7 @@ import { ArrowRight, Check, RotateCcw, Trophy, X } from "lucide-react";
 import clsx from "clsx";
 import { useStudy, type Deck } from "@/lib/study";
 import { sfx } from "@/lib/sfx";
+import { earn } from "@/lib/progress";
 
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
@@ -36,12 +37,14 @@ export default function Quiz({ deck }: { deck: Deck }) {
 
   useEffect(() => {
     if (finished && (deck.bestScore ?? -1) < pct) patch(deck.id, { bestScore: pct });
+    if (finished) earn({ type: "quiz", pct });
   }, [finished]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const pick = (k: number) => {
     if (picked !== null) return;
     setPicked(k);
     sfx(k === q.answer ? "done" : "error");
+    if (k === q.answer) earn({ type: "correct" });
   };
   const next = () => {
     setAnswers((a) => [...a, picked!]);

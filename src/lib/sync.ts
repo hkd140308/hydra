@@ -34,13 +34,17 @@ const fromRow = (r: ChatRow): Chat => ({
 });
 
 /** Settings that follow you across devices (device-specific ones stay local). */
-type SyncedSettings = Pick<Settings, "headId" | "auto" | "web" | "council" | "theme" | "personaId" | "lang" | "voiceEngine" | "aiVoice" | "rate" | "autoSpeak" | "sound">;
+type SyncedSettings = Pick<Settings, "headId" | "auto" | "web" | "council" | "theme" | "memoryOn" | "memories" | "customPersonas" | "progress" | "personaId" | "lang" | "voiceEngine" | "aiVoice" | "rate" | "autoSpeak" | "sound">;
 const pickSettings = (s: Settings): SyncedSettings => ({
   headId: s.headId,
   auto: s.auto,
   web: s.web,
   council: s.council,
   theme: s.theme,
+  memoryOn: s.memoryOn,
+  memories: s.memories,
+  customPersonas: s.customPersonas,
+  progress: s.progress,
   personaId: s.personaId,
   lang: s.lang,
   voiceEngine: s.voiceEngine,
@@ -158,6 +162,24 @@ function schedule(ms = 1200) {
   timer = setTimeout(flush, ms);
 }
 
+function unionById<T extends { id: string }>(a: T[] = [], b: T[] = []): T[] {
+  const m = new Map<string, T>();
+  for (const x of [...a, ...b]) m.set(x.id, x);
+  return [...m.values()];
+}
+
+function mergeSettings(local: Settings, remote: Partial<SyncedSettings>): Settings {
+  const out = { ...local, ...remote } as Settings;
+  out.memories = unionById(remote.memories, local.memories);
+  out.customPersonas = unionById(remote.customPersonas, local.customPersonas);
+  const a = local.progress, b = remote.progress;
+  if (a && b) {
+    const best = a.xp >= b.xp ? a : b;
+    out.progress = { ...best, days: [...new Set([...a.days, ...b.days])].sort(), badges: { ...a.badges, ...b.badges } };
+  } else out.progress = a ?? b;
+  return out;
+}
+
 /** Pull the account's chats, merge with this device's chats, then keep both in sync. */
 export async function startSync(uid: string) {
   if (userId === uid) return;
@@ -208,7 +230,7 @@ export async function startSync(uid: string) {
     useHydra.setState({
       chats: merged,
       activeId: merged.some((c) => c.id === st.activeId) ? st.activeId : null,
-      settings: remoteSettings ? { ...st.settings, ...remoteSettings } : st.settings,
+      settings: remoteSettings ? mergeSettings(st.settings, remoteSettings) : st.settings,
       daily,
     });
     syncedSettings = null; // force one push of the merged settings

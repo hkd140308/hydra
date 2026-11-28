@@ -17,6 +17,14 @@ import StudyView from "./study/StudyView";
 import Tour from "./Tour";
 import TapSounds from "./fx/TapSounds";
 import VoiceCall from "./VoiceCall";
+import PersonaBuilder from "./PersonaBuilder";
+import MemoryDialog from "./MemoryDialog";
+import Toasts from "./Toasts";
+import CommandPalette from "./CommandPalette";
+import { useUI } from "@/lib/ui";
+import { initPwa } from "@/lib/pwa";
+import { reactCreature } from "@/lib/live";
+import "@/lib/customPersonas";
 import { ThemeApplier } from "./ThemePicker";
 import PreviewPanel from "./PreviewPanel";
 import { useMusic } from "@/lib/music";
@@ -78,7 +86,8 @@ export default function HydraApp() {
 
   const [drawer, setDrawer] = useState(false);
   const [hud, setHud] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const settingsOpen = useUI((s) => s.settings);
+  const setSettingsOpen = (v: boolean) => useUI.getState().set({ settings: v });
   const [stuck, setStuck] = useState(true);
   const scroller = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
@@ -86,7 +95,34 @@ export default function HydraApp() {
   const [orbReady, setOrbReady] = useState(false);
   // The welcome sequence plays on every visit (browsers only allow sound after a click).
   const [entered, setEntered] = useState(false);
-  const [calling, setCalling] = useState(false);
+  const calling = useUI((s) => s.calling);
+  const setCalling = (v: boolean) => useUI.getState().set({ calling: v });
+  const memoryOpen = useUI((s) => s.memory);
+  const builder = useUI((s) => s.personaBuilder);
+  const sleeping = useLive((s) => s.sleeping);
+
+  // Hydra dozes off after 2 minutes with nothing happening, and wakes when you come back.
+  useEffect(() => {
+    let last = Date.now();
+    const wake = () => {
+      last = Date.now();
+      if (useLive.getState().sleeping) {
+        useLive.setState({ sleeping: false });
+        reactCreature("wake");
+      }
+    };
+    const id = setInterval(() => {
+      const l = useLive.getState();
+      if (l.mode !== "idle" || l.streamingChatId || l.speakingMsgId) last = Date.now();
+      else if (!l.sleeping && Date.now() - last > 120_000) useLive.setState({ sleeping: true });
+    }, 2000);
+    const evs = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
+    evs.forEach((e) => window.addEventListener(e, wake, { passive: true }));
+    return () => {
+      clearInterval(id);
+      evs.forEach((e) => window.removeEventListener(e, wake));
+    };
+  }, []);
   useEffect(() => {
     if (!settings.introSeen) setEntered(false); // "Replay intro" in settings
   }, [settings.introSeen]);
@@ -139,6 +175,14 @@ export default function HydraApp() {
   );
 
   useEffect(() => initAuth(), []);
+  useEffect(() => {
+    initPwa();
+    // app shortcuts: /?new=1, /?call=1, /?study=1
+    const q = new URLSearchParams(location.search);
+    if (q.has("study")) useView.getState().setView("study");
+    if (q.has("new")) useHydra.getState().setActive(null);
+    if (q.has("call")) setTimeout(() => useUI.getState().set({ calling: true }), 2500);
+  }, []);
 
   // From a study pack: open a fresh chat with the Professor about it.
   const askFromStudy = useCallback(
@@ -156,9 +200,7 @@ export default function HydraApp() {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        stopSpeaking();
-        useView.getState().setView("chat");
-        useHydra.getState().setActive(null);
+        useUI.getState().set({ palette: !useUI.getState().palette });
       } else if (e.key === "Escape") {
         if (useLive.getState().streamingChatId) stop();
         stopSpeaking();
@@ -258,6 +300,23 @@ export default function HydraApp() {
             )}
           </AnimatePresence>
           {entered && <HydraOrb accent={personaColor} sparkles={!hasMessages} onReady={() => setOrbReady(true)} />}
+          <AnimatePresence>
+            {sleeping && (
+              <motion.div className="pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+                {[0, 1, 2].map((i) => (
+                  <motion.span
+                    key={i}
+                    className="absolute font-display font-bold text-glow-soft"
+                    style={{ left: "58%", top: "28%", fontSize: hasMessages ? 9 + i * 3 : 16 + i * 8, textShadow: "0 0 12px var(--glow)" }}
+                    animate={{ x: [0, 18 + i * 10, 30 + i * 14], y: [0, -30 - i * 14, -60 - i * 20], opacity: [0, 1, 0] }}
+                    transition={{ duration: 3, repeat: Infinity, delay: i * 0.9, ease: "easeOut" }}
+                  >
+                    z
+                  </motion.span>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
         </motion.div>
         <AnimatePresence>
           {hasMessages && statusText && (
@@ -395,6 +454,10 @@ export default function HydraApp() {
 
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <AnimatePresence>{calling && <VoiceCall onClose={() => setCalling(false)} />}</AnimatePresence>
+      <PersonaBuilder open={builder.open} editId={builder.editId} onClose={() => useUI.getState().set({ personaBuilder: { open: false, editId: null } })} />
+      <MemoryDialog open={memoryOpen} onClose={() => useUI.getState().set({ memory: false })} />
+      <Toasts />
+      <CommandPalette />
       <AuthDialog />
       <TapSounds />
       <ThemeApplier />

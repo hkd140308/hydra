@@ -12,6 +12,17 @@ export interface Persona {
   voice: string;
   prompt: string;
   starters: { title: string; prompt: string }[];
+  /** user-made persona: their own description of the personality */
+  personality?: string;
+  custom?: boolean;
+}
+
+/** What the browser sends for a user-made persona. */
+export interface CustomPersonaInput {
+  name: string;
+  emoji?: string;
+  title?: string;
+  personality: string;
 }
 
 const BASE = `You are Hydra, a brilliant multi-headed AI companion that lives in the deep abyss of knowledge.
@@ -102,8 +113,46 @@ Personality: a calm, wise sage. Speak gently, give grounded practical advice, us
   },
 ];
 
+// User-made personas (registered in the browser from saved settings).
+let customPersonas: Persona[] = [];
+export function setCustomPersonas(list: Persona[]) {
+  customPersonas = list;
+}
+export function allPersonas(): Persona[] {
+  return [...PERSONAS, ...customPersonas];
+}
+
 export function getPersona(id: string): Persona {
-  return PERSONAS.find((p) => p.id === id) ?? PERSONAS[0];
+  return PERSONAS.find((p) => p.id === id) ?? customPersonas.find((p) => p.id === id) ?? PERSONAS[0];
+}
+
+export function customPrompt(c: CustomPersonaInput): string {
+  const clip = (s: string | undefined, n: number) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  return `${BASE}
+You are playing a persona the user designed. Name: ${clip(c.name, 40)}${c.title ? ` (${clip(c.title, 60)})` : ""}.
+Personality and style, in the user's words: ${clip(c.personality, 700)}
+Stay in this character in every reply, while still being accurate, safe and genuinely helpful.`;
+}
+
+/** Turn a persona into the starters/prompt shape the app uses. */
+export function makeCustomPersona(input: CustomPersonaInput & { id: string; color: string; voice: string }): Persona {
+  return {
+    id: input.id,
+    name: input.name.trim().slice(0, 40) || "My persona",
+    emoji: input.emoji || "✨",
+    title: input.title?.trim().slice(0, 60) || "Custom persona",
+    color: input.color,
+    voice: input.voice,
+    prompt: customPrompt(input),
+    personality: input.personality,
+    custom: true,
+    starters: [
+      { title: "Introduce yourself", prompt: "Introduce yourself in your own style." },
+      { title: "Teach me something", prompt: "Teach me something interesting, in character." },
+      { title: "Give me advice", prompt: "What's one piece of advice you'd give me today?" },
+      { title: "Tell a story", prompt: "Tell me a very short story in your style." },
+    ],
+  };
 }
 
 export const LANGUAGES: { id: Language; label: string; short: string }[] = [
@@ -123,8 +172,19 @@ export function languageRule(lang: Language): string {
   }
 }
 
-export function buildSystemPrompt(personaId: string, lang: Language): string {
-  const p = getPersona(personaId);
+export function buildSystemPrompt(
+  personaId: string,
+  lang: Language,
+  extra: { custom?: CustomPersonaInput | null; memory?: string[] | null } = {},
+): string {
+  const base = extra.custom && typeof extra.custom.personality === "string" ? customPrompt(extra.custom) : getPersona(personaId).prompt;
   const today = new Date().toISOString().slice(0, 10);
-  return `${p.prompt}\n\n${languageRule(lang)}\nToday's date is ${today}.`;
+  const facts = (extra.memory ?? [])
+    .filter((f) => typeof f === "string" && f.trim())
+    .slice(0, 40)
+    .map((f) => `- ${f.replace(/\s+/g, " ").trim().slice(0, 200)}`);
+  const mem = facts.length
+    ? `\n\nWHAT YOU REMEMBER ABOUT THE USER (they asked Hydra to remember these; use them naturally when relevant, never list them unprompted):\n${facts.join("\n")}`
+    : "";
+  return `${base}\n\n${languageRule(lang)}\nToday's date is ${today}.${mem}`;
 }

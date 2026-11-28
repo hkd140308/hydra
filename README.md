@@ -7,6 +7,12 @@ Hydra is a multi-headed AI chatbot with a living 3D core, multiple voices, perso
 - **3D Hydra orb** (React Three Fiber + bloom) that reacts live: breathes when idle, glows when listening, swirls when thinking and pulses with the voice when speaking
 - **🎨 Theme skins**: Abyss, Cyber Neon, Royal Gold, Crimson Dragon; the 3D creature, background, glows and soundtrack all follow, with a colour-wave transition
 - **💻 Live code preview**: websites/apps/games Hydra writes run instantly in a sandboxed preview panel (laptop/tablet/phone sizes, console, code tab, download, open in tab); ▶ Run for Python (Pyodide, in the browser) and JavaScript
+- **🧠 Memory**: Hydra notices facts you share (or "remember that…") and uses them in every chat; view/forget them anytime
+- **🎭 Persona builder**: create your own characters (name, emoji, colour, personality, voice) from templates
+- **🐉 Living creature**: nods when you send, shakes on errors, bounces on answers, blinks, and dozes off after 2 idle minutes
+- **⌨️ Command palette** (Ctrl/⌘ K): jump to chats, packs, personas, themes, tracks, toggles and actions
+- **🏆 Study streaks**: XP, levels, daily streak flame and 10 badges
+- **📲 Installable app**: PWA with icons, offline shell, home-screen shortcuts (new chat, voice call, Study Mode)
 - **📞 Live Voice Call**: hands-free conversation; automatic speech detection, Whisper transcription, short spoken replies in the persona's AI voice, interrupt, mute, captions, call timer; saved to the chat
 - **Cinematic intro** with synthesized deep-sea sound design
 - **Live web search** (Groq browser search on gpt-oss): Hydra looks up anything current (news, weather, sports, prices) and shows numbered citations and source chips
