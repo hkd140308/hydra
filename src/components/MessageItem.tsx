@@ -1,13 +1,14 @@
 "use client";
 
-import { memo, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, BookOpen, Brain, Check, ChevronDown, Copy, Globe, Loader2, Pencil, RotateCcw, Search, Share2, Square, Volume2 } from "lucide-react";
+import { AlertTriangle, BookOpen, Brain, Check, ChevronDown, Copy, Globe, Loader2, Pencil, RotateCcw, Search, Share2, Square, Volume2, Rocket } from "lucide-react";
 import clsx from "clsx";
 import Markdown from "./Markdown";
 import CouncilPanel from "./CouncilPanel";
 import { withCitations, favicon } from "@/lib/cite";
 import { createShare, shareLink } from "@/lib/share";
+import { guessTitle, isPreviewable, usePreview } from "@/lib/code";
 import type { Message } from "@/lib/store";
 import { getHead } from "@/lib/models";
 import { getPersona } from "@/lib/personas";
@@ -57,6 +58,16 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
     setCopied(true);
     setTimeout(() => setCopied(false), 1400);
   };
+
+  const previewable = msg.role === "assistant" && !msg.council && isPreviewable(msg.content);
+  const showPreview = usePreview((s) => s.show);
+  const previewOpenFor = usePreview((s) => (s.open ? s.msgId : null));
+  // Auto-open the live preview once, the moment a website finishes generating (laptop screens).
+  const wasStreaming = useRef(streaming);
+  useEffect(() => {
+    if (wasStreaming.current && !streaming && previewable && window.matchMedia("(min-width: 1024px)").matches) showPreview(msg.id, msg.content);
+    wasStreaming.current = streaming;
+  }, [streaming, previewable, showPreview, msg.id, msg.content]);
 
   if (msg.role === "user") {
     return (
@@ -125,6 +136,7 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
   const reading = (msg.tools ?? []).filter((t) => t.kind === "open" && t.results[0]);
   const judging = !!msg.council && msg.council.phase !== "done";
   const fresh = Date.now() - msg.createdAt < 10_000;
+
 
   const doShare = async () => {
     if (share.state === "busy") return;
@@ -289,8 +301,30 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
 
           {!!msg.content && (
             <div className={clsx(streaming && "caret")}>
-              <Markdown content={shown} />
+              <Markdown content={shown} msgId={msg.id} />
             </div>
+          )}
+
+          {!streaming && previewable && (
+            <motion.button
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              whileHover={{ y: -2 }}
+              onClick={() => showPreview(msg.id, msg.content)}
+              className="group relative mt-4 flex w-full items-center gap-3 overflow-hidden rounded-2xl border border-glow/40 bg-gradient-to-r from-glow/15 via-glow-2/10 to-transparent p-3 text-left shadow-[0_0_30px_-12px_var(--glow)]"
+            >
+              <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent transition duration-700 group-hover:translate-x-full" />
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-glow text-abyss-0 shadow-[0_0_20px_var(--glow)]">
+                <Rocket size={20} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-sm font-semibold text-ink">{guessTitle(msg.content)}</span>
+                <span className="block text-xs text-ink-dim">
+                  {previewOpenFor === msg.id ? "Running in the preview panel →" : "Tap to run it live · sandboxed · resize for phone or tablet"}
+                </span>
+              </span>
+              <span className="rounded-full border border-glow/50 px-3 py-1 text-xs font-semibold text-glow">▶ Live preview</span>
+            </motion.button>
           )}
 
           {!streaming && sources.length > 0 && (

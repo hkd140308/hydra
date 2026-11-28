@@ -1,12 +1,17 @@
 "use client";
 
-import { memo, useState, type ReactNode } from "react";
+import { createContext, memo, useContext, useState, type ReactNode } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 import rehypeKatex from "rehype-katex";
 import rehypeHighlight from "rehype-highlight";
-import { Check, Copy } from "lucide-react";
+import { Check, Copy, Eye } from "lucide-react";
+import { usePreview } from "@/lib/code";
+import { RUNNABLE, useRunner } from "./CodeRunner";
+
+/** The message this markdown belongs to (lets HTML blocks open the live preview). */
+const MsgCtx = createContext<{ id?: string; content: string }>({ content: "" });
 
 function textOf(node: ReactNode): string {
   if (typeof node === "string" || typeof node === "number") return String(node);
@@ -32,6 +37,11 @@ function rehypeBr() {
 
 function CodeBlock({ children, lang }: { children: ReactNode; lang: string }) {
   const [copied, setCopied] = useState(false);
+  const msg = useContext(MsgCtx);
+  const show = usePreview((s) => s.show);
+  const code = textOf(children);
+  const runner = useRunner(lang, code);
+  const htmlish = ["html", "htm", "svg", "css"].includes(lang);
   return (
     <div className="group/code relative my-4 overflow-hidden rounded-2xl border border-line bg-[#020812]/90 shadow-[0_0_40px_-20px_rgb(var(--glow-rgb)/0.5)]">
       <div className="flex items-center justify-between border-b border-line bg-white/[0.03] px-4 py-2">
@@ -41,6 +51,17 @@ function CodeBlock({ children, lang }: { children: ReactNode; lang: string }) {
           <span className="h-2.5 w-2.5 rounded-full bg-[var(--glow)]/70" />
           <span className="ml-2 font-mono text-[11px] uppercase tracking-widest text-ink-faint">{lang || "code"}</span>
         </div>
+        <div className="flex items-center gap-1">
+        {htmlish && msg.id && (
+          <button
+            type="button"
+            onClick={() => show(msg.id!, msg.content)}
+            className="flex items-center gap-1.5 rounded-lg bg-glow/15 px-2.5 py-1 text-xs font-semibold text-glow transition hover:bg-glow/25"
+          >
+            <Eye size={13} /> Preview
+          </button>
+        )}
+        {RUNNABLE.has(lang) && runner.button}
         <button
           type="button"
           onClick={() => {
@@ -53,14 +74,17 @@ function CodeBlock({ children, lang }: { children: ReactNode; lang: string }) {
           {copied ? <Check size={13} /> : <Copy size={13} />}
           {copied ? "Copied" : "Copy"}
         </button>
+        </div>
       </div>
       <pre className="overflow-x-auto p-4 font-mono text-[13px] leading-relaxed">{children}</pre>
+      {RUNNABLE.has(lang) && runner.panel}
     </div>
   );
 }
 
-function Markdown({ content }: { content: string }) {
+function Markdown({ content, msgId }: { content: string; msgId?: string }) {
   return (
+    <MsgCtx.Provider value={{ id: msgId, content }}>
     <div className="prose-hydra">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
@@ -93,6 +117,7 @@ function Markdown({ content }: { content: string }) {
         {content}
       </ReactMarkdown>
     </div>
+    </MsgCtx.Provider>
   );
 }
 

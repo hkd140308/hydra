@@ -18,6 +18,7 @@ import Tour from "./Tour";
 import TapSounds from "./fx/TapSounds";
 import VoiceCall from "./VoiceCall";
 import { ThemeApplier } from "./ThemePicker";
+import PreviewPanel from "./PreviewPanel";
 import { useMusic } from "@/lib/music";
 import { DecodeText, Glare, useTilt } from "./fx/fx";
 import { useView } from "@/lib/study";
@@ -397,6 +398,7 @@ export default function HydraApp() {
       <AuthDialog />
       <TapSounds />
       <ThemeApplier />
+      <PreviewPanel />
       <AnimatePresence>
         {entered && !settings.tourSeen && <Tour onDone={() => setSettings({ tourSeen: true })} />}
       </AnimatePresence>
