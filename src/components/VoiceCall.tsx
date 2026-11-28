@@ -11,7 +11,7 @@ import { useChatEngine } from "@/lib/engine";
 import { getPersona, LANGUAGES } from "@/lib/personas";
 import { usePersonaColor, useTheme } from "@/lib/useTheme";
 import { speak, speakable, stopSpeaking } from "@/lib/voice";
-import { audioContext, sfx } from "@/lib/sfx";
+import { audioContext, beginMic, endMic, micErrorMessage, sfx } from "@/lib/sfx";
 import { useMusic } from "@/lib/music";
 import HudCorners from "./fx/HudCorners";
 
@@ -170,8 +170,11 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
     vibrate([30, 60, 30]);
 
     let cancelled = false;
+    let micHeld = false;
     (async () => {
       try {
+        beginMic();
+        micHeld = true;
         const stream = await navigator.mediaDevices.getUserMedia({
           audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
         });
@@ -227,8 +230,8 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
         };
         raf.current = requestAnimationFrame(loop);
         setTimeout(() => !closed.current && listenRef.current(), 900);
-      } catch {
-        setError("Hydra needs microphone permission for voice calls. Allow the mic in your browser and try again.");
+      } catch (e) {
+        setError(micErrorMessage(e));
         go("error");
       }
     })();
@@ -243,6 +246,7 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
         recRef.current?.stop();
       } catch {}
       streamRef.current?.getTracks().forEach((t) => t.stop());
+      if (micHeld) endMic();
       stopSpeaking();
       const l = useLive.getState();
       l.setLevel(0);

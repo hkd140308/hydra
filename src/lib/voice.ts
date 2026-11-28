@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useHydra } from "./store";
 import { useLive } from "./live";
-import { audioContext, sfx } from "./sfx";
+import { audioContext, beginMic, endMic, micErrorMessage, sfx } from "./sfx";
 import { getPersona } from "./personas";
 
 /** Turn Markdown into something pleasant to read aloud. */
@@ -150,8 +150,13 @@ export function useRecorder(onText: (t: string) => void) {
   const recRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef(0);
+  const micHeld = useRef(false);
 
   const cleanup = useCallback(() => {
+    if (micHeld.current) {
+      micHeld.current = false;
+      endMic();
+    }
     cancelAnimationFrame(rafRef.current);
     streamRef.current?.getTracks().forEach((t) => t.stop());
     streamRef.current = null;
@@ -166,6 +171,9 @@ export function useRecorder(onText: (t: string) => void) {
     setError(null);
     stopSpeaking();
     try {
+      if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error("This browser can't record audio here."), { name: "Unsupported" });
+      beginMic();
+      micHeld.current = true;
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       streamRef.current = stream;
       const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4";
@@ -212,8 +220,8 @@ export function useRecorder(onText: (t: string) => void) {
       rec.start();
       recRef.current = rec;
       setRecording(true);
-    } catch {
-      setError("Microphone permission is needed for voice input.");
+    } catch (e) {
+      setError(micErrorMessage(e));
       cleanup();
     }
   }, [cleanup, onText]);

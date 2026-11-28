@@ -26,6 +26,38 @@ function ac(): AudioContext | null {
  *  3. on older iOS, start a tiny silent looping <audio>, which switches the page to playback mode.
  */
 let unlocked = false;
+
+/*
+ * Safari (iPhone and Mac) refuses the microphone while the page's audio session is "playback".
+ * So: "playback" normally (plays through the iPhone silent switch), "play-and-record" while the mic is open.
+ */
+let micUsers = 0;
+function setSession(type: "playback" | "play-and-record") {
+  try {
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (session && session.type !== type) session.type = type;
+  } catch {}
+}
+/** Call right before getUserMedia. */
+export function beginMic() {
+  micUsers += 1;
+  setSession("play-and-record");
+}
+/** Call when the mic stream is stopped. */
+export function endMic() {
+  micUsers = Math.max(0, micUsers - 1);
+  if (!micUsers) setSession("playback");
+}
+
+/** A clear message for why the mic couldn't start. */
+export function micErrorMessage(e: unknown): string {
+  const name = (e as { name?: string })?.name ?? "";
+  if (name === "NotAllowedError" || name === "SecurityError")
+    return "Microphone is blocked. Tap the aA / 🔒 icon in the address bar → allow Microphone, then try again.";
+  if (name === "NotFoundError" || name === "OverconstrainedError") return "No microphone was found on this device.";
+  if (name === "NotReadableError" || name === "AbortError") return "The microphone is busy in another app or tab. Close it and try again.";
+  return `Couldn't start the microphone${(e as Error)?.message ? `: ${(e as Error).message}` : "."}`;
+}
 let keepAlive: HTMLAudioElement | null = null;
 const SILENT_WAV =
   "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
@@ -33,10 +65,7 @@ const SILENT_WAV =
 function unlock() {
   const c = ac();
   if (!c) return;
-  try {
-    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
-    if (session) session.type = "playback";
-  } catch {}
+  if (!micUsers) setSession("playback");
   try {
     const b = c.createBuffer(1, 1, 22050);
     const src = c.createBufferSource();
