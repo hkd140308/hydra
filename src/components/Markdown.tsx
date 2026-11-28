@@ -16,6 +16,20 @@ function textOf(node: ReactNode): string {
   return "";
 }
 
+// Models sometimes put <br> inside table cells; render those as real line breaks
+// (all other raw HTML stays inert for safety).
+type HNode = { type: string; value?: string; tagName?: string; properties?: object; children?: HNode[] };
+function rehypeBr() {
+  const walk = (node: HNode) => {
+    if (!node.children) return;
+    node.children = node.children.map((c) =>
+      c.type === "raw" && /^<br\s*\/?>$/i.test(c.value ?? "") ? { type: "element", tagName: "br", properties: {}, children: [] } : c,
+    );
+    node.children.forEach(walk);
+  };
+  return (tree: HNode) => walk(tree);
+}
+
 function CodeBlock({ children, lang }: { children: ReactNode; lang: string }) {
   const [copied, setCopied] = useState(false);
   return (
@@ -50,7 +64,7 @@ function Markdown({ content }: { content: string }) {
     <div className="prose-hydra">
       <ReactMarkdown
         remarkPlugins={[remarkGfm, remarkMath]}
-        rehypePlugins={[rehypeKatex, [rehypeHighlight, { detect: true, ignoreMissing: true }]]}
+        rehypePlugins={[rehypeBr, rehypeKatex, [rehypeHighlight, { detect: true, ignoreMissing: true }]]}
         components={{
           pre: ({ children }) => {
             const child = Array.isArray(children) ? children[0] : children;
@@ -58,11 +72,22 @@ function Markdown({ content }: { content: string }) {
             const lang = /language-([\w-]+)/.exec(cls)?.[1] ?? "";
             return <CodeBlock lang={lang}>{children}</CodeBlock>;
           },
-          a: ({ href, children }) => (
-            <a href={href} target="_blank" rel="noreferrer noopener">
-              {children}
-            </a>
-          ),
+          a: ({ href, children, title }) =>
+            title === "cite" ? (
+              <a
+                href={href}
+                target="_blank"
+                rel="noreferrer noopener"
+                title={href}
+                className="cite-pill"
+              >
+                {children}
+              </a>
+            ) : (
+              <a href={href} target="_blank" rel="noreferrer noopener">
+                {children}
+              </a>
+            ),
         }}
       >
         {content}

@@ -39,6 +39,7 @@ export interface Head {
   model: string; // provider model id
   context: number; // context window in tokens
   reasoning: boolean; // streams separate "thinking"
+  web: boolean; // can use live web search
   color: string; // accent used in the UI
   /** USD per 1M tokens if this model were paid, used for the "would cost" readout */
   price: { input: number; output: number };
@@ -53,6 +54,7 @@ export const HEADS: Head[] = [
     model: "openai/gpt-oss-120b",
     context: 131072,
     reasoning: true,
+    web: true,
     color: "#3ef2e0",
     price: { input: 0.15, output: 0.6 },
   },
@@ -64,6 +66,7 @@ export const HEADS: Head[] = [
     model: "qwen/qwen3.8-27b",
     context: 131072,
     reasoning: false,
+    web: false,
     color: "#a78bfa",
     price: { input: 0.29, output: 0.59 },
   },
@@ -75,6 +78,7 @@ export const HEADS: Head[] = [
     model: "openai/gpt-oss-20b",
     context: 131072,
     reasoning: true,
+    web: true,
     color: "#5eead4",
     price: { input: 0.075, output: 0.3 },
   },
@@ -86,8 +90,11 @@ export function getHead(id: string): Head {
   return HEADS.find((h) => h.id === id) ?? HEADS[0];
 }
 
-/** Order to try heads in when one is rate-limited or down. */
-export function fallbackChain(id: string): Head[] {
+/** Order to try heads in when one is rate-limited or down.
+ *  With web search on, heads that can browse go first. */
+export function fallbackChain(id: string, web = false): Head[] {
   const first = getHead(id);
-  return [first, ...HEADS.filter((h) => h.id !== first.id)];
+  const rest = HEADS.filter((h) => h.id !== first.id);
+  const chain = [first, ...rest];
+  return web ? [...chain.filter((h) => h.web), ...chain.filter((h) => !h.web)] : chain;
 }

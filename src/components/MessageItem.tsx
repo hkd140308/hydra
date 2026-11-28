@@ -2,9 +2,11 @@
 
 import { memo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, Brain, Check, ChevronDown, Copy, Pencil, RotateCcw, Square, Volume2 } from "lucide-react";
+import { AlertTriangle, BookOpen, Brain, Check, ChevronDown, Copy, Globe, Pencil, RotateCcw, Search, Square, Volume2 } from "lucide-react";
 import clsx from "clsx";
 import Markdown from "./Markdown";
+import CouncilPanel from "./CouncilPanel";
+import { withCitations, favicon } from "@/lib/cite";
 import type { Message } from "@/lib/store";
 import { getHead } from "@/lib/models";
 import { getPersona } from "@/lib/personas";
@@ -112,6 +114,10 @@ function MessageItem({ msg, personaId, streaming, onRegenerate, onEdit }: Props)
 
   const head = getHead(msg.headId ?? "");
   const thinking = streaming && !msg.content && !msg.error;
+  const { text: shown, sources } = withCitations(msg.content, msg.tools);
+  const searches = (msg.tools ?? []).filter((t) => t.kind === "search" && t.query);
+  const reading = (msg.tools ?? []).filter((t) => t.kind === "open" && t.results[0]);
+  const judging = !!msg.council && msg.council.phase !== "done";
   const isSpeaking = speakingId === msg.id;
   const tps = msg.usage?.completionTime ? Math.round(msg.usage.completion / msg.usage.completionTime) : null;
 
@@ -142,10 +148,17 @@ function MessageItem({ msg, personaId, streaming, onRegenerate, onEdit }: Props)
               className="rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-[0.14em]"
               style={{ borderColor: head.color + "55", color: head.color }}
             >
-              {head.name} head
+              {msg.council ? `judged by ${head.name}` : `${head.name} head`}
+            </span>
+          )}
+          {!!msg.tools?.length && (
+            <span className="flex items-center gap-1 rounded-full border border-glow-3/40 px-2 py-0.5 text-[10px] uppercase tracking-[0.14em] text-glow-3">
+              <Globe size={10} /> web
             </span>
           )}
         </div>
+
+        {msg.council && <CouncilPanel council={msg.council} live={streaming} />}
 
         <div className="glass relative overflow-hidden rounded-3xl rounded-tl-lg px-4 py-3.5 sm:px-5">
           <div
@@ -180,7 +193,43 @@ function MessageItem({ msg, personaId, streaming, onRegenerate, onEdit }: Props)
             </div>
           )}
 
-          {thinking && !msg.reasoning && (
+          {msg.council && streaming && !msg.content && (
+            <div className="flex items-center gap-3 py-1">
+              <span className="text-lg">⚖️</span>
+              <span className="shimmer text-sm">
+                {msg.council.phase === "judging" ? "The judge is weighing the answers…" : "Waiting for the heads to finish…"}
+              </span>
+            </div>
+          )}
+
+          {msg.council && !!msg.content && (
+            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#cbb8ff]">
+              ⚖️ Council verdict
+            </div>
+          )}
+
+          {(searches.length > 0 || (msg.searching && reading.length > 0)) && (
+            <div className="mb-3 flex flex-wrap gap-1.5">
+              {searches.map((t) => (
+                <span
+                  key={"s" + t.index}
+                  className="flex max-w-full items-center gap-1.5 rounded-full border border-glow-3/30 bg-glow-3/10 px-2.5 py-1 text-[11.5px] text-[#bfdbfe]"
+                >
+                  <Search size={11} className={clsx(msg.searching && "animate-pulse")} />
+                  <span className="truncate">{t.query}</span>
+                </span>
+              ))}
+              {msg.searching &&
+                reading.map((t) => (
+                  <span key={"o" + t.index} className="flex items-center gap-1.5 rounded-full border border-line px-2.5 py-1 text-[11.5px] text-ink-dim">
+                    <BookOpen size={11} /> reading {new URL(t.results[0].url).hostname.replace(/^www\./, "")}
+                  </span>
+                ))}
+              {msg.searching && <span className="shimmer px-1 py-1 text-[11.5px]">Searching the web…</span>}
+            </div>
+          )}
+
+          {thinking && !msg.reasoning && !msg.searching && !judging && (
             <div className="flex items-center gap-3 py-1">
               <div className="flex gap-1">
                 {[0, 1, 2].map((i) => (
@@ -192,13 +241,40 @@ function MessageItem({ msg, personaId, streaming, onRegenerate, onEdit }: Props)
                   />
                 ))}
               </div>
-              <span className="shimmer text-sm">Waking the heads…</span>
+              <span className="shimmer text-sm">{msg.council ? "The heads are debating…" : "Waking the heads…"}</span>
             </div>
           )}
 
           {!!msg.content && (
             <div className={clsx(streaming && "caret")}>
-              <Markdown content={msg.content} />
+              <Markdown content={shown} />
+            </div>
+          )}
+
+          {!streaming && sources.length > 0 && (
+            <div className="mt-4 border-t border-line pt-3">
+              <div className="mb-2 flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-ink-faint">
+                <Globe size={11} /> Sources
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {sources.slice(0, 8).map((src) => (
+                  <a
+                    key={src.url}
+                    href={src.url}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    title={src.title}
+                    className="group flex max-w-[240px] items-center gap-2 rounded-xl border border-line bg-white/[0.03] px-2.5 py-1.5 text-[11.5px] text-ink-dim transition hover:border-glow/40 hover:text-ink"
+                  >
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-glow text-[9px] font-bold text-abyss-0">
+                      {src.n}
+                    </span>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={favicon(src.url)} alt="" className="h-3.5 w-3.5 rounded-sm" loading="lazy" />
+                    <span className="truncate">{src.host}</span>
+                  </a>
+                ))}
+              </div>
             </div>
           )}
 

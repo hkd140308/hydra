@@ -148,17 +148,18 @@ export default function TokenHUD({ onClose }: { onClose?: () => void }) {
   const u = last?.usage;
   const head = getHead(last?.headId ?? settings.headId);
 
-  const session = assistant.reduce(
-    (a, m) => ({
-      prompt: a.prompt + (m.usage?.prompt ?? 0),
-      completion: a.completion + (m.usage?.completion ?? 0),
-      reasoning: a.reasoning + (m.usage?.reasoning ?? 0),
-    }),
+  // Every model call in this chat: normal replies, council heads and judges.
+  const calls = (chat?.messages ?? []).flatMap((m) => [
+    ...(m.usage ? [{ headId: m.headId ?? settings.headId, u: m.usage }] : []),
+    ...Object.entries(m.council?.heads ?? {}).flatMap(([id, h]) => (h.usage ? [{ headId: id, u: h.usage }] : [])),
+  ]);
+  const session = calls.reduce(
+    (a, { u }) => ({ prompt: a.prompt + u.prompt, completion: a.completion + u.completion, reasoning: a.reasoning + u.reasoning }),
     { prompt: 0, completion: 0, reasoning: 0 },
   );
-  const cost = assistant.reduce((a, m) => {
-    const h = getHead(m.headId ?? settings.headId);
-    return a + ((m.usage?.prompt ?? 0) * h.price.input + (m.usage?.completion ?? 0) * h.price.output) / 1e6;
+  const cost = calls.reduce((a, { headId, u }) => {
+    const h = getHead(headId);
+    return a + (u.prompt * h.price.input + u.completion * h.price.output) / 1e6;
   }, 0);
 
   const tps = u?.completionTime ? Math.round(u.completion / u.completionTime) : null;
@@ -227,9 +228,9 @@ export default function TokenHUD({ onClose }: { onClose?: () => void }) {
         />
         <Stat
           icon={<Brain size={11} />}
-          label="Would cost"
+          label="You saved"
           value={`₹${(cost * USD_TO_INR).toFixed(cost * USD_TO_INR < 1 ? 3 : 2)}`}
-          sub={`$${cost.toFixed(4)} · you pay ₹0`}
+          sub="paid AI would charge this · Hydra is free"
         />
       </div>
 

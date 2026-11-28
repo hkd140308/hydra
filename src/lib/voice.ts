@@ -9,6 +9,8 @@ import { getPersona } from "./personas";
 /** Turn Markdown into something pleasant to read aloud. */
 export function speakable(md: string): string {
   return md
+    .replace(/【[^】]*】/g, "")
+    .replace(/\n---\n\*\*🗳️ Council notes:\*\*[\s\S]*$/, "")
     .replace(/```[\s\S]*?```/g, " (code shown on screen) ")
     .replace(/`([^`]+)`/g, "$1")
     .replace(/\$\$[\s\S]*?\$\$/g, " (formula on screen) ")

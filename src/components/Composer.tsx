@@ -2,12 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, Loader2, Mic, Square } from "lucide-react";
+import { ArrowUp, Globe, Loader2, Mic, Square, Swords } from "lucide-react";
 import clsx from "clsx";
 import { useRecorder } from "@/lib/voice";
 import { useLive } from "@/lib/live";
 import { getPersona, LANGUAGES } from "@/lib/personas";
 import { useHydra } from "@/lib/store";
+import { sfx } from "@/lib/sfx";
 
 interface Props {
   onSend: (text: string, viaVoice: boolean) => void;
@@ -21,6 +22,9 @@ export default function Composer({ onSend, onStop, busy, personaId }: Props) {
   const ta = useRef<HTMLTextAreaElement>(null);
   const level = useLive((s) => s.level);
   const lang = useHydra((s) => s.settings.lang);
+  const web = useHydra((s) => s.settings.web !== false);
+  const council = useHydra((s) => !!s.settings.council);
+  const setSettings = useHydra((s) => s.setSettings);
   const persona = getPersona(personaId);
   const rec = useRecorder((t) => onSend(t, true));
 
@@ -90,6 +94,39 @@ export default function Composer({ onSend, onStop, busy, personaId }: Props) {
       </AnimatePresence>
 
       <div className="glow-border glass rounded-[28px] p-2 pl-4 transition">
+        <div className="flex items-center gap-1.5 pt-1">
+          <button
+            type="button"
+            onClick={() => {
+              sfx("click");
+              setSettings({ web: !web });
+            }}
+            aria-pressed={web}
+            title="Live web search: Hydra looks things up when a question needs current info"
+            className={clsx(
+              "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition",
+              web ? "border-glow-3/50 bg-glow-3/15 text-[#bfdbfe] shadow-[0_0_14px_-4px_#60a5fa]" : "border-line text-ink-faint hover:text-ink",
+            )}
+          >
+            <Globe size={12} /> Web {web ? "on" : "off"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              sfx("click");
+              setSettings({ council: !council });
+            }}
+            aria-pressed={council}
+            title="Council Mode: all heads answer, a judge merges the best answer"
+            className={clsx(
+              "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition",
+              council ? "border-glow-2/60 bg-glow-2/20 text-[#ddd0ff] shadow-[0_0_14px_-4px_#a78bfa]" : "border-line text-ink-faint hover:text-ink",
+            )}
+          >
+            <Swords size={12} /> Council {council ? "on" : "off"}
+          </button>
+          {council && <span className="hidden text-[11px] text-ink-faint sm:inline">3 heads answer · a judge merges</span>}
+        </div>
         <div className="flex items-end gap-2">
           <textarea
             ref={ta}
@@ -102,7 +139,7 @@ export default function Composer({ onSend, onStop, busy, personaId }: Props) {
               }
             }}
             rows={1}
-            placeholder={`Ask ${persona.name} anything…`}
+            placeholder={council ? "Ask the whole Council…" : `Ask ${persona.name} anything…`}
             aria-label="Message Hydra"
             className="max-h-[200px] min-h-[44px] flex-1 resize-none bg-transparent py-3 text-[16px] leading-6 text-ink placeholder:text-ink-faint focus:outline-none sm:text-[15px]"
           />

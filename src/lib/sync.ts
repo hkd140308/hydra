@@ -33,10 +33,12 @@ const fromRow = (r: ChatRow): Chat => ({
 });
 
 /** Settings that follow you across devices (device-specific ones stay local). */
-type SyncedSettings = Pick<Settings, "headId" | "auto" | "personaId" | "lang" | "voiceEngine" | "aiVoice" | "rate" | "autoSpeak" | "sound">;
+type SyncedSettings = Pick<Settings, "headId" | "auto" | "web" | "council" | "personaId" | "lang" | "voiceEngine" | "aiVoice" | "rate" | "autoSpeak" | "sound">;
 const pickSettings = (s: Settings): SyncedSettings => ({
   headId: s.headId,
   auto: s.auto,
+  web: s.web,
+  council: s.council,
   personaId: s.personaId,
   lang: s.lang,
   voiceEngine: s.voiceEngine,

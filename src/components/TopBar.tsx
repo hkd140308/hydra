@@ -141,7 +141,7 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
         trigger={(open) => (
           <span className="flex items-center gap-1.5 rounded-2xl border border-line bg-white/[0.03] px-2.5 py-2.5 text-[13px] transition hover:border-glow/30 sm:gap-2 sm:px-3">
             <span className="h-2 w-2 rounded-full" style={{ background: head.color, boxShadow: `0 0 8px ${head.color}` }} />
-            <span className="hidden font-medium text-ink sm:inline">{head.name}</span>
+            <span className="hidden font-medium text-ink sm:inline">{settings.council ? "Council" : head.name}</span>
             {settings.auto && <Sparkles size={12} className="hidden text-glow sm:block" />}
             <ChevronDown size={14} className={clsx("text-ink-faint transition", open && "rotate-180")} />
           </span>

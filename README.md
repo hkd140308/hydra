@@ -6,6 +6,9 @@ Hydra is a multi-headed AI chatbot with a living 3D core, multiple voices, perso
 
 - **3D Hydra orb** (React Three Fiber + bloom) that reacts live: breathes when idle, glows when listening, swirls when thinking and pulses with the voice when speaking
 - **Cinematic intro** with synthesized deep-sea sound design
+- **Live web search** (Groq browser search on gpt-oss): Hydra looks up anything current (news, weather, sports, prices) and shows numbered citations and source chips
+- **Council Mode**: all three heads answer in parallel (live race with timers and placings), then a judge head merges the best final answer with council notes
+- **Login & sync** with Supabase: Google or email + password, guest mode, chats/settings/usage synced across devices (row-level security)
 - **Three heads (models)** on Groq: Leviathan (gpt-oss 120B), Viper (Qwen 3.8 27B) and Sprite (gpt-oss 20B), with **auto-switching** when a head is rate-limited
 - **Five personas**: Hydra, The Professor, The Coder, The Roaster and The Sage, each with its own voice
 - **Languages**: English, Hinglish, हिन्दी
@@ -37,9 +40,13 @@ API keys live only on the server (`/api/*` routes) and are never sent to the bro
 
 Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · React Three Fiber · Framer Motion · Zustand · Groq API
 
+Live demo: **https://hydra-chatbot.vercel.app**
+
+## Database
+
+Run `supabase/schema.sql` once in the Supabase SQL editor.
+
 ## Roadmap
 
-- Supabase login (Google + email/password) and chats synced across devices
-- Council Mode (several heads answer, one judge merges the best answer)
 - Study Mode (upload notes/PDF → summary, flashcards, quiz)
-- Live web search with sources (Gemini)
+- Optional premium heads (Gemini / Claude / Grok) when API credits are available

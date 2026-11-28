@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useRef } from "react";
-import { useHydra, uid, type Message, type Usage } from "./store";
+import { useHydra, uid, type Council, type Message, type ToolStep, type Usage } from "./store";
 import { useLive } from "./live";
 import { sfx } from "./sfx";
+import { HEADS } from "./models";
 
-/** Streams a reply from /api/chat into the store. */
+/** Streams a reply (normal or Council Mode) from the API into the store. */
 export function useChatEngine() {
   const abortRef = useRef<AbortController | null>(null);
 
@@ -17,7 +18,23 @@ export function useChatEngine() {
       .filter((m) => !m.error && m.content.trim())
       .map((m) => ({ role: m.role, content: m.content }));
 
-    const reply: Message = { id: uid(), role: "assistant", content: "", reasoning: "", createdAt: Date.now() };
+    const councilOn = !!st.settings.council;
+    const now = Date.now();
+    const reply: Message = {
+      id: uid(),
+      role: "assistant",
+      content: "",
+      reasoning: "",
+      createdAt: now,
+      ...(councilOn
+        ? {
+            council: {
+              phase: "debating",
+              heads: Object.fromEntries(HEADS.map((h) => [h.id, { status: "waiting", content: "", startedAt: now }])),
+            } satisfies Council,
+          }
+        : {}),
+    };
     st.addMessage(chatId, reply);
 
     const live = useLive.getState();
@@ -28,8 +45,51 @@ export function useChatEngine() {
     abortRef.current = ctrl;
     let gotContent = false;
 
+    // Batch streamed text into one store update per animation frame.
+    let pendingC = "";
+    let pendingR = "";
+    const pendingH: Record<string, string> = {};
+    let raf = 0;
+    const patch = (fn: (m: Message) => Partial<Message>) => useHydra.getState().patchMessage(chatId, reply.id, fn);
+    const patchHead = (h: string, p: Partial<Council["heads"][string]>) =>
+      patch((m) =>
+        m.council ? { council: { ...m.council, heads: { ...m.council.heads, [h]: { ...m.council.heads[h], ...p } } } } : {},
+      );
+    const flush = () => {
+      raf = 0;
+      const c = pendingC;
+      const r = pendingR;
+      const hs = Object.entries(pendingH).filter(([, v]) => v);
+      if (!c && !r && !hs.length) return;
+      pendingC = pendingR = "";
+      for (const [k] of hs) pendingH[k] = "";
+      patch((m) => {
+        const next: Partial<Message> = {};
+        if (c) next.content = m.content + c;
+        if (r) next.reasoning = (m.reasoning ?? "") + r;
+        if (hs.length && m.council) {
+          const heads = { ...m.council.heads };
+          for (const [h, d] of hs) heads[h] = { ...heads[h], status: "answering", content: heads[h].content + d };
+          next.council = { ...m.council, heads };
+        }
+        return next;
+      });
+    };
+    const schedule = () => {
+      if (!raf) raf = requestAnimationFrame(flush);
+    };
+    const record = (u: Usage) => useHydra.getState().recordUsage(u);
+    const toUsage = (e: Record<string, unknown>): Usage => ({
+      prompt: Number(e.prompt ?? 0),
+      completion: Number(e.completion ?? 0),
+      reasoning: Number(e.reasoning ?? 0),
+      completionTime: (e.completionTime as number) ?? null,
+      firstTokenMs: (e.firstTokenMs as number) ?? null,
+      totalMs: Number(e.totalMs ?? 0),
+    });
+
     try {
-      const res = await fetch("/api/chat", {
+      const res = await fetch(councilOn ? "/api/council" : "/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -38,6 +98,7 @@ export function useChatEngine() {
           personaId: chat.personaId,
           lang: st.settings.lang,
           auto: st.settings.auto,
+          web: st.settings.web !== false,
         }),
         signal: ctrl.signal,
       });
@@ -46,24 +107,6 @@ export function useChatEngine() {
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       let buf = "";
-      let pendingC = "";
-      let pendingR = "";
-      let raf = 0;
-      const flush = () => {
-        raf = 0;
-        if (!pendingC && !pendingR) return;
-        const c = pendingC;
-        const r = pendingR;
-        pendingC = pendingR = "";
-        useHydra.getState().patchMessage(chatId, reply.id, (m) => ({
-          content: m.content + c,
-          reasoning: (m.reasoning ?? "") + r,
-        }));
-      };
-      const schedule = () => {
-        if (!raf) raf = requestAnimationFrame(flush);
-      };
-
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
@@ -73,46 +116,83 @@ export function useChatEngine() {
         for (const line of lines) {
           if (!line.trim()) continue;
           const ev = JSON.parse(line);
-          if (ev.t === "meta") {
-            useHydra.getState().patchMessage(chatId, reply.id, { headId: ev.head });
-            if (ev.limits) useHydra.getState().setLimits(ev.limits);
-          } else if (ev.t === "r") {
-            pendingR += ev.d;
-            schedule();
-          } else if (ev.t === "c") {
-            if (!gotContent) {
-              gotContent = true;
-              useLive.getState().setMode("streaming");
+          switch (ev.t) {
+            case "meta":
+              patch((m) => ({
+                headId: ev.head,
+                ...(m.council ? { council: { ...m.council, phase: "judging" } } : {}),
+              }));
+              if (ev.limits) useHydra.getState().setLimits(ev.limits);
+              break;
+            case "r":
+              pendingR += ev.d;
+              schedule();
+              break;
+            case "c":
+              if (!gotContent) {
+                gotContent = true;
+                useLive.getState().setMode("streaming");
+                patch(() => ({ searching: false }));
+              }
+              pendingC += ev.d;
+              useLive.getState().setLevel(Math.min(1, 0.35 + Math.random() * 0.65));
+              schedule();
+              break;
+            case "tool": {
+              const step = ev.step as ToolStep;
+              flush();
+              patch((m) => ({ searching: !gotContent, tools: [...(m.tools ?? []), step] }));
+              break;
             }
-            pendingC += ev.d;
-            useLive.getState().setLevel(Math.min(1, 0.35 + Math.random() * 0.65));
-            schedule();
-          } else if (ev.t === "usage") {
-            const u: Usage = {
-              prompt: ev.prompt,
-              completion: ev.completion,
-              reasoning: ev.reasoning,
-              completionTime: ev.completionTime,
-              firstTokenMs: ev.firstTokenMs,
-              totalMs: ev.totalMs,
-            };
-            useHydra.getState().patchMessage(chatId, reply.id, { usage: u });
-            useHydra.getState().recordUsage(u);
-          } else if (ev.t === "err") {
-            useHydra.getState().patchMessage(chatId, reply.id, { error: ev.error });
+            case "usage": {
+              const u = toUsage(ev);
+              patch(() => ({ usage: u }));
+              record(u);
+              break;
+            }
+            // ── Council events ──
+            case "h":
+              patchHead(ev.h, {
+                status: ev.e === "thinking" ? "thinking" : "waiting",
+                ...(ev.e === "start" ? { startedAt: Date.now() } : {}),
+              });
+              break;
+            case "hc":
+              pendingH[ev.h] = (pendingH[ev.h] ?? "") + ev.d;
+              useLive.getState().setLevel(Math.min(1, 0.25 + Math.random() * 0.5));
+              schedule();
+              break;
+            case "hdone": {
+              flush();
+              const u = ev.usage ? toUsage(ev.usage) : null;
+              patchHead(ev.h, { status: "done", rank: ev.rank, ms: ev.ms, usage: u });
+              if (u) record(u);
+              sfx("click");
+              break;
+            }
+            case "herr":
+              flush();
+              patchHead(ev.h, { status: "error", error: ev.error });
+              break;
+            case "err":
+              patch(() => ({ error: ev.error }));
+              break;
           }
         }
       }
       if (raf) cancelAnimationFrame(raf);
       flush();
+      patch((m) => ({ searching: false, ...(m.council ? { council: { ...m.council, phase: "done" } } : {}) }));
       sfx("done");
     } catch (e) {
-      if (!ctrl.signal.aborted) {
-        useHydra.getState().patchMessage(chatId, reply.id, {
-          error: e instanceof Error ? e.message : "Something went wrong",
-        });
-        sfx("error");
-      }
+      if (raf) cancelAnimationFrame(raf);
+      flush();
+      patch((m) => ({
+        searching: false,
+        ...(m.council ? { council: { ...m.council, phase: "done" } } : {}),
+        ...(ctrl.signal.aborted ? {} : { error: e instanceof Error ? e.message : "Something went wrong" }),
+      }));
+      if (!ctrl.signal.aborted) sfx("error");
     } finally {
       abortRef.current = null;
       const l = useLive.getState();
@@ -135,7 +215,7 @@ export function useChatEngine() {
     [run],
   );
 
-  /** Re-run the answer to the user message at or before msgId. */
+  /** Re-run the answer to the user message before this assistant message. */
   const regenerate = useCallback(
     async (chatId: string, assistantMsgId: string) => {
       const chat = useHydra.getState().chats.find((c) => c.id === chatId);

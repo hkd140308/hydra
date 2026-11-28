@@ -262,6 +262,26 @@ body {
 .prose-hydra li {
   margin: 0.3em 0;
 }
+.prose-hydra a.cite-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.35em;
+  height: 1.35em;
+  padding: 0 0.3em;
+  margin: 0 0.1em;
+  border-radius: 999px;
+  font-size: 0.68em;
+  font-weight: 700;
+  vertical-align: 0.35em;
+  text-decoration: none;
+  color: #021014;
+  background: var(--glow);
+  box-shadow: 0 0 10px rgba(62, 242, 224, 0.55);
+}
+.prose-hydra a.cite-pill:hover {
+  background: #fff;
+}
 .prose-hydra blockquote {
   border-left: 3px solid var(--glow-2);
   background: rgba(167, 139, 250, 0.07);

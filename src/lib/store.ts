@@ -23,6 +23,31 @@ export interface Limits {
   tokensReset: string | null;
 }
 
+/** A web step Hydra took while answering (search query + results, or a page it opened). */
+export interface ToolStep {
+  index: number;
+  kind: "search" | "open" | "find";
+  query?: string;
+  results: { title: string; url: string }[];
+}
+
+export type CouncilHeadStatus = "waiting" | "thinking" | "answering" | "done" | "error";
+
+export interface CouncilHead {
+  status: CouncilHeadStatus;
+  content: string;
+  startedAt: number;
+  ms?: number;
+  rank?: number;
+  usage?: Usage | null;
+  error?: string;
+}
+
+export interface Council {
+  heads: Record<string, CouncilHead>;
+  phase: "debating" | "judging" | "done";
+}
+
 export interface Message {
   id: string;
   role: "user" | "assistant";
@@ -32,6 +57,12 @@ export interface Message {
   usage?: Usage;
   error?: string;
   createdAt: number;
+  /** web search steps (sources) used for this answer */
+  tools?: ToolStep[];
+  /** true while Hydra is searching the web */
+  searching?: boolean;
+  /** Council Mode: each head's answer + the judge's verdict in `content` */
+  council?: Council;
 }
 
 export interface Chat {
@@ -55,6 +86,10 @@ export type VoiceEngine = "ai" | "device";
 export interface Settings {
   headId: string;
   auto: boolean;
+  /** live web search (undefined = on) */
+  web?: boolean;
+  /** Council Mode: every head answers, a judge merges */
+  council?: boolean;
   personaId: string;
   lang: Language;
   voiceEngine: VoiceEngine;
@@ -97,6 +132,8 @@ export const useHydra = create<State>()(
       settings: {
         headId: DEFAULT_HEAD,
         auto: true,
+        web: true,
+        council: false,
         personaId: "hydra",
         lang: "en",
         voiceEngine: "ai",
