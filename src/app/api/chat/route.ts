@@ -14,6 +14,7 @@ interface Body {
   lang: Language;
   auto?: boolean; // allow switching heads (rate limits, or to a web-capable head)
   web?: boolean; // live web search
+  voice?: boolean; // live voice call: short spoken replies
 }
 
 export async function POST(req: NextRequest) {
@@ -28,7 +29,11 @@ export async function POST(req: NextRequest) {
     return new Response("Last message must be from the user", { status: 400 });
   }
   const web = body.web !== false;
-  const base = buildSystemPrompt(body.personaId ?? "hydra", body.lang ?? "en");
+  const base =
+    buildSystemPrompt(body.personaId ?? "hydra", body.lang ?? "en") +
+    (body.voice
+      ? `\n\nTHIS IS A LIVE VOICE CALL. Your reply will be spoken aloud. Talk like a friendly person on a phone call: short natural sentences, usually 1 to 3 (max about 60 words) unless the user asks for detail. No Markdown, lists, tables, code, emojis, URLs or citation marks. Say numbers and symbols the way people speak them. If you searched the web, just say what you found ("According to BBC..."). End with a natural follow-up only when it helps.`
+      : "");
   const chain = body.auto === false ? [getHead(body.headId)] : fallbackChain(body.headId, web);
 
   return ndjson(async (send) => {

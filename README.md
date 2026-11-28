@@ -5,6 +5,7 @@ Hydra is a multi-headed AI chatbot with a living 3D core, multiple voices, perso
 ## Features
 
 - **3D Hydra orb** (React Three Fiber + bloom) that reacts live: breathes when idle, glows when listening, swirls when thinking and pulses with the voice when speaking
+- **📞 Live Voice Call**: hands-free conversation; automatic speech detection, Whisper transcription, short spoken replies in the persona's AI voice, interrupt, mute, captions, call timer; saved to the chat
 - **Cinematic intro** with synthesized deep-sea sound design
 - **Live web search** (Groq browser search on gpt-oss): Hydra looks up anything current (news, weather, sports, prices) and shows numbered citations and source chips
 - **Council Mode**: all three heads answer in parallel (live race with timers and placings), then a judge head merges the best final answer with council notes

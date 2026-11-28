@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { ArrowUp, Globe, Loader2, Mic, Square, Swords } from "lucide-react";
+import { ArrowUp, AudioLines, Globe, Loader2, Mic, Square, Swords } from "lucide-react";
 import clsx from "clsx";
 import { useRecorder } from "@/lib/voice";
 import { useLive } from "@/lib/live";
@@ -14,11 +14,12 @@ import HudCorners from "./fx/HudCorners";
 interface Props {
   onSend: (text: string, viaVoice: boolean) => void;
   onStop: () => void;
+  onCall?: () => void;
   busy: boolean;
   personaId: string;
 }
 
-export default function Composer({ onSend, onStop, busy, personaId }: Props) {
+export default function Composer({ onSend, onStop, onCall, busy, personaId }: Props) {
   const [text, setText] = useState("");
   const [waves, setWaves] = useState<number[]>([]);
   const shock = () => {
@@ -186,6 +187,23 @@ export default function Composer({ onSend, onStop, busy, personaId }: Props) {
             aria-label="Message Hydra"
             className="max-h-[200px] min-h-[44px] flex-1 resize-none bg-transparent py-3 text-[16px] leading-6 text-ink placeholder:text-ink-faint focus:outline-none sm:text-[15px]"
           />
+
+          {onCall && (
+            <motion.button
+              type="button"
+              onClick={onCall}
+              disabled={busy || rec.recording}
+              whileTap={{ scale: 0.9 }}
+              data-tour="call"
+              aria-label="Start a live voice call with Hydra"
+              title="Live voice call: talk to Hydra hands-free"
+              className="group relative flex h-11 shrink-0 items-center gap-1.5 overflow-hidden rounded-full border border-glow-2/50 bg-gradient-to-br from-glow-2/25 to-glow/15 px-3 text-[#e9e1ff] shadow-[0_0_22px_-6px_#a78bfa] transition disabled:opacity-40"
+            >
+              <span className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/20 to-transparent transition duration-700 group-hover:translate-x-full" />
+              <AudioLines size={18} className="relative" />
+              <span className="relative hidden text-[12.5px] font-semibold sm:inline">Call</span>
+            </motion.button>
+          )}
 
           <button
             type="button"

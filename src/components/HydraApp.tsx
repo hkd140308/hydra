@@ -15,6 +15,8 @@ import Intro from "./Intro";
 import AuthDialog from "./AuthDialog";
 import StudyView from "./study/StudyView";
 import Tour from "./Tour";
+import TapSounds from "./fx/TapSounds";
+import VoiceCall from "./VoiceCall";
 import { useMusic } from "@/lib/music";
 import { DecodeText, Glare, useTilt } from "./fx/fx";
 import { useView } from "@/lib/study";
@@ -81,6 +83,7 @@ export default function HydraApp() {
   const [orbReady, setOrbReady] = useState(false);
   // The welcome sequence plays on every visit (browsers only allow sound after a click).
   const [entered, setEntered] = useState(false);
+  const [calling, setCalling] = useState(false);
   useEffect(() => {
     if (!settings.introSeen) setEntered(false); // "Replay intro" in settings
   }, [settings.introSeen]);
@@ -350,7 +353,7 @@ export default function HydraApp() {
         </AnimatePresence>
 
         <div className="relative z-20 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 sm:px-5 sm:pb-5">
-          <Composer onSend={handleSend} onStop={stop} busy={busy} personaId={personaId} />
+          <Composer onSend={handleSend} onStop={stop} onCall={() => setCalling(true)} busy={busy} personaId={personaId} />
         </div>
           </>
         )}
@@ -387,7 +390,9 @@ export default function HydraApp() {
       </AnimatePresence>
 
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
+      <AnimatePresence>{calling && <VoiceCall onClose={() => setCalling(false)} />}</AnimatePresence>
       <AuthDialog />
+      <TapSounds />
       <AnimatePresence>
         {entered && !settings.tourSeen && <Tour onDone={() => setSettings({ tourSeen: true })} />}
       </AnimatePresence>

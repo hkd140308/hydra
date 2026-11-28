@@ -30,6 +30,11 @@ const STEPS: Step[] = [
     body: "On Auto, Hydra calls all three heads by itself for comparisons, decisions and tricky questions. They race live, then a judge merges the best answer. Tap to make it always on, or off.",
   },
   {
+    target: "call",
+    title: "Live voice call 📞",
+    body: "Tap Call to talk to Hydra hands-free, like a phone call. Just speak, pause, and Hydra answers out loud. Interrupt any time.",
+  },
+  {
     target: "persona",
     title: "Personas 🎭",
     body: "Switch between Hydra, The Professor, The Coder, The Roaster and The Sage. Each has its own style and voice.",

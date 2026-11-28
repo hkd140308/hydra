@@ -30,6 +30,8 @@ export async function POST(req: NextRequest) {
     body: out,
   });
   const j = await res.json().catch(() => ({}));
+  // Very short or silent clips come back as 400 from the speech model: treat them as "heard nothing".
+  if (res.status === 400) return Response.json({ text: "" });
   if (!res.ok) return Response.json({ error: j?.error?.message ?? "Transcription failed" }, { status: res.status });
   return Response.json({ text: (j.text ?? "").trim() });
 }

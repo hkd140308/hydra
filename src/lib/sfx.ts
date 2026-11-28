@@ -37,11 +37,37 @@ function tone(freq: number, dur: number, type: OscillatorType, gain: number, del
   o.stop(t + dur + 0.05);
 }
 
-export type Sfx = "send" | "done" | "error" | "click" | "enter" | "mic";
+export type Sfx = "send" | "done" | "error" | "click" | "enter" | "mic" | "tap" | "toggle" | "ring" | "hangup";
 
 export function sfx(kind: Sfx) {
-  if (!useHydra.getState().settings.sound) return;
+  const st = useHydra.getState().settings;
+  if (!st.sound) return;
+  const taps = st.tapSounds !== false;
   switch (kind) {
+    case "tap": {
+      // soft glassy tick, slightly different every time
+      if (!taps) return;
+      const f = 1500 + Math.random() * 500;
+      tone(f, 0.06, "sine", 0.03);
+      tone(f * 1.5, 0.05, "sine", 0.012, 0.012);
+      break;
+    }
+    case "toggle":
+      if (!taps) return;
+      tone(880, 0.07, "triangle", 0.03);
+      tone(1320, 0.09, "sine", 0.025, 0.05);
+      break;
+    case "ring": // call connecting
+      for (let i = 0; i < 3; i++) {
+        tone(660, 0.16, "sine", 0.05, i * 0.22);
+        tone(990, 0.2, "sine", 0.035, i * 0.22 + 0.06);
+      }
+      tone(1320, 0.6, "sine", 0.04, 0.72);
+      break;
+    case "hangup":
+      tone(660, 0.18, "sine", 0.05, 0, 440);
+      tone(440, 0.3, "sine", 0.05, 0.16, 220);
+      break;
     case "send": // rising bubble
       tone(420, 0.18, "sine", 0.06, 0, 880);
       tone(760, 0.12, "sine", 0.03, 0.06, 1200);
@@ -55,6 +81,7 @@ export function sfx(kind: Sfx) {
       tone(220, 0.3, "triangle", 0.05, 0, 140);
       break;
     case "click":
+      if (taps) return; // the global tap sound already plays
       tone(1400, 0.05, "sine", 0.02);
       break;
     case "mic":

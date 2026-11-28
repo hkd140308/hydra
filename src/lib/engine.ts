@@ -12,7 +12,7 @@ import { needsCouncil } from "./autoCouncil";
 export function useChatEngine() {
   const abortRef = useRef<AbortController | null>(null);
 
-  const run = useCallback(async (chatId: string) => {
+  const run = useCallback(async (chatId: string, opts: { voice?: boolean } = {}) => {
     const st = useHydra.getState();
     const chat = st.chats.find((c) => c.id === chatId);
     if (!chat) return;
@@ -22,7 +22,8 @@ export function useChatEngine() {
 
     const mode = councilSetting(st.settings.council);
     const lastUser = [...chat.messages].reverse().find((m) => m.role === "user")?.content ?? "";
-    const councilOn = mode === "on" || (mode === "auto" && needsCouncil(lastUser));
+    // Voice calls always use one head: a debate would be too slow for a conversation.
+    const councilOn = !opts.voice && (mode === "on" || (mode === "auto" && needsCouncil(lastUser)));
     const now = Date.now();
     const reply: Message = {
       id: uid(),
@@ -104,6 +105,7 @@ export function useChatEngine() {
           lang: st.settings.lang,
           auto: st.settings.auto,
           web: st.settings.web !== false,
+          voice: !!opts.voice,
         }),
         signal: ctrl.signal,
       });
@@ -209,13 +211,13 @@ export function useChatEngine() {
   }, []);
 
   const send = useCallback(
-    async (text: string) => {
+    async (text: string, opts: { voice?: boolean } = {}) => {
       const st = useHydra.getState();
       let chatId = st.activeId;
       if (!chatId || !st.chats.some((c) => c.id === chatId)) chatId = st.newChat();
       st.addMessage(chatId, { id: uid(), role: "user", content: text, createdAt: Date.now() });
-      sfx("send");
-      return run(chatId);
+      if (!opts.voice) sfx("send");
+      return run(chatId, opts);
     },
     [run],
   );

@@ -203,6 +203,12 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
                 sub="Voice questions are always answered out loud"
               />
               <Toggle on={settings.sound} onChange={(v) => setSettings({ sound: v })} label="Sound effects" sub="Bubbles, chimes and the deep-sea swell" />
+              <Toggle
+                on={settings.sound && settings.tapSounds !== false}
+                onChange={(v) => setSettings(v ? { tapSounds: true, sound: true } : { tapSounds: false })}
+                label="Button tap sounds"
+                sub="A soft click every time you tap a button"
+              />
             </div>
 
             <div className="mt-5 flex flex-wrap gap-2">

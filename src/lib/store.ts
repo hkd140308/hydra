@@ -108,6 +108,8 @@ export interface Settings {
   autoSpeak: boolean;
   rate: number;
   sound: boolean;
+  /** a soft sound on every button tap (undefined = on) */
+  tapSounds?: boolean;
   introSeen: boolean;
   /** first-visit guided tour finished (device-only) */
   tourSeen?: boolean;
