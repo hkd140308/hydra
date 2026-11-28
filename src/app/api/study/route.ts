@@ -209,6 +209,12 @@ export async function POST(req: NextRequest) {
   if (typeof b.material !== "string" || !b.material.trim()) return Response.json({ error: "Nothing to study" }, { status: 400 });
 
   const p = prompt(b);
+  // Models tend to follow the material's language; repeat the reply-language rule last so it wins.
+  if ((b.lang ?? "en") !== "en") {
+    const rule = `LANGUAGE (very important): ${languageRule(b.lang ?? "en")} Every text value you write must follow this, even if the material is in English.`;
+    p.system = `${p.system}\n\n${rule}`;
+    p.user = `${p.user}\n\n${rule}`;
+  }
   const order = [b.prefer, ...PREF[b.action]].filter((v, i, a): v is string => !!v && a.indexOf(v) === i).map(getHead);
   const deadline = Date.now() + 55_000;
   let lastErr = "No head could help right now";
