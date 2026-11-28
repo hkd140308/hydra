@@ -5,6 +5,8 @@ import { useHydra, uid, type Council, type Message, type ToolStep, type Usage } 
 import { useLive } from "./live";
 import { sfx } from "./sfx";
 import { HEADS } from "./models";
+import { councilSetting } from "./store";
+import { needsCouncil } from "./autoCouncil";
 
 /** Streams a reply (normal or Council Mode) from the API into the store. */
 export function useChatEngine() {
@@ -18,7 +20,9 @@ export function useChatEngine() {
       .filter((m) => !m.error && m.content.trim())
       .map((m) => ({ role: m.role, content: m.content }));
 
-    const councilOn = !!st.settings.council;
+    const mode = councilSetting(st.settings.council);
+    const lastUser = [...chat.messages].reverse().find((m) => m.role === "user")?.content ?? "";
+    const councilOn = mode === "on" || (mode === "auto" && needsCouncil(lastUser));
     const now = Date.now();
     const reply: Message = {
       id: uid(),
@@ -30,6 +34,7 @@ export function useChatEngine() {
         ? {
             council: {
               phase: "debating",
+              auto: mode === "auto",
               heads: Object.fromEntries(HEADS.map((h) => [h.id, { status: "waiting", content: "", startedAt: now }])),
             } satisfies Council,
           }

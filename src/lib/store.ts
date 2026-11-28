@@ -46,6 +46,8 @@ export interface CouncilHead {
 export interface Council {
   heads: Record<string, CouncilHead>;
   phase: "debating" | "judging" | "done";
+  /** convened automatically by Council: Auto */
+  auto?: boolean;
 }
 
 export interface Message {
@@ -82,14 +84,22 @@ export interface DayStat {
 }
 
 export type VoiceEngine = "ai" | "device";
+export type CouncilSetting = "auto" | "on" | "off";
+
+/** Normalise the stored council setting (older saves used true/false; missing = auto). */
+export function councilSetting(v: unknown): CouncilSetting {
+  if (v === true || v === "on") return "on";
+  if (v === false || v === "off") return v === false ? "auto" : "off";
+  return "auto";
+}
 
 export interface Settings {
   headId: string;
   auto: boolean;
   /** live web search (undefined = on) */
   web?: boolean;
-  /** Council Mode: every head answers, a judge merges */
-  council?: boolean;
+  /** Council Mode: "auto" (Hydra decides), "on" (always), "off". Older saves may hold true/false. */
+  council?: CouncilSetting | boolean;
   personaId: string;
   lang: Language;
   voiceEngine: VoiceEngine;
@@ -135,7 +145,7 @@ export const useHydra = create<State>()(
         headId: DEFAULT_HEAD,
         auto: true,
         web: true,
-        council: false,
+        council: "auto",
         personaId: "hydra",
         lang: "en",
         voiceEngine: "ai",

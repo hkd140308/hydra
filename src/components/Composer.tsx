@@ -7,7 +7,7 @@ import clsx from "clsx";
 import { useRecorder } from "@/lib/voice";
 import { useLive } from "@/lib/live";
 import { getPersona, LANGUAGES } from "@/lib/personas";
-import { useHydra } from "@/lib/store";
+import { councilSetting, useHydra, type CouncilSetting } from "@/lib/store";
 import { sfx } from "@/lib/sfx";
 import HudCorners from "./fx/HudCorners";
 
@@ -30,7 +30,9 @@ export default function Composer({ onSend, onStop, busy, personaId }: Props) {
   const level = useLive((s) => s.level);
   const lang = useHydra((s) => s.settings.lang);
   const web = useHydra((s) => s.settings.web !== false);
-  const council = useHydra((s) => !!s.settings.council);
+  const councilMode = useHydra((s) => councilSetting(s.settings.council));
+  const council = councilMode === "on";
+  const NEXT: Record<CouncilSetting, CouncilSetting> = { auto: "on", on: "off", off: "auto" };
   const setSettings = useHydra((s) => s.setSettings);
   const persona = getPersona(personaId);
   const rec = useRecorder((t) => {
@@ -142,19 +144,31 @@ export default function Composer({ onSend, onStop, busy, personaId }: Props) {
             type="button"
             onClick={() => {
               sfx("click");
-              setSettings({ council: !council });
+              setSettings({ council: NEXT[councilMode] });
             }}
-            aria-pressed={council}
+            aria-pressed={councilMode !== "off"}
             data-tour="council"
-            title="Council Mode: all heads answer, a judge merges the best answer"
+            title={
+              councilMode === "auto"
+                ? "Council: Auto. Hydra calls all three heads by itself for comparisons, decisions, fact checks and tricky questions. Tap for always on."
+                : councilMode === "on"
+                  ? "Council: On. Every question goes to all three heads and a judge. Tap to turn off."
+                  : "Council: Off. One head answers. Tap for Auto."
+            }
             className={clsx(
               "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition",
-              council ? "border-glow-2/60 bg-glow-2/20 text-[#ddd0ff] shadow-[0_0_14px_-4px_#a78bfa]" : "border-line text-ink-faint hover:text-ink",
+              councilMode === "on"
+                ? "border-glow-2/60 bg-glow-2/20 text-[#ddd0ff] shadow-[0_0_14px_-4px_#a78bfa]"
+                : councilMode === "auto"
+                  ? "border-glow-2/40 bg-glow-2/10 text-[#cbb8ff]"
+                  : "border-line text-ink-faint hover:text-ink",
             )}
           >
-            <Swords size={12} /> Council {council ? "on" : "off"}
+            <Swords size={12} /> Council: {councilMode === "auto" ? "Auto" : councilMode === "on" ? "On" : "Off"}
           </button>
-          {council && <span className="hidden text-[11px] text-ink-faint sm:inline">3 heads answer · a judge merges</span>}
+          <span className="hidden text-[11px] text-ink-faint sm:inline">
+            {councilMode === "on" ? "3 heads answer · a judge merges" : councilMode === "auto" ? "Hydra decides when to search & debate" : ""}
+          </span>
         </div>
         <div className="flex items-end gap-2">
           <textarea

@@ -142,6 +142,11 @@ function CouncilPanel({ council, live }: { council: Council; live: boolean }) {
           {council.phase === "done" ? <Scale size={13} /> : <Hourglass size={13} className="animate-pulse" />}
         </span>
         <span className="font-display font-semibold tracking-wide text-[#cbb8ff]">Council of Heads</span>
+        {council.auto && (
+          <span className="rounded-full border border-glow-2/40 bg-glow-2/10 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#ddd0ff]">
+            auto-convened
+          </span>
+        )}
         <span className={clsx("text-ink-faint", council.phase !== "done" && "shimmer")}>{phaseText}</span>
       </div>
       <div className="-mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
