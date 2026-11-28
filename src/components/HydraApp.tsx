@@ -15,6 +15,7 @@ import Intro from "./Intro";
 import AuthDialog from "./AuthDialog";
 import StudyView from "./study/StudyView";
 import Tour from "./Tour";
+import { useMusic } from "@/lib/music";
 import { DecodeText, Glare, useTilt } from "./fx/fx";
 import { useView } from "@/lib/study";
 import { initAuth, useAuth } from "@/lib/auth";
@@ -78,6 +79,11 @@ export default function HydraApp() {
   const mainRef = useRef<HTMLElement>(null);
   const [compact, setCompact] = useState(false);
   const [orbReady, setOrbReady] = useState(false);
+  // The welcome sequence plays on every visit (browsers only allow sound after a click).
+  const [entered, setEntered] = useState(false);
+  useEffect(() => {
+    if (!settings.introSeen) setEntered(false); // "Replay intro" in settings
+  }, [settings.introSeen]);
 
   // Narrow main column: float the mini orb just below the top bar instead of inside it.
   useEffect(() => {
@@ -162,7 +168,18 @@ export default function HydraApp() {
     <div className="flex h-[100dvh] w-full overflow-hidden text-ink">
       <AbyssBackground />
 
-      <AnimatePresence>{!settings.introSeen && <Intro onEnter={() => setSettings({ introSeen: true })} />}</AnimatePresence>
+      <AnimatePresence>
+        {!entered && (
+          <Intro
+            returning={!!settings.introSeen}
+            onEnter={(withSound) => {
+              setEntered(true);
+              setSettings({ introSeen: true, ...(withSound ? { sound: true } : {}) });
+              if (withSound && useMusic.getState().wantsMusic) useMusic.getState().play();
+            }}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Sidebar: fixed on desktop, drawer on mobile */}
       <aside className="glass hidden w-[290px] shrink-0 border-y-0 border-l-0 lg:block">
@@ -233,7 +250,7 @@ export default function HydraApp() {
               />
             )}
           </AnimatePresence>
-          {settings.introSeen && <HydraOrb accent={persona.color} sparkles={!hasMessages} onReady={() => setOrbReady(true)} />}
+          {entered && <HydraOrb accent={persona.color} sparkles={!hasMessages} onReady={() => setOrbReady(true)} />}
         </motion.div>
         <AnimatePresence>
           {hasMessages && statusText && (
@@ -372,7 +389,7 @@ export default function HydraApp() {
       <SettingsDialog open={settingsOpen} onClose={() => setSettingsOpen(false)} />
       <AuthDialog />
       <AnimatePresence>
-        {settings.introSeen && !settings.tourSeen && <Tour onDone={() => setSettings({ tourSeen: true })} />}
+        {entered && !settings.tourSeen && <Tour onDone={() => setSettings({ tourSeen: true })} />}
       </AnimatePresence>
     </div>
   );

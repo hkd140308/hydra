@@ -8,6 +8,7 @@ import { useHydra, useActiveChat, today } from "@/lib/store";
 import { HEADS, getHead } from "@/lib/models";
 import { LANGUAGES, PERSONAS, getPersona } from "@/lib/personas";
 import { sfx } from "@/lib/sfx";
+import MusicPlayer from "./MusicPlayer";
 
 function useOutside(open: boolean, close: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -193,6 +194,8 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
       </div>
 
       <div className="flex-1" />
+
+      <MusicPlayer />
 
       <div className="flex rounded-2xl border border-line bg-white/[0.03] p-1" role="radiogroup" aria-label="Reply language">
         {LANGUAGES.map((l) => (
