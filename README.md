@@ -1,64 +1,140 @@
-# 🐉 Hydra — Many heads. One mind.
+<div align="center">
 
-Hydra is a multi-headed AI chatbot with a living 3D core, multiple voices, personas, English + Hinglish + हिन्दी replies, and a real-time token dashboard. It works on phones and laptops.
+# 🐉 Hydra
 
-## Features
+### Many heads. One mind.
 
-- **3D Hydra orb** (React Three Fiber + bloom) that reacts live: breathes when idle, glows when listening, swirls when thinking and pulses with the voice when speaking
-- **🎨 Theme skins**: Abyss, Cyber Neon, Royal Gold, Crimson Dragon; the 3D creature, background, glows and soundtrack all follow, with a colour-wave transition
-- **💻 Live code preview**: websites/apps/games Hydra writes run instantly in a sandboxed preview panel (laptop/tablet/phone sizes, console, code tab, download, open in tab); ▶ Run for Python (Pyodide, in the browser) and JavaScript
-- **🧠 Memory**: Hydra notices facts you share (or "remember that…") and uses them in every chat; view/forget them anytime
-- **🎭 Persona builder**: create your own characters (name, emoji, colour, personality, voice) from templates
-- **🐉 Living creature**: nods when you send, shakes on errors, bounces on answers, blinks, and dozes off after 2 idle minutes
-- **⌨️ Command palette** (Ctrl/⌘ K): jump to chats, packs, personas, themes, tracks, toggles and actions
-- **🏆 Study streaks**: XP, levels, daily streak flame and 10 badges
-- **📲 Installable app**: PWA with icons, offline shell, home-screen shortcuts (new chat, voice call, Study Mode)
-- **📞 Live Voice Call**: hands-free conversation; automatic speech detection, Whisper transcription, short spoken replies in the persona's AI voice, interrupt, mute, captions, call timer; saved to the chat
-- **Cinematic intro** with synthesized deep-sea sound design
-- **Live web search** (Groq browser search on gpt-oss): Hydra looks up anything current (news, weather, sports, prices) and shows numbered citations and source chips
-- **Council Mode**: all three heads answer in parallel (live race with timers and placings), then a judge head merges the best final answer with council notes
-- **📚 Study Mode**: drop a PDF/TXT/MD (read on-device), up to 8 **photos of notes** (even handwritten, read by the vision head), paste notes or type a topic → summary with key terms, 3D flip flashcards with mastery tracking, a scored quiz with explanations and best score, and a mind map. Long documents are condensed in chunks across all heads to fit free-tier limits
-- **Share this answer**: one tap creates a public link (`/s/…`) with the question, answer and sources; native share sheet on phones
-- **Guided tour** for first-time visitors (replay from Settings) and ⓘ tooltips on every dashboard stat
-- **Login & sync** with Supabase: Google or email + password, guest mode, chats, study packs, settings and usage synced across devices (row-level security)
-- **Three heads (models)** on Groq: Leviathan (gpt-oss 120B), Viper (Qwen 3.8 27B) and Sprite (gpt-oss 20B), with **auto-switching** when a head is rate-limited
-- **Five personas**: Hydra, The Professor, The Coder, The Roaster and The Sage, each with its own voice
-- **Languages**: English, Hinglish, हिन्दी
-- **Voice**: speak your question (Groq Whisper), hear the answer (Groq Orpheus AI voices or the device's voices, including Hindi)
-- **Token Reactor dashboard**: context ring, input/output/thinking split, tokens/sec, first-token latency, chat and daily totals, 7-day chart, live free-quota batteries, and a "would cost" estimate
-- **Rich answers**: Markdown, tables, KaTeX math, highlighted code with copy, and Hydra's collapsible "thoughts"
-- Chat history with search, edit & resend, regenerate, export to Markdown, and keyboard shortcuts (`/`, `Enter`, `Ctrl/⌘+K`, `Esc`)
-- Installable as an app (PWA manifest); honours reduced-motion settings
+A futuristic, multi-headed AI companion with a living 3D creature, voice calls, live web search, a debating **Council** of AI models, **Study Mode**, live code preview and a real-time token dashboard. Works on phones and laptops, in English, Hinglish and हिन्दी.
 
-## Run locally
+**[▶ Try it live: hydra-chatbot.vercel.app](https://hydra-chatbot.vercel.app)** · [Demo script](docs/DEMO_SCRIPT.md)
+
+![Hydra intro](docs/screenshots/01-intro.jpg)
+
+</div>
+
+---
+
+## ✨ Highlights
+
+| | |
+|---|---|
+| 🐉 **Living 3D Hydra** | A glowing core with three serpent heads (one per AI model) that breathe, look at your cursor, nod, shake, celebrate, fall asleep and wake up |
+| 🌐 **Live web search** | Hydra decides by itself when to search, then answers with numbered citations and sources |
+| ⚔️ **Council Mode** | Three models answer at once in a live race; a judge merges the best answer. *Council: Auto* calls it for comparisons, decisions and tricky questions |
+| 📞 **Live voice call** | Hands-free conversation with speech detection, AI voices, interrupt, captions |
+| 📚 **Study Mode** | PDF, photos of notes, pasted notes or a topic → summary, 3D flashcards, quiz, mind map |
+| 🏆 **Streaks & badges** | XP, levels, daily streak flame and 10 badges |
+| 💻 **Live code preview** | Websites, apps and games Hydra writes run instantly in a sandbox; ▶ Run for Python & JS |
+| 🧠 **Memory & personas** | Remembers facts about you; build your own persona with its own voice |
+| 🎨 **4 theme skins** | Abyss, Cyber Neon, Royal Gold, Crimson Dragon, each with its own soundtrack |
+| ⚡ **Token Reactor** | Live tokens, speed, thinking, memory used, free quota, "you saved" |
+
+---
+
+## 📸 Screenshots
+
+### Welcome & live web search
+![Welcome screen](docs/screenshots/02-welcome.jpg)
+![Live web search with sources](docs/screenshots/03-web-search.jpg)
+
+### Council Mode: three heads race, a judge decides
+![Council Mode](docs/screenshots/04-council.jpg)
+
+### Live voice call
+![Voice call](docs/screenshots/05-voice-call.jpg)
+
+### Live code preview & in-browser Python
+![A calculator Hydra built, running live](docs/screenshots/06-live-preview.jpg)
+![Python running in the browser](docs/screenshots/07-python-run.jpg)
+
+### Study Mode
+![Study pack summary](docs/screenshots/08-study-summary.jpg)
+![Mind map](docs/screenshots/09-mind-map.jpg)
+![Quiz with XP and badges](docs/screenshots/10-quiz-badges.jpg)
+![Streaks, levels and badges](docs/screenshots/11-streaks.jpg)
+
+### Personas, memory & command palette
+![Persona builder](docs/screenshots/12-persona-builder.jpg)
+![Hydra's memory](docs/screenshots/13-memory.jpg)
+![Command palette](docs/screenshots/14-command-palette.jpg)
+
+### Four skins
+![Abyss, Cyber Neon, Royal Gold, Crimson Dragon](docs/screenshots/15-themes.jpg)
+
+### On your phone
+![Phone screens](docs/screenshots/16-phone.jpg)
+
+---
+
+## 🧩 All features
+
+**Chat & intelligence**
+- Three heads on Groq: **Leviathan** (gpt-oss 120B, deep thinker), **Viper** (Qwen 3.8 27B, fastest, can read images), **Sprite** (gpt-oss 20B), with automatic switching when one is rate-limited
+- **Web: Auto**: searches the web by itself for anything current; freshness-aware (adds dates, prefers newest sources)
+- **Council: Auto / On / Off**: parallel answers with timers and placings, a judge merges and fact-checks (and can search the web)
+- Five personas (Hydra, The Professor, The Coder, The Roaster, The Sage) + your own from the **persona builder**
+- **Memory** of facts you share (or "remember that…"), editable in a memory manager, never stores secrets
+- Replies in English, Hinglish or हिन्दी; Markdown, tables, KaTeX math, highlighted code, Hydra's collapsible "thoughts"
+- Edit & resend, regenerate, export, **share answer** as a public link
+
+**Voice**
+- 🎤 Speak your question (Groq Whisper) · 🔊 hear answers in 6 AI voices (Groq Orpheus) or device voices incl. Hindi
+- 📞 **Live voice call**: speech detection with noise calibration, short spoken replies, interrupt, mute, captions, timer
+
+**Study**
+- Upload PDF/TXT/MD (read on-device) or up to 8 photos of notes (even handwritten), paste notes, or type a topic
+- Summary with key terms · 3D flip flashcards with mastery · scored quiz with review · mind map
+- Long documents condensed in chunks across all heads to fit free limits
+- XP, levels, daily streak, 10 badges, synced to your account
+
+**Build**
+- Live preview panel for generated websites/apps/games: sandboxed, device sizes, console, code view, download, open in new tab
+- ▶ Run for Python (Pyodide in a web worker) and JavaScript
+
+**Look & feel**
+- Cinematic boot sequence, gate and launch with synthesized dragon-roar welcome sound
+- 5 original generative soundtracks with a now-playing player
+- Holographic grid, light shafts, plankton, scanlines, cursor spotlight, 3D tilt cards, decoding text
+- 4 theme skins with colour-wave transitions · button tap sounds (can be turned off)
+- Guided tour, ⓘ tooltips, command palette (Ctrl/⌘ K), installable app (PWA, offline shell, shortcuts)
+
+**Accounts**
+- Supabase login (Google or email + password) with guest mode; chats, study packs, settings, memory and progress sync across devices (row-level security)
+
+---
+
+## 🛠 Tech stack
+
+Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · React Three Fiber + postprocessing · Framer Motion · Zustand · Web Audio · Pyodide · Supabase · Groq API · Vercel
+
+```
+Browser (Next.js + 3D + Web Audio)
+   │  /api/chat · /api/council · /api/study · /api/memory · /api/speak · /api/transcribe
+   ▼
+Vercel serverless routes (API keys stay here) ──► Groq: gpt-oss 120B / 20B, Qwen 3.8, Whisper, Orpheus
+   │
+   └──► Supabase: auth + chats, study packs, settings (row-level security)
+```
+
+## 🚀 Run locally
 
 ```bash
 npm install
-cp .env.example .env.local   # then add your GROQ_API_KEY
+cp .env.example .env.local   # add GROQ_API_KEY
 npm run dev
 ```
 
 Open http://localhost:3000.
 
-## Deploy (Vercel)
+## ☁️ Deploy (Vercel)
 
 1. Import this repo at vercel.com/new.
-2. Add the environment variable `GROQ_API_KEY` (and optionally `OPENROUTER_API_KEY`, `GEMINI_API_KEY`).
-3. Deploy.
+2. Add the environment variable `GROQ_API_KEY`.
+3. Deploy. Then run `supabase/schema.sql` once in the Supabase SQL editor for login, sync and share links.
 
 API keys live only on the server (`/api/*` routes) and are never sent to the browser.
 
-## Stack
+## 🗺 Roadmap
 
-Next.js 15 (App Router) · TypeScript · Tailwind CSS 4 · React Three Fiber · Framer Motion · Zustand · Groq API
-
-Live demo: **https://hydra-chatbot.vercel.app**
-
-## Database
-
-Run `supabase/schema.sql` once in the Supabase SQL editor.
-
-## Roadmap
-
-- Optional premium heads when API credits are available
 - Optional premium heads (Gemini / Claude / Grok) when API credits are available
+- Image generation
