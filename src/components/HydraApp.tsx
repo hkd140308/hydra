@@ -13,6 +13,8 @@ import TokenHUD from "./TokenHUD";
 import SettingsDialog from "./SettingsDialog";
 import Intro from "./Intro";
 import AuthDialog from "./AuthDialog";
+import StudyView from "./study/StudyView";
+import { useView } from "@/lib/study";
 import { initAuth, useAuth } from "@/lib/auth";
 import { useHydra, useActiveChat } from "@/lib/store";
 import { useLive } from "@/lib/live";
@@ -37,6 +39,7 @@ export default function HydraApp() {
   const streamingChatId = useLive((s) => s.streamingChatId);
   const mode = useLive((s) => s.mode);
   const { send, regenerate, editAndResend, stop } = useChatEngine();
+  const view = useView((s) => s.view);
   const user = useAuth((s) => s.user);
   const authReady = useAuth((s) => s.ready);
   const openAuth = useAuth((s) => s.openAuth);
@@ -97,12 +100,24 @@ export default function HydraApp() {
 
   useEffect(() => initAuth(), []);
 
+  // From a study pack: open a fresh chat with the Professor about it.
+  const askFromStudy = useCallback(
+    (text: string) => {
+      useView.getState().setView("chat");
+      useHydra.getState().setSettings({ personaId: "professor" });
+      useHydra.getState().setActive(null);
+      void handleSend(text, false);
+    },
+    [handleSend],
+  );
+
   // ── keyboard shortcuts ──
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         stopSpeaking();
+        useView.getState().setView("chat");
         useHydra.getState().setActive(null);
       } else if (e.key === "Escape") {
         if (useLive.getState().streamingChatId) stop();
@@ -153,6 +168,18 @@ export default function HydraApp() {
       <main ref={mainRef} className="relative flex min-w-0 flex-1 flex-col">
         <TopBar onMenu={() => setDrawer(true)} onTokens={() => setHud(true)} />
 
+        {view === "study" ? (
+          <div
+            className="relative flex-1 overflow-y-auto overflow-x-hidden"
+            style={{
+              maskImage: "linear-gradient(to bottom, transparent 0, #000 24px, #000 100%)",
+              WebkitMaskImage: "linear-gradient(to bottom, transparent 0, #000 24px, #000 100%)",
+            }}
+          >
+            <StudyView onAsk={askFromStudy} />
+          </div>
+        ) : (
+          <>
         {/* The one orb: big on the welcome screen, compact while chatting */}
         <motion.div
           className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2"
@@ -276,6 +303,8 @@ export default function HydraApp() {
         <div className="relative z-20 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 sm:px-5 sm:pb-5">
           <Composer onSend={handleSend} onStop={stop} busy={busy} personaId={personaId} />
         </div>
+          </>
+        )}
       </main>
 
       {/* Token dashboard: side panel on wide screens, bottom sheet elsewhere */}

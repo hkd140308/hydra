@@ -2,12 +2,13 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { CloudCheck, CloudOff, Download, Loader2, LogIn, LogOut, Plus, Search, Settings, Trash2, X } from "lucide-react";
+import { BookOpenText, CloudCheck, CloudOff, Download, Loader2, LogIn, LogOut, Plus, Search, Settings, Trash2, X } from "lucide-react";
 import clsx from "clsx";
 import { useHydra, type Chat } from "@/lib/store";
 import { getPersona } from "@/lib/personas";
 import { stopSpeaking } from "@/lib/voice";
 import { useAuth, signOut, displayName, avatarUrl } from "@/lib/auth";
+import { useStudy, useView } from "@/lib/study";
 
 function groupLabel(ts: number): string {
   const d = new Date(ts);
@@ -37,6 +38,11 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
   const setActive = useHydra((s) => s.setActive);
   const deleteChat = useHydra((s) => s.deleteChat);
   const [q, setQ] = useState("");
+  const view = useView((s) => s.view);
+  const setView = useView((s) => s.setView);
+  const decks = useStudy((s) => s.decks);
+  const activeDeck = useStudy((s) => s.activeId);
+  const setDeck = useStudy((s) => s.setActive);
 
   const groups = useMemo(() => {
     const ql = q.toLowerCase();
@@ -75,6 +81,7 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
           whileTap={{ scale: 0.98 }}
           onClick={() => {
             stopSpeaking();
+            setView("chat");
             setActive(null);
             onClose?.();
           }}
@@ -84,6 +91,28 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
             <Plus size={15} strokeWidth={3} />
           </span>
           New conversation
+        </motion.button>
+
+        <motion.button
+          whileTap={{ scale: 0.98 }}
+          onClick={() => {
+            stopSpeaking();
+            setView("study");
+            setDeck(null);
+            onClose?.();
+          }}
+          className={clsx(
+            "mt-2 flex w-full items-center gap-2.5 rounded-2xl border px-3.5 py-2.5 text-sm transition",
+            view === "study" && !activeDeck
+              ? "border-glow-2/60 bg-glow-2/15 text-ink"
+              : "border-line bg-white/[0.02] text-ink-dim hover:border-glow-2/40 hover:text-ink",
+          )}
+        >
+          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-glow-2/25 text-[#ddd0ff]">
+            <BookOpenText size={14} />
+          </span>
+          Study Mode
+          <span className="ml-auto rounded-full bg-glow-2/20 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-[#ddd0ff]">new</span>
         </motion.button>
 
         <label className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-white/[0.03] px-3 py-2 text-sm focus-within:border-glow/40">
@@ -98,6 +127,33 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
       </div>
 
       <div className="mt-3 flex-1 overflow-y-auto px-2 pb-2">
+        {decks.length > 0 && !q && (
+          <div className="mb-3">
+            <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Study packs</div>
+            {decks.slice(0, 6).map((d) => {
+              const on = view === "study" && d.id === activeDeck;
+              return (
+                <button
+                  key={d.id}
+                  onClick={() => {
+                    stopSpeaking();
+                    setView("study");
+                    setDeck(d.id);
+                    onClose?.();
+                  }}
+                  className={clsx(
+                    "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition",
+                    on ? "bg-glow-2/15" : "hover:bg-white/[0.035]",
+                  )}
+                >
+                  <span className="text-base leading-none">📚</span>
+                  <span className={clsx("truncate text-[13px]", on ? "text-ink" : "text-ink-dim")}>{d.title}</span>
+                  {d.bestScore != null && <span className="ml-auto text-[10px] text-gold">{d.bestScore}%</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
         {groups.length === 0 && (
           <div className="mx-2 mt-6 rounded-2xl border border-dashed border-line p-4 text-center text-xs leading-relaxed text-ink-faint">
             {q ? "No chats match your search." : "Your conversations will surface here, glowing in the deep."}
@@ -114,7 +170,7 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
                   key={c.id}
                   className={clsx(
                     "group relative flex items-center rounded-xl transition",
-                    on ? "bg-white/[0.06]" : "hover:bg-white/[0.035]",
+                    on && view === "chat" ? "bg-white/[0.06]" : "hover:bg-white/[0.035]",
                   )}
                 >
                   {on && (
@@ -126,6 +182,7 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
                   <button
                     onClick={() => {
                       stopSpeaking();
+                      setView("chat");
                       setActive(c.id);
                       onClose?.();
                     }}
