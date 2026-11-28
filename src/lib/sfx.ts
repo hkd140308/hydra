@@ -11,10 +11,67 @@ function ac(): AudioContext | null {
     const C = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     if (!C) return null;
     ctx = new C();
+    (window as unknown as { __hydraAudio?: AudioContext }).__hydraAudio = ctx;
   }
-  if (ctx.state === "suspended") void ctx.resume();
+  if (ctx.state !== "running") void ctx.resume().catch(() => {});
   return ctx;
 }
+
+/*
+ * Phones only allow sound after a "real" tap (touchend/click, not touchstart), and iPhones
+ * mute web audio while the silent switch is on unless the page says it's playing media.
+ * On every real tap until sound is unlocked we:
+ *  1. resume the audio engine inside the tap and play one silent sample,
+ *  2. ask iOS 17+ to treat our audio as media playback (plays even in silent mode),
+ *  3. on older iOS, start a tiny silent looping <audio>, which switches the page to playback mode.
+ */
+let unlocked = false;
+let keepAlive: HTMLAudioElement | null = null;
+const SILENT_WAV =
+  "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAIA+AAACABAAZGF0YQAAAAA=";
+
+function unlock() {
+  const c = ac();
+  if (!c) return;
+  try {
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = "playback";
+  } catch {}
+  try {
+    const b = c.createBuffer(1, 1, 22050);
+    const src = c.createBufferSource();
+    src.buffer = b;
+    src.connect(c.destination);
+    src.start(0);
+  } catch {}
+  if (!keepAlive && /iphone|ipad|ipod/i.test(navigator.userAgent)) {
+    keepAlive = new Audio(SILENT_WAV);
+    keepAlive.loop = true;
+    keepAlive.setAttribute("playsinline", "");
+    keepAlive.volume = 0.01;
+    void keepAlive.play().catch(() => {
+      keepAlive = null;
+    });
+  }
+  if (c.state === "running") {
+    unlocked = true;
+    for (const e of EVENTS) window.removeEventListener(e, unlock, true);
+  }
+}
+
+const EVENTS = ["touchend", "pointerup", "click", "keydown"] as const;
+if (typeof window !== "undefined") {
+  for (const e of EVENTS) window.addEventListener(e, unlock, { capture: true, passive: true });
+  // phones suspend audio in the background: wake it when the user returns
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && ctx && ctx.state !== "running") {
+      unlocked = false;
+      for (const e of EVENTS) window.addEventListener(e, unlock, { capture: true, passive: true });
+    }
+  });
+}
+
+export const isAudioUnlocked = () => unlocked;
 
 export function audioContext() {
   return ac();
