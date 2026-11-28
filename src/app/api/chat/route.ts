@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { fallbackChain, getHead } from "@/lib/models";
 import { buildSystemPrompt, type Language } from "@/lib/personas";
-import { HeadError, ndjson, NO_WEB_RULE, sanitize, streamHead, WEB_RULE, type InMessage } from "@/lib/llm";
+import { HeadError, ndjson, NO_WEB_RULE, sanitize, streamHead, WEB_BUSY_RULE, WEB_RULE, type InMessage } from "@/lib/llm";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,7 +36,7 @@ export async function POST(req: NextRequest) {
     let lastError = "No model available";
     for (const head of chain) {
       const canBrowse = web && head.web;
-      const system = `${base}\n\n${canBrowse ? WEB_RULE : NO_WEB_RULE}`;
+      const system = `${base}\n\n${canBrowse ? WEB_RULE : web ? WEB_BUSY_RULE : NO_WEB_RULE}`;
       let streamed = false;
       try {
         const { usage } = await streamHead(head, system, messages, {
