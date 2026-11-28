@@ -6,7 +6,7 @@
 
 A futuristic, multi-headed AI companion with a living 3D creature, voice calls, live web search, a debating **Council** of AI models, **Study Mode**, live code preview and a real-time token dashboard. Works on phones and laptops, in English, Hinglish and हिन्दी.
 
-**[▶ Try it live: hydra-chatbot.vercel.app](https://hydra-chatbot.vercel.app)** · [Demo script](docs/DEMO_SCRIPT.md)
+**[▶ Try it live: hydra-chatbot.vercel.app](https://hydra-chatbot.vercel.app)** · [Demo script](docs/DEMO_SCRIPT.md) · [Project guide](docs/PROJECT_GUIDE.md)
 
 ![Hydra intro](docs/screenshots/01-intro.jpg)
 
