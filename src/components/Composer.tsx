@@ -130,13 +130,13 @@ export default function Composer({ onSend, onStop, busy, personaId }: Props) {
             }}
             aria-pressed={web}
             data-tour="web"
-            title="Live web search: Hydra looks things up when a question needs current info"
+            title={web ? "Web: Auto. Hydra searches the web by itself whenever a question needs current info. Tap to turn web search off." : "Web search is off. Tap to let Hydra search automatically again."}
             className={clsx(
               "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition",
               web ? "border-glow-3/50 bg-glow-3/15 text-[#bfdbfe] shadow-[0_0_14px_-4px_#60a5fa]" : "border-line text-ink-faint hover:text-ink",
             )}
           >
-            <Globe size={12} /> Web {web ? "on" : "off"}
+            <Globe size={12} /> Web: {web ? "Auto" : "Off"}
           </button>
           <button
             type="button"

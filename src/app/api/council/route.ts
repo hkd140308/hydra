@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { HEADS, getHead, type Head } from "@/lib/models";
 import { buildSystemPrompt, type Language } from "@/lib/personas";
-import { COUNCIL_WEB_NOTE, HeadError, ndjson, sanitize, streamHead, type InMessage, type UsageOut } from "@/lib/llm";
+import { COUNCIL_WEB_NOTE, HeadError, ndjson, sanitize, streamHead, WEB_RULE, type InMessage, type UsageOut } from "@/lib/llm";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -11,6 +11,7 @@ interface Body {
   messages: InMessage[];
   personaId: string;
   lang: Language;
+  web?: boolean;
 }
 
 const HEAD_RULE = `You are one head of Hydra's Council. Answer the user's latest message as well as you can, on your own. Be accurate, complete and reasonably concise (aim for under 250 words unless code or detail is truly needed). Use Markdown.`;
@@ -108,11 +109,17 @@ export async function POST(req: NextRequest) {
     for (const judge of judgeOrder) {
       let streamed = false;
       try {
-        const { usage } = await streamHead(judge, `${persona}\n\n${JUDGE_RULE}`, judgeMessages, {
+        const canBrowse = body.web !== false && judge.web;
+        const judgeRule = canBrowse
+          ? `${JUDGE_RULE}\n\nThe heads answered from memory, which ends around mid-2024. If the question depends on current or recent information, or the heads disagree on a fact you can check, use web search to verify and update the answer before writing the verdict, and mention in the council notes what you checked.\n\n${WEB_RULE}`
+          : JUDGE_RULE;
+        const { usage } = await streamHead(judge, `${persona}\n\n${judgeRule}`, judgeMessages, {
           signal: req.signal,
           maxTokens: 4096,
           effort: "medium",
           startedAt: started,
+          web: canBrowse,
+          onTool: (step) => send({ t: "tool", step }),
           onMeta: (limits) => send({ t: "meta", head: judge.id, model: judge.model, limits }),
           onReasoning: (d) => {
             streamed = true;

@@ -239,7 +239,7 @@ After searching, answer directly and concisely.
 ${ABOUT_HYDRA}`;
 
 /** Web search is switched off by the user. */
-export const NO_WEB_RULE = `Live web search is switched OFF for this reply (the user can turn it on with the "Web" button in the message box). If the user asks for live or very recent information (weather, news, scores, prices, anything after mid-2024), say briefly that web search is off, tell them to tap the "Web" button to turn it on, and give the best general answer you can.
+export const NO_WEB_RULE = `Live web search is switched OFF for this reply (the user can switch it back to Auto with the "Web" button in the message box). If the user asks for live or very recent information (weather, news, scores, prices, anything after mid-2024), say briefly that web search is off, tell them to tap the "Web" button to turn it on, and give the best general answer you can.
 
 ${ABOUT_HYDRA.replace("Hydra also has LIVE WEB SEARCH", "Hydra also has LIVE WEB SEARCH (currently switched off by the user)")}`;
 
@@ -249,6 +249,6 @@ export const WEB_BUSY_RULE = `Hydra normally has live web search, but the heads 
 ${ABOUT_HYDRA}`;
 
 /** Council Mode heads answer from memory (no browsing) to stay within free limits. */
-export const COUNCIL_WEB_NOTE = `In Council Mode the heads answer from memory and do not search the web. If the question needs live or very recent information, say so briefly and suggest switching Council off (the "Council" button) so Hydra can search the web.
+export const COUNCIL_WEB_NOTE = `In Council Mode the three heads answer from memory; the judge can search the live web automatically when the question needs current information.
 
 ${ABOUT_HYDRA}`;

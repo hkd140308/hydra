@@ -22,7 +22,7 @@ const STEPS: Step[] = [
   {
     target: "web",
     title: "Live web search 🌐",
-    body: "With Web on, Hydra looks up anything current (news, weather, scores, prices) and shows numbered sources you can open.",
+    body: "Hydra searches the web automatically whenever a question needs current info (news, weather, scores, prices) and shows numbered sources. Leave it on Auto; tap only to turn search off.",
   },
   {
     target: "council",
