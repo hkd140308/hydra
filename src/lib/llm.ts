@@ -226,6 +226,8 @@ export function ndjson(run: (send: (obj: unknown) => void) => Promise<void>) {
   });
 }
 
-export const WEB_RULE = `You can search the live web with the browser_search tool. Use it whenever a question depends on current or recent information (news, weather, sports results, prices, releases, schedules, people's current roles, anything after your training data) or when you are not sure of a fact. Prefer reliable sources. After searching, answer directly and concisely.`;
+export const WEB_RULE = `You can search the live web with the browser_search tool. Use it whenever a question depends on current or recent information (news, weather, sports results, prices, releases, schedules, people's current roles, anything after your training data) or when you are not sure of a fact. Prefer reliable sources.
+Freshness matters: today's date is given above. For "latest", "current", "most recent", "this year" or "today" questions, include the current year (or month) in your search, check each source's date, and trust the newest reliable source. Your own memory of "the latest" is likely out of date. If the results look old, search again with the date. Mention the date of the event or data when it helps.
+After searching, answer directly and concisely.`;
 
 export const NO_WEB_RULE = `You cannot browse the web in this reply. If the user asks for live or very recent information (weather, news, scores, prices), say briefly that live search is off and give the best general guidance you can.`;
