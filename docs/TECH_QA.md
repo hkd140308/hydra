@@ -170,7 +170,7 @@ A **web app manifest** (icons, shortcuts) plus a **service worker** that caches 
 Code on **GitHub** → **Vercel** builds and deploys automatically on every push. API routes run as serverless functions (up to 60 s each).
 
 **Q: What are the limitations?**
-- **Free tiers:** Groq allows about 1,000 requests/day and about 8,000 tokens/minute **per model**, and web search uses many tokens. Supabase pauses after a week idle.
+- **Free tiers:** Groq currently allows our key 100 requests/day and 8,000 tokens/minute **per model**, and web search uses many tokens. Supabase pauses after a week idle.
 - **Shared quota:** there's no per-user rate limiting, so heavy use by many people would hit the shared limit.
 - **Accuracy:** AI answers can still be wrong, which is why sources are shown.
 - **Testing:** there are no automated unit tests yet; testing was done end-to-end in a real browser (Playwright).

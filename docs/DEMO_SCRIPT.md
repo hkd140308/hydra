@@ -133,7 +133,7 @@ When the preview opens, click **7 × 6 =**. Click the 📱 phone-size button.
 |---|---|
 | **Which AI models does it use?** | Three open models on Groq: gpt-oss 120B (Leviathan), Qwen 3.8 27B (Viper, also reads images) and gpt-oss 20B (Sprite). Whisper for speech-to-text, Orpheus for voices. |
 | **How is it up to date?** | Groq's built-in browser search. The model decides when a question needs current info, searches, and cites sources. |
-| **Is it free?** | Yes. Groq's free plan (about 1,000 requests/day per model) and the Supabase and Vercel free plans. The "You saved" tile shows what paid AI would have cost. |
+| **Is it free?** | Yes. Groq's free plan (100 requests/day per model on our key) and the Supabase and Vercel free plans. The "You saved" tile shows what paid AI would have cost. |
 | **Are API keys safe?** | Keys live only in Vercel's server functions (`/api/*`). The browser never sees them. |
 | **Is user data secure?** | Supabase row-level security: every user can only read their own chats. Generated code runs in a sandbox with no access to your login. Shared answers are only readable by their exact random link. |
 | **How does Council Mode work?** | All three models answer in parallel; a fourth call (the judge) compares the answers, fixes mistakes, can search the web to verify, and writes the final answer plus notes. |

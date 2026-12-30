@@ -116,8 +116,14 @@ docs/                     demo script, screenshots, this guide
 3. Authentication → URL Configuration: Site URL `https://hydra-chatbot.vercel.app`, Redirect URL `https://hydra-chatbot.vercel.app/**`.
 4. For Google sign-in: add the new `https://<project>.supabase.co/auth/v1/callback` to the Google client's redirect URIs.
 
+## Testing without using up Groq quota
+
+- `npm test` runs the API, sync and storage tests. `npm run typecheck` and `npm run lint` check the code.
+- `node scripts/mock-groq.mjs` starts a stand-in for Groq. In a second terminal, run `GROQ_API_KEY=test GROQ_BASE_URL=http://127.0.0.1:4010 npm run dev`. Never set `GROQ_BASE_URL` on Vercel.
+- The API allows each visitor a fixed number of calls per minute (`LIMITS` in `src/lib/guard.ts`) and refuses calls from other websites. The count is kept separately by each server copy, so it slows abuse but does not fully stop it.
+
 ## Free-plan limits to remember
 
-- **Groq:** about 1,000 requests/day and about 8,000 tokens/minute **per model**. Web searches use many tokens; Hydra switches heads automatically when one is busy.
+- **Groq:** our key currently gets 100 requests/day and 8,000 tokens/minute **per model** (seen in Groq's response headers in Dec 2026; check https://console.groq.com/docs/rate-limits). Web searches use many tokens; Hydra switches heads automatically when one is busy.
 - **Supabase:** pauses after about 1 week idle (one click to resume).
 - **Vercel Hobby:** plenty for a student project.
