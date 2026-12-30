@@ -143,7 +143,7 @@ export default function Sidebar({ onClose, onOpenSettings }: { onClose?: () => v
           className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-[12px] text-ink-faint transition hover:bg-white/5 hover:text-ink"
         >
           <Command size={13} /> Quick actions
-          <kbd className="ml-auto rounded-md border border-line px-1.5 font-mono text-[10px]">Ctrl K</kbd>
+          <kbd className="ml-auto rounded-md border border-line px-1.5 font-mono text-[10px]">{/mac|iphone|ipad/i.test(navigator.userAgent) ? "⌘ K" : "Ctrl K"}</kbd>
         </button>
       </div>
 

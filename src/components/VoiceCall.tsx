@@ -60,6 +60,10 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
   const [captions, setCaptions] = useState(true);
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [muted, setMuted] = useState(false);
+  const mutedRef = useRef(false);
+  // Goes up whenever the user takes over, so a late reply from an earlier turn is ignored.
+  const turn = useRef(0);
 
   const stateRef = useRef<CallState>("connecting");
   const streamRef = useRef<MediaStream | null>(null);
@@ -79,10 +83,17 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
     else if (s === "thinking" || s === "transcribing") live.setMode("thinking");
   }, []);
 
+  const stopRecorder = useCallback(() => {
+    const rec = recRef.current;
+    recRef.current = null;
+    if (rec && rec.state !== "inactive") rec.stop();
+  }, []);
+
   // ── recording one utterance ──
   const startRecorder = useCallback(() => {
     const stream = streamRef.current;
     if (!stream) return;
+    stopRecorder();
     const mime = MediaRecorder.isTypeSupported("audio/webm") ? "audio/webm" : "audio/mp4";
     const rec = new MediaRecorder(stream, { mimeType: mime });
     chunks.current = [];
@@ -93,10 +104,11 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
     vad.current.speaking = false;
     vad.current.loudMs = 0;
     vad.current.quietMs = 0;
-  }, []);
+  }, [stopRecorder]);
 
   const listen = useCallback(() => {
     if (closed.current) return;
+    if (mutedRef.current) return go("muted");
     setHeard("");
     go("listening");
     startRecorder();
@@ -107,8 +119,9 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
       setHeard(text);
       setReply("");
       go("thinking");
+      const mine = ++turn.current;
       const id = await send(text, { voice: true });
-      if (closed.current) return;
+      if (closed.current || mine !== turn.current) return;
       const st = useHydra.getState();
       const chat = st.chats.find((c) => c.id === st.activeId);
       const msg = chat?.messages.find((m) => m.id === id);
@@ -145,8 +158,13 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
       fd.append("lang", useHydra.getState().settings.lang);
       const res = await fetch("/api/transcribe", { method: "POST", body: fd });
       const j = await res.json();
+      if (closed.current) return;
+      if (!res.ok) {
+        setReply(j.error ?? "Hydra couldn't hear that. Please say it again.");
+        return listen();
+      }
       const text = String(j.text ?? "").trim();
-      if (!res.ok || !text || HALLUCINATIONS.test(text)) return listen();
+      if ( !text || HALLUCINATIONS.test(text)) return listen();
       await answer(text);
     } catch {
       listen();
@@ -180,6 +198,13 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
         });
         if (cancelled) return stream.getTracks().forEach((t) => t.stop());
         streamRef.current = stream;
+        stream.getAudioTracks().forEach((t) => {
+          t.onended = () => {
+            if (closed.current) return;
+            setError("The microphone was disconnected. End the call and start again.");
+            go("error");
+          };
+        });
         const ctx = audioContext();
         if (!ctx) throw new Error("Audio unavailable");
         const an = ctx.createAnalyser();
@@ -188,7 +213,7 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
         const buf = new Float32Array(an.fftSize);
         let last = performance.now();
         const loop = (now: number) => {
-          const dt = now - last;
+          const dt = Math.min(100, now - last); // a hidden tab pauses this loop; don't count that as silence
           last = now;
           an.getFloatTimeDomainData(buf);
           let sum = 0;
@@ -222,7 +247,6 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
             }
             // keep recordings short while nobody is talking
             if (!v.speaking && recRef.current && Date.now() - recStarted.current > 20_000) {
-              recRef.current.stop();
               startRecorder();
             }
           }
@@ -256,6 +280,27 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Keep the phone's screen on during a call (a sleeping screen cuts the mic).
+  useEffect(() => {
+    let lock: WakeLockSentinel | null = null;
+    let done = false;
+    const hold = async () => {
+      if (document.visibilityState !== "visible" || !("wakeLock" in navigator)) return;
+      try {
+        const l = await navigator.wakeLock.request("screen");
+        if (done) void l.release();
+        else lock = l;
+      } catch {} // e.g. low-power mode: the call still works
+    };
+    void hold();
+    document.addEventListener("visibilitychange", hold);
+    return () => {
+      done = true;
+      document.removeEventListener("visibilitychange", hold);
+      void lock?.release();
+    };
+  }, []);
+
   // ── when Hydra finishes speaking, listen again ──
   useEffect(
     () =>
@@ -281,6 +326,8 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
   );
 
   const interrupt = () => {
+    turn.current += 1;
+    go("listening"); // leave "speaking" first, so the end-of-speech listener doesn't also restart the mic
     stop();
     stopSpeaking();
     vibrate(25);
@@ -288,19 +335,28 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
   };
 
   const toggleMute = () => {
-    if (stateRef.current === "muted") return listen();
-    try {
-      recRef.current?.stop();
-    } catch {}
-    recRef.current = null;
-    stopSpeaking();
-    go("muted");
-    useLive.getState().setLevel(0);
+    const next = !mutedRef.current;
+    mutedRef.current = next;
+    setMuted(next);
+    streamRef.current?.getAudioTracks().forEach((t) => (t.enabled = !next));
+    const s = stateRef.current;
+    if (!next) {
+      if (s === "muted") listen();
+    } else if (s === "listening" || s === "hearing") {
+      stopRecorder();
+      go("muted");
+      useLive.getState().setLevel(0);
+    } // while Hydra is answering, let it finish; the call stays muted afterwards
   };
 
   const hangUp = () => {
     sfx("hangup");
     vibrate(40);
+    // Let go of the mic now, not after the closing animation.
+    closed.current = true;
+    stopRecorder();
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    stopSpeaking();
     stop();
     onClose();
   };
@@ -468,14 +524,14 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
         </button>
         <button
           onClick={toggleMute}
-          aria-pressed={state === "muted"}
+          aria-pressed={muted}
           className={clsx(
             "flex h-14 w-14 items-center justify-center rounded-full border backdrop-blur transition",
-            state === "muted" ? "border-[#fb923c]/60 bg-[#fb923c]/20 text-[#fed7aa]" : "border-line bg-white/5 text-ink-dim hover:text-ink",
+            muted ? "border-[#fb923c]/60 bg-[#fb923c]/20 text-[#fed7aa]" : "border-line bg-white/5 text-ink-dim hover:text-ink",
           )}
-          aria-label={state === "muted" ? "Unmute" : "Mute"}
+          aria-label={muted ? "Unmute" : "Mute"}
         >
-          {state === "muted" ? <MicOff size={22} /> : <Mic size={22} />}
+          {muted ? <MicOff size={22} /> : <Mic size={22} />}
         </button>
         <motion.button
           whileTap={{ scale: 0.92 }}

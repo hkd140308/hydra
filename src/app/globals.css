@@ -8,7 +8,7 @@
   --abyss-3: #0c1f3a;
   --ink: #e6f6ff;
   --ink-dim: #8aa7c2;
-  --ink-faint: #4b6683;
+  --ink-faint: #6f8ba8;
   --glow: #3ef2e0; /* bioluminescent cyan */
   --glow-2: #a78bfa; /* deep-sea violet */
   --glow-3: #60a5fa; /* abyss blue */
@@ -39,7 +39,7 @@ html[data-theme="neon"] {
   --abyss-3: #261040;
   --ink: #fdf2ff;
   --ink-dim: #c5a3d6;
-  --ink-faint: #6d4f86;
+  --ink-faint: #9d7cb6;
   --glow: #ff3ec9;
   --glow-2: #22d3ee;
   --glow-3: #facc15;
@@ -65,7 +65,7 @@ html[data-theme="gold"] {
   --abyss-3: #2c210c;
   --ink: #fff8e6;
   --ink-dim: #c9b48a;
-  --ink-faint: #7a6a45;
+  --ink-faint: #978559;
   --glow: #fbbf24;
   --glow-2: #fde68a;
   --glow-3: #f59e0b;
@@ -91,7 +91,7 @@ html[data-theme="crimson"] {
   --abyss-3: #3a0a14;
   --ink: #fff1f2;
   --ink-dim: #d4a5ab;
-  --ink-faint: #7f4a52;
+  --ink-faint: #b57680;
   --glow: #f43f5e;
   --glow-2: #fb923c;
   --glow-3: #ef4444;

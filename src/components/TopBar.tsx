@@ -29,11 +29,13 @@ function useOutside(open: boolean, close: () => void) {
 }
 
 function Dropdown({
+  label,
   trigger,
   children,
   align = "left",
-  width = "w-72",
+  width = "sm:w-72",
 }: {
+  label: string;
   trigger: (open: boolean) => React.ReactNode;
   children: (close: () => void) => React.ReactNode;
   align?: "left" | "right";
@@ -43,8 +45,8 @@ function Dropdown({
   const close = () => setOpen(false);
   const ref = useOutside(open, close);
   return (
-    <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open}>
+    <div ref={ref} className="sm:relative">
+      <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-label={label}>
         {trigger(open)}
       </button>
       <AnimatePresence>
@@ -55,10 +57,12 @@ function Dropdown({
             exit={{ opacity: 0, y: -6, scale: 0.97 }}
             transition={{ duration: 0.16 }}
             className={clsx(
-              "glass-strong absolute top-full z-50 mt-2 max-w-[calc(100vw-24px)] rounded-2xl p-1.5 shadow-2xl",
+              // On phones the menu spans the bar, so it can't run off the screen.
+              "glass-strong absolute inset-x-3 top-full z-50 mt-2 rounded-2xl p-1.5 shadow-2xl",
               width,
-              align === "right" ? "right-0" : "left-0",
+              align === "right" ? "sm:left-auto sm:right-0" : "sm:left-0 sm:right-auto",
             )}
+            style={{ background: "color-mix(in srgb, var(--abyss-1) 96%, transparent)" }}
           >
             {children(close)}
           </motion.div>
@@ -99,7 +103,8 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
 
       <div data-tour="persona">
       <Dropdown
-        width="w-80"
+        width="sm:w-80"
+        label={`Persona: ${persona.name}`}
         trigger={(open) => (
           <span className="flex items-center gap-1.5 rounded-2xl border border-line bg-white/[0.03] py-1.5 pl-1.5 pr-2 transition hover:border-glow/30 sm:gap-2 sm:pr-3">
             <span
@@ -169,7 +174,8 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
 
       <div data-tour="head">
       <Dropdown
-        width="w-80"
+        width="sm:w-80"
+        label={`AI head: ${head.name}`}
         trigger={(open) => (
           <span className="flex items-center gap-1.5 rounded-2xl border border-line bg-white/[0.03] px-2.5 py-2.5 text-[13px] transition hover:border-glow/30 sm:gap-2 sm:px-3">
             <span className="h-2 w-2 rounded-full" style={{ background: head.color, boxShadow: `0 0 8px ${head.color}` }} />
@@ -195,7 +201,7 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: h.color, boxShadow: `0 0 10px ${h.color}` }} />
                 <span className="flex-1">
                   <span className="block text-sm font-medium text-ink">{h.name}</span>
-                  <span className="block text-xs text-ink-faint">{h.tagline}</span>
+                  <span className="block text-xs text-ink-faint">{h.tagline}{h.web ? "" : " · no web search"}</span>
                 </span>
                 {h.id === settings.headId && <Check size={16} className="text-glow" />}
               </button>

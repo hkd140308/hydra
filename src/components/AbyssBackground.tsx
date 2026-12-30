@@ -76,6 +76,24 @@ export default function AbyssBackground() {
       mouse.y = e.clientY;
     };
 
+    // Pre-draw each plankton glow once per theme; stamping it is far cheaper than a new gradient per dot.
+    const sprites = new Map<number, HTMLCanvasElement>();
+    const sprite = (hue: number) => {
+      let s = sprites.get(hue);
+      if (!s) {
+        s = document.createElement("canvas");
+        s.width = s.height = 64;
+        const c = s.getContext("2d")!;
+        const g = c.createRadialGradient(32, 32, 0, 32, 32, 32);
+        g.addColorStop(0, `hsla(${hue}, 95%, 70%, 1)`);
+        g.addColorStop(1, `hsla(${hue}, 95%, 60%, 0)`);
+        c.fillStyle = g;
+        c.fillRect(0, 0, 64, 64);
+        sprites.set(hue, s);
+      }
+      return s;
+    };
+
     const draw = () => {
       t += 1;
       const { mode, level } = useLive.getState();
@@ -125,26 +143,28 @@ export default function AbyssBackground() {
         const tw = 0.5 + 0.5 * Math.sin(t / 30 + p.tw);
         const alpha = Math.min(1, 0.15 + tw * 0.45 + near * 0.8 + energy * 0.3);
         const r = p.r * (1 + near * 1.6 + energy * 0.6);
-        const grd = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 6);
-        const hue = th.hues[p.hue];
-        grd.addColorStop(0, `hsla(${hue}, 95%, 70%, ${alpha})`);
-        grd.addColorStop(1, `hsla(${hue}, 95%, 60%, 0)`);
-        ctx.fillStyle = grd;
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, r * 6, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.globalAlpha = alpha;
+        ctx.drawImage(sprite(th.hues[p.hue]), p.x - r * 6, p.y - r * 6, r * 12, r * 12);
       }
       ctx.restore();
-      raf = requestAnimationFrame(draw);
+      if (!reduce) raf = requestAnimationFrame(draw);
     };
 
     resize();
     draw();
-    window.addEventListener("resize", resize);
+    const onResize = () => {
+      resize();
+      if (reduce) draw();
+    };
+    // With motion reduced there is no loop, so repaint when the theme changes.
+    const themeWatch = reduce ? new MutationObserver(draw) : null;
+    themeWatch?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    window.addEventListener("resize", onResize);
     window.addEventListener("pointermove", onMove);
     return () => {
       cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
+      themeWatch?.disconnect();
+      window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onMove);
     };
   }, []);

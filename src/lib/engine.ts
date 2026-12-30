@@ -107,7 +107,7 @@ export function useChatEngine() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: history,
+          messages: history.slice(-30), // the server reads at most 30
           headId: st.settings.headId,
           personaId: chat.personaId,
           persona: customPersonaPayload(chat.personaId),
@@ -119,11 +119,15 @@ export function useChatEngine() {
         }),
         signal: ctrl.signal,
       });
-      if (!res.ok || !res.body) throw new Error((await res.text()) || `Request failed (${res.status})`);
+      if (!res.ok || !res.body) {
+        const j = await res.json().catch(() => null);
+        throw new Error(j?.error ?? `Hydra couldn't answer (error ${res.status}). Please try again.`);
+      }
 
       const reader = res.body.getReader();
       const dec = new TextDecoder();
       let buf = "";
+      let finished = false;
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
@@ -134,9 +138,13 @@ export function useChatEngine() {
           if (!line.trim()) continue;
           const ev = JSON.parse(line);
           switch (ev.t) {
+            case "done":
+              finished = true;
+              break;
             case "meta":
               patch((m) => ({
                 headId: ev.head,
+                ...(ev.dropped ? { dropped: ev.dropped } : {}),
                 ...(m.council ? { council: { ...m.council, phase: "judging" } } : {}),
               }));
               if (ev.limits) useHydra.getState().setLimits(ev.limits);
@@ -199,6 +207,8 @@ export function useChatEngine() {
       }
       if (raf) cancelAnimationFrame(raf);
       flush();
+      // The server always ends with "done": without it the connection was cut mid-answer.
+      if (!finished) patch((m) => (m.error ? {} : { error: "The connection dropped before Hydra finished. Tap regenerate to try again." }));
       patch((m) => ({ searching: false, ...(m.council ? { council: { ...m.council, phase: "done" } } : {}) }));
       sfx("done");
       reactCreature(useHydra.getState().chats.find((c) => c.id === chatId)?.messages.find((m) => m.id === reply.id)?.error ? "shake" : "happy");

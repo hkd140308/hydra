@@ -354,6 +354,12 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
             </div>
           )}
 
+          {!!msg.dropped && !streaming && (
+            <p className="mt-3 text-xs text-ink-faint">
+              This chat is long, so Hydra answered without its oldest {msg.dropped === 1 ? "message" : `${msg.dropped} messages`}. Repeat anything important or start a new chat.
+            </p>
+          )}
+
           {msg.error && (
             <div className="mt-2 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-[#ffc2cc]">
               <AlertTriangle size={16} className="mt-0.5 shrink-0" />

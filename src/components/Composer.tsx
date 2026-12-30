@@ -183,9 +183,9 @@ export default function Composer({ onSend, onStop, onCall, busy, personaId }: Pr
               }
             }}
             rows={1}
-            placeholder={council ? "Ask the whole Council…" : `Ask ${persona.name} anything…`}
+            placeholder={council ? "Ask the Council…" : `Ask ${persona.name}…`}
             aria-label="Message Hydra"
-            className="max-h-[200px] min-h-[44px] flex-1 resize-none bg-transparent py-3 text-[16px] leading-6 text-ink placeholder:text-ink-faint focus:outline-none sm:text-[15px]"
+            className="max-h-[200px] min-h-[44px] flex-1 resize-none bg-transparent py-3 text-[16px] leading-6 text-ink placeholder:whitespace-nowrap placeholder:text-ink-faint focus:outline-none sm:text-[15px]"
           />
 
           {onCall && (

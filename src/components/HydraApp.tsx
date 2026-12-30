@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { ArrowDown } from "lucide-react";
 import AbyssBackground from "./AbyssBackground";
 import Sidebar from "./Sidebar";
@@ -27,6 +27,8 @@ import { reactCreature } from "@/lib/live";
 import "@/lib/customPersonas";
 import { ThemeApplier } from "./ThemePicker";
 import PreviewPanel from "./PreviewPanel";
+import { STORAGE_FULL_EVENT } from "@/lib/storage";
+import { toast } from "@/lib/toast";
 import { useMusic } from "@/lib/music";
 import { DecodeText, Glare, useTilt } from "./fx/fx";
 import { useView } from "@/lib/study";
@@ -176,6 +178,12 @@ export default function HydraApp() {
 
   useEffect(() => initAuth(), []);
   useEffect(() => {
+    const full = () =>
+      toast({ icon: "💾", title: "This device's storage is full", body: "New messages may not be saved here. Export or delete old chats to make room." }, 9000);
+    window.addEventListener(STORAGE_FULL_EVENT, full);
+    return () => window.removeEventListener(STORAGE_FULL_EVENT, full);
+  }, []);
+  useEffect(() => {
     initPwa();
     // app shortcuts: /?new=1, /?call=1, /?study=1
     const q = new URLSearchParams(location.search);
@@ -214,6 +222,7 @@ export default function HydraApp() {
     mode === "listening" ? "Listening…" : mode === "thinking" ? "Thinking…" : mode === "streaming" ? "Answering…" : mode === "speaking" ? "Speaking…" : null;
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="flex h-[100dvh] w-full overflow-hidden text-ink">
       <AbyssBackground />
 
@@ -466,5 +475,6 @@ export default function HydraApp() {
         {entered && !settings.tourSeen && <Tour onDone={() => setSettings({ tourSeen: true })} />}
       </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }

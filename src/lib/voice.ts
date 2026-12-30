@@ -30,6 +30,7 @@ let levelRaf = 0;
 export function stopSpeaking() {
   if (currentAudio) {
     currentAudio.pause();
+    URL.revokeObjectURL(currentAudio.src);
     currentAudio = null;
   }
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
@@ -51,7 +52,7 @@ function pickDeviceVoice(lang: string, preferred: string | null): SpeechSynthesi
 }
 
 function speakDevice(text: string, msgId: string) {
-  if (!("speechSynthesis" in window)) return;
+  if (!("speechSynthesis" in window)) return stopSpeaking(); // otherwise a call would wait forever
   const { settings } = useHydra.getState();
   const u = new SpeechSynthesisUtterance(text);
   const v = pickDeviceVoice(settings.lang, settings.deviceVoice);
