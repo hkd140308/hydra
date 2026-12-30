@@ -92,7 +92,7 @@ export default function HydraApp() {
   const chat = useActiveChat();
   const streamingChatId = useLive((s) => s.streamingChatId);
   const mode = useLive((s) => s.mode);
-  const { send, regenerate, editAndResend, stop } = useChatEngine();
+  const { send, regenerate, askAll, editAndResend, stop } = useChatEngine();
   const view = useView((s) => s.view);
   const day = useIsDay();
   const user = useAuth((s) => s.user);
@@ -474,10 +474,18 @@ export default function HydraApp() {
                 <MessageItem
                   key={m.id}
                   msg={m}
-                  question={messages[i - 1]?.role === "user" ? messages[i - 1].content : ""}
+                  question={m.role === "assistant" ? (messages.slice(0, i).findLast((x) => x.role === "user")?.content ?? "") : ""}
                   personaId={chat!.personaId}
                   streaming={busy && streamingChatId === chat!.id && i === messages.length - 1 && m.role === "assistant"}
                   onRegenerate={() => chat && !busy && regenerate(chat.id, m.id)}
+                  onAskAll={
+                    !busy && i === messages.length - 1 && m.role === "assistant" && !m.council && !m.error && m.content.trim()
+                      ? () => {
+                          setStuck(true);
+                          void askAll(chat!.id);
+                        }
+                      : undefined
+                  }
                   onEdit={(t) => chat && !busy && editAndResend(chat.id, m.id, t)}
                 />
               ))}

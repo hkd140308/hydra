@@ -27,7 +27,7 @@ const STEPS: Step[] = [
   {
     target: "council",
     title: "Council Mode ⚔️",
-    body: "On Auto, Hydra calls all three heads by itself for comparisons, decisions and tricky questions. They race live, then a judge merges the best answer. Tap to make it always on, or off.",
+    body: "On Auto, Hydra calls all three heads by itself for comparisons, decisions and tricky questions. They race live, then a judge merges the best answer. Tap to use all three every time, or turn it off. You can also tap “Ask all three heads” under an answer for a second opinion.",
   },
   {
     target: "call",

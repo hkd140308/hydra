@@ -74,7 +74,7 @@ A futuristic, multi-headed AI companion with a living 3D creature, voice calls, 
 **Chat & intelligence**
 - Three heads on Groq: **Leviathan** (gpt-oss 120B, deep thinker), **Viper** (Qwen 3.8 27B, fastest, can read images), **Sprite** (gpt-oss 20B), with automatic switching when one is rate-limited
 - **Web: Auto**: searches the web by itself for anything current; freshness-aware (adds dates, prefers newest sources)
-- **Council: Auto / On / Off**: parallel answers with timers and placings, a judge merges and fact-checks (and can search the web)
+- **Council: Auto / All 3 / Off**, plus **Ask all three heads** under a normal answer for a second opinion: parallel answers with timers and placings, a judge merges and fact-checks (and can search the web)
 - Five personas (Hydra, The Professor, The Coder, The Roaster, The Sage) + your own from the **persona builder**
 - **Memory** of facts you share (or "remember that…"), editable in a memory manager, never stores secrets
 - Replies in English, Hinglish or हिन्दी; Markdown, tables, KaTeX math, highlighted code, Hydra's collapsible "thoughts"

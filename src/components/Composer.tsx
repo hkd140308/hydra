@@ -151,10 +151,10 @@ export default function Composer({ onSend, onStop, onCall, busy, personaId }: Pr
             data-tour="council"
             title={
               councilMode === "auto"
-                ? "Council: Auto. Hydra calls all three heads by itself for comparisons, decisions, fact checks and tricky questions. Tap for always on."
+                ? "Council: Auto. Hydra calls all three heads by itself for comparisons, decisions, fact checks and tricky questions. Tap to ask all three heads every time."
                 : councilMode === "on"
-                  ? "Council: On. Every question goes to all three heads and a judge. Tap to turn off."
-                  : "Council: Off. One head answers. Tap for Auto."
+                  ? "Council: All 3. Every question goes to all three heads and a judge. Tap to turn off."
+                  : "Council: Off. One head answers, and you can still tap \"Ask all three heads\" under any new answer. Tap for Auto."
             }
             className={clsx(
               "hit flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition",
@@ -165,7 +165,7 @@ export default function Composer({ onSend, onStop, onCall, busy, personaId }: Pr
                   : "border-line text-ink-faint hover:text-ink",
             )}
           >
-            <Swords size={12} /> Council: {councilMode === "auto" ? "Auto" : councilMode === "on" ? "On" : "Off"}
+            <Swords size={12} /> Council: {councilMode === "auto" ? "Auto" : councilMode === "on" ? "All 3" : "Off"}
           </button>
           <span className="hidden text-[11px] text-ink-faint sm:inline">
             {councilMode === "on" ? "3 heads answer · a judge merges" : councilMode === "auto" ? "Hydra decides when to search & debate" : ""}

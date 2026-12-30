@@ -6,7 +6,7 @@ import { useLive } from "./live";
 import { sfx } from "./sfx";
 import { HEADS } from "./models";
 import { councilSetting } from "./store";
-import { needsCouncil } from "./autoCouncil";
+import { needsCouncil, upToLastQuestion } from "./autoCouncil";
 import { maybeRemember, memoriesFor } from "./memory";
 import { reactCreature } from "./live";
 
@@ -20,18 +20,18 @@ function customPersonaPayload(id: string) {
 export function useChatEngine() {
   const abortRef = useRef<AbortController | null>(null);
 
-  const run = useCallback(async (chatId: string, opts: { voice?: boolean } = {}) => {
+  const run = useCallback(async (chatId: string, opts: { voice?: boolean; askAll?: boolean } = {}) => {
     const st = useHydra.getState();
     const chat = st.chats.find((c) => c.id === chatId);
     if (!chat) return;
-    const history = chat.messages
+    const history = (opts.askAll ? upToLastQuestion(chat.messages) : chat.messages)
       .filter((m) => !m.error && m.content.trim())
       .map((m) => ({ role: m.role, content: m.content }));
 
     const mode = councilSetting(st.settings.council);
     const lastUser = [...chat.messages].reverse().find((m) => m.role === "user")?.content ?? "";
     // Voice calls always use one head: a debate would be too slow for a conversation.
-    const councilOn = !opts.voice && (mode === "on" || (mode === "auto" && needsCouncil(lastUser)));
+    const councilOn = !opts.voice && (opts.askAll || mode === "on" || (mode === "auto" && needsCouncil(lastUser)));
     const memories = memoriesFor(lastUser, chat);
     const now = Date.now();
     const reply: Message = {
@@ -45,7 +45,8 @@ export function useChatEngine() {
         ? {
             council: {
               phase: "debating",
-              auto: mode === "auto",
+              auto: !opts.askAll && mode === "auto",
+              ...(opts.askAll ? { asked: true } : {}),
               heads: Object.fromEntries(HEADS.map((h) => [h.id, { status: "waiting", content: "", startedAt: now }])),
             } satisfies Council,
           }
@@ -258,11 +259,19 @@ export function useChatEngine() {
       const i = chat.messages.findIndex((m) => m.id === assistantMsgId);
       const prevUser = chat.messages.slice(0, i).reverse().find((m) => m.role === "user");
       if (!prevUser) return;
+      // A second opinion is redone on its own: the first answer above it stays.
+      if (chat.messages[i].council?.asked) {
+        useHydra.getState().truncateAfter(chatId, chat.messages[i - 1].id);
+        return run(chatId, { askAll: true });
+      }
       useHydra.getState().truncateAfter(chatId, prevUser.id);
       return run(chatId);
     },
     [run],
   );
+
+  /** Second opinion: all three heads answer the last question again, below the first answer. */
+  const askAll = useCallback((chatId: string) => run(chatId, { askAll: true }), [run]);
 
   /** Edit a user message and re-ask from there. */
   const editAndResend = useCallback(
@@ -277,5 +286,5 @@ export function useChatEngine() {
 
   const stop = useCallback(() => abortRef.current?.abort(), []);
 
-  return { send, regenerate, editAndResend, stop };
+  return { send, regenerate, askAll, editAndResend, stop };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { deletedElsewhere, forget, mergeSettings, withoutPersonalData } from "@/lib/merge";
 import { estimateTokens, fitHistory } from "@/lib/llm";
-import { needsCouncil } from "@/lib/autoCouncil";
+import { needsCouncil, upToLastQuestion } from "@/lib/autoCouncil";
 import { withCitations } from "@/lib/cite";
 import { buildDocument, isPreviewable } from "@/lib/code";
 import { dayKey, type Settings } from "@/lib/store";
@@ -76,5 +76,18 @@ describe("existing behaviour", () => {
   });
   it("uses the local calendar day for streaks", () => {
     expect(dayKey(new Date(2026, 0, 5, 1, 0))).toBe("2026-01-05");
+  });
+});
+
+describe("Ask all three heads", () => {
+  const m = (role: string, content: string) => ({ role, content });
+  it("hides the first answer from the heads but keeps the earlier conversation", () => {
+    const chat = [m("user", "q1"), m("assistant", "a1"), m("user", "q2"), m("assistant", "a2")];
+    expect(upToLastQuestion(chat).map((x) => x.content)).toEqual(["q1", "a1", "q2"]);
+    expect(chat).toHaveLength(4); // the chat itself is untouched
+  });
+  it("also hides an earlier second opinion when it is redone", () => {
+    expect(upToLastQuestion([m("user", "q"), m("assistant", "a"), m("assistant", "council")])).toHaveLength(1);
+    expect(upToLastQuestion([])).toEqual([]);
   });
 });

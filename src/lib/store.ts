@@ -49,6 +49,8 @@ export interface Council {
   phase: "debating" | "judging" | "done";
   /** convened automatically by Council: Auto */
   auto?: boolean;
+  /** the user tapped "Ask all three heads" under a normal answer, which stays above this one */
+  asked?: boolean;
   /** where the heads differ, worked out on request */
   map?: { agree: string[]; disagree: { topic: string; positions: { head: string; says: string }[] }[]; by: string };
 }

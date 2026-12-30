@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, BookOpen, Brain, Check, ChevronDown, Copy, Globe, Loader2, PanelRight, Pencil, RotateCcw, Search, Share2, Square, Volume2, Rocket } from "lucide-react";
+import { AlertTriangle, BookOpen, Brain, Check, ChevronDown, Copy, Globe, Loader2, PanelRight, Pencil, RotateCcw, Search, Share2, Square, Swords, Volume2, Rocket } from "lucide-react";
 import clsx from "clsx";
 import Markdown from "./Markdown";
 import CouncilPanel from "./CouncilPanel";
@@ -28,6 +28,8 @@ interface Props {
   personaId: string;
   streaming: boolean;
   onRegenerate: () => void;
+  /** set only on the newest normal answer: get a second opinion from all three heads */
+  onAskAll?: () => void;
   onEdit: (text: string) => void;
 }
 
@@ -67,7 +69,7 @@ function MemoryReceipt({ memories }: { memories: { id: string; text: string }[] 
   );
 }
 
-function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, onEdit }: Props) {
+function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, onAskAll, onEdit }: Props) {
   const [copied, setCopied] = useState(false);
   const [showThoughts, setShowThoughts] = useState(false);
   const [editing, setEditing] = useState(false);
@@ -414,6 +416,12 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
             <Action onClick={onRegenerate} label="Regenerate">
               <RotateCcw size={14} />
             </Action>
+            {onAskAll && (
+              <Action onClick={onAskAll} label="Ask all three heads">
+                <Swords size={14} className="text-violet-soft" />
+                <span>Ask all three heads</span>
+              </Action>
+            )}
             {!!msg.content && (
               <span className="relative">
                 <Action onClick={() => void doShare()} label="Share this answer" active={share.state === "copied" || share.state === "shared"}>

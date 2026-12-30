@@ -119,7 +119,7 @@ export default function CommandPalette() {
       {
         id: "council",
         group: "Toggles",
-        label: `Council: ${councilSetting(settings.council)} → ${({ auto: "on", on: "off", off: "auto" } as const)[councilSetting(settings.council)]}`,
+        label: `Council: ${({ auto: "auto", on: "all 3 heads", off: "off" } as const)[councilSetting(settings.council)]} → ${({ auto: "all 3 heads", on: "off", off: "auto" } as const)[councilSetting(settings.council)]}`,
         icon: <Swords size={16} />,
         keywords: "debate heads judge toggle",
         run: go(() => st.setSettings({ council: ({ auto: "on", on: "off", off: "auto" } as const)[councilSetting(settings.council)] })),

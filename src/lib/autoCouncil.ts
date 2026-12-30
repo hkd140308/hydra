@@ -25,3 +25,12 @@ export function needsCouncil(text: string): boolean {
   const questions = (t.match(/\?/g) ?? []).length;
   return t.length > 420 || questions >= 3;
 }
+
+/**
+ * "Ask all three heads" is a second opinion, so the heads must not see the first answer:
+ * give them the conversation only up to the user's last question.
+ */
+export function upToLastQuestion<T extends { role: string }>(messages: T[]): T[] {
+  const i = messages.map((m) => m.role).lastIndexOf("user");
+  return messages.slice(0, i + 1);
+}

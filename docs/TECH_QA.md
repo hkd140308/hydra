@@ -56,6 +56,9 @@ We pass Groq's built-in **`browser_search` tool** to gpt-oss with `tool_choice: 
 **Q: How does "Council: Auto" decide?**
 Instantly, with **no extra AI call**: a set of patterns detects comparisons ("vs", "which is better"), decisions ("should I"), pros & cons, fact checks, proofs/puzzles, ethics (including Hinglish/Hindi phrases), and very long or multi-question messages.
 
+**Q: What does "Ask all three heads" do?**
+It sits under the newest normal answer. All three heads answer the same question again without seeing the first answer, and the result appears below it, so the first answer is never lost.
+
 **Q: What happens if the free limit is hit?**
 Groq returns HTTP **429**. We automatically try the **next head** (a fallback chain), and for web questions we prefer heads that can browse. The user sees a friendly "resting" message only if all heads are busy.
 
