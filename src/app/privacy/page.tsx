@@ -19,7 +19,7 @@ export default function Privacy() {
         <ul>
           <li>On your device: chats, study packs, research, missions, documents, memories and settings.</li>
           <li>In your account, only if you sign in: the same things, so they appear on your other devices. They are kept in a Supabase database where each account can read only its own rows.</li>
-          <li>Private chats are never saved anywhere. They disappear when you close or reload Hydra.</li>
+          <li>Hydra does not save private chats. They disappear when you close or reload it. The exception is anything you share or open in Canvas yourself, which keeps a copy.</li>
           <li>Signing out removes all of it from that device.</li>
         </ul>
 

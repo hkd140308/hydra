@@ -88,12 +88,14 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
           </div>
         </div>
         {onClose && (
-          <button onClick={onClose} className="rounded-lg p-2 text-ink-dim hover:bg-white/5" aria-label="Close menu">
+          <button onClick={onClose} className="tap flex items-center rounded-lg p-2 text-ink-dim hover:bg-white/5" aria-label="Close menu">
             <X size={18} />
           </button>
         )}
       </div>
 
+      {/* One scroll area for the menu and the chats, so chats stay reachable on short screens. */}
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div className="px-3">
         <motion.button
           whileHover={{ scale: 1.01 }}
@@ -124,7 +126,8 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
         </button>
 
         <nav aria-label="Main" className="mt-3 space-y-0.5" data-tour="pillars">
-          {PILLARS.map((p) => (
+          {/* On phones these three are in the bottom bar already. */}
+          {!onTokens && PILLARS.map((p) => (
             <button
               key={p.id}
               onClick={() => {
@@ -189,7 +192,7 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
         </button>
       </div>
 
-      <div className="mt-3 flex-1 overflow-y-auto px-2 pb-2">
+      <div className="mt-3 px-2 pb-2">
         {decks.length > 0 && !q && (
           <div className="mb-3">
             <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Study packs</div>
@@ -266,6 +269,7 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
             })}
           </div>
         ))}
+      </div>
       </div>
 
       <div className="space-y-1 border-t border-line p-3">

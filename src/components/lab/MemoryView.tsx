@@ -244,7 +244,7 @@ function Graph({ list, picked, onPick }: { list: MemoryFact[]; picked: string | 
               <g key={l.a + l.b}>
                 <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={hot ? "var(--glow)" : "var(--ink-faint)"} strokeOpacity={hot ? 0.9 : 0.35} strokeWidth={hot ? 2 : 1} />
                 {hot && (
-                  <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 5} textAnchor="middle" fontSize="13" fill="var(--glow)">
+                  <text x={(a.x + b.x) / 2} y={(a.y + b.y) / 2 - 5} textAnchor="middle" fontSize="13" fill="var(--glow)" stroke="var(--panel)" strokeWidth="4" paintOrder="stroke">
                     {l.why}
                   </text>
                 )}
@@ -269,7 +269,7 @@ function Graph({ list, picked, onPick }: { list: MemoryFact[]; picked: string | 
               >
                 <circle cx={p.x} cy={p.y} r={22} fill="transparent" />
                 <circle cx={p.x} cy={p.y} r={on ? 11 : m.pinned ? 9 : 7} fill={inkOf(kindInfo(m).color)} stroke={on ? "var(--ink)" : "none"} strokeWidth={2} />
-                <text x={p.x} y={p.y + 25} textAnchor="middle" fontSize="13" fill="var(--ink-dim)">
+                <text x={p.x} y={p.y + 25} textAnchor="middle" fontSize="13" fill="var(--ink-dim)" stroke="var(--panel)" strokeWidth="4" paintOrder="stroke">
                   {label.length > 24 ? `${label.slice(0, 23)}…` : label}
                 </text>
               </g>

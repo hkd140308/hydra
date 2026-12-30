@@ -19,6 +19,9 @@ A futuristic, multi-headed AI companion with a living 3D creature, voice calls, 
 | | |
 |---|---|
 | 🐉 **Living 3D Hydra** | A glowing core with three serpent heads (one per AI model) that breathe, look at your cursor, nod, shake, celebrate, fall asleep and wake up |
+| 🔬 **Research Lab** | A question becomes a report where every claim carries its quote and source, a second model checks each quote, and unsourced sentences are flagged |
+| 🧭 **Workspace** | Give a goal, edit and approve the plan, watch it run. Pause, retry or skip any step; no script runs until you have read it |
+| 🗂️ **Memory** | See, correct, pin or delete everything Hydra knows, as a list or a graph, and wall off topics in separate spaces |
 | 🌐 **Live web search** | Hydra decides by itself when to search, then answers with numbered citations and sources |
 | ⚔️ **Council Mode** | Three models answer at once in a live race; a judge merges the best answer. *Council: Auto* calls it for comparisons, decisions and tricky questions |
 | 📞 **Live voice call** | Hands-free conversation with speech detection, AI voices, interrupt, captions |
@@ -26,7 +29,7 @@ A futuristic, multi-headed AI companion with a living 3D creature, voice calls, 
 | 🏆 **Streaks & badges** | XP, levels, daily streak flame and 10 badges |
 | 💻 **Live code preview** | Websites, apps and games Hydra writes run instantly in a sandbox; ▶ Run for Python & JS |
 | 🧠 **Memory & personas** | Remembers facts about you; build your own persona with its own voice |
-| 🎨 **4 theme skins** | Abyss, Cyber Neon, Royal Gold, Crimson Dragon, each with its own soundtrack |
+| 🎨 **4 theme skins, day and night** | Abyss, Cyber Neon, Royal Gold, Crimson Dragon, each with its own soundtrack and a daylight version |
 | ⚡ **Token Reactor** | Live tokens, speed, thinking, memory used, free quota, "you saved" |
 
 ---
@@ -77,6 +80,15 @@ A futuristic, multi-headed AI companion with a living 3D creature, voice calls, 
 - Replies in English, Hinglish or हिन्दी; Markdown, tables, KaTeX math, highlighted code, Hydra's collapsible "thoughts"
 - Edit & resend, regenerate, export, **share answer** as a public link
 
+- **Private chats**: not saved, synced or used for memory
+- **Where the heads disagree**: after a Council answer, one tap lays out the differences
+- Each answer shows which memories it was given
+
+**Research, Workspace and Canvas**
+- Research: editable sub-questions, pause and resume, reject a claim and rewrite, check again later and see what changed, export, turn into a study pack
+- Workspace steps: web search, research, writing, Python in your browser, study pack, memory. A limit on AI calls per mission. It runs while Hydra is open; closing the tab pauses it
+- **Canvas**: documents beside the chat, AI changes one section at a time, earlier versions kept, Markdown export
+
 **Voice**
 - 🎤 Speak your question (Groq Whisper) · 🔊 hear answers in 6 AI voices (Groq Orpheus) or device voices incl. Hindi
 - 📞 **Live voice call**: speech detection with noise calibration, short spoken replies, interrupt, mute, captions, timer
@@ -85,6 +97,7 @@ A futuristic, multi-headed AI companion with a living 3D creature, voice calls, 
 - Upload PDF/TXT/MD (read on-device) or up to 8 photos of notes (even handwritten), paste notes, or type a topic
 - Summary with key terms · 3D flip flashcards with mastery · scored quiz with review · mind map
 - Long documents condensed in chunks across all heads to fit free limits
+- **Exam plan**: a day-by-day plan up to your exam date · **Teach back**: explain it in your words and see what you missed
 - XP, levels, daily streak, 10 badges, synced to your account
 
 **Build**
@@ -99,7 +112,8 @@ A futuristic, multi-headed AI companion with a living 3D creature, voice calls, 
 - Guided tour, ⓘ tooltips, command palette (Ctrl/⌘ K), installable app (PWA, offline shell, shortcuts)
 
 **Accounts**
-- Supabase login (Google or email + password) with guest mode; chats, study packs, settings, memory and progress sync across devices (row-level security)
+- Supabase login (Google or email + password) with guest mode; chats, study packs, research, missions, documents, settings, memory and progress sync across devices (row-level security)
+- Download all your data, erase everything, and a plain-language [privacy page](src/app/privacy/page.tsx)
 
 ---
 

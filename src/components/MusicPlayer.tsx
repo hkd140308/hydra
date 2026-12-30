@@ -59,7 +59,7 @@ export default function MusicPlayer() {
       <div className="flex items-center gap-1 rounded-2xl border border-line bg-white/[0.03] p-1 transition hover:border-glow/30 sm:pl-1.5">
         <button
           onClick={() => setOpen((v) => !v)}
-          className="flex items-center gap-2 rounded-xl px-0.5 py-0.5 text-left sm:px-1.5 sm:py-1"
+          className="hit flex items-center gap-2 rounded-xl px-0.5 py-0.5 text-left sm:px-1.5 sm:py-1"
           aria-label="Soundtrack: choose a track"
           aria-expanded={open}
         >

@@ -109,7 +109,7 @@ function MissionPage({ m }: { m: Mission }) {
             )}
             {m.status !== "done" && (
               <label className="flex items-center gap-2 text-sm text-ink-dim">
-                Stop after
+                <span className="whitespace-nowrap">Stop after</span>
                 <input
                   type="number"
                   min={1}
@@ -160,9 +160,9 @@ function PlanEditor({ m }: { m: Mission }) {
       <ol className="space-y-3">
         {m.steps.map((s, i) => (
           <li key={s.id} className="panel p-3 sm:p-4">
-            <div className="flex items-center gap-1">
-              <span className="w-6 shrink-0 font-mono text-sm text-ink-faint">{i + 1}</span>
-              <input value={s.title} onChange={(e) => edit(i, { title: e.target.value })} aria-label={`Step ${i + 1} title`} placeholder="What this step does" maxLength={120} className="min-w-0 flex-1 rounded-lg bg-transparent px-1 py-1.5 text-[16px] font-medium text-ink placeholder:text-ink-faint" />
+            <div className="flex flex-wrap items-center gap-1 sm:flex-nowrap">
+              <span className="w-6 shrink-0 flex-1 font-mono text-sm text-ink-faint sm:flex-none">{i + 1}</span>
+              <input value={s.title} onChange={(e) => edit(i, { title: e.target.value })} aria-label={`Step ${i + 1} title`} placeholder="What this step does" maxLength={120} className="order-last min-w-0 basis-full rounded-lg bg-transparent px-1 py-1.5 text-[16px] sm:order-none sm:flex-1 sm:basis-0 font-medium text-ink placeholder:text-ink-faint" />
               <Btn kind="quiet" className="!px-2" aria-label="Move up" disabled={i === 0} onClick={() => move(i, -1)}>
                 <ArrowUp size={15} />
               </Btn>

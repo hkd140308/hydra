@@ -248,7 +248,7 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
             <div className="mb-3">
               <button
                 onClick={() => setShowThoughts((v) => !v)}
-                className="flex items-center gap-2 rounded-full border border-glow-2/30 bg-glow-2/10 px-3 py-1 text-xs text-violet-soft transition hover:bg-glow-2/20"
+                className="hit flex items-center gap-2 rounded-full border border-glow-2/30 bg-glow-2/10 px-3 py-1 text-xs text-violet-soft transition hover:bg-glow-2/20"
               >
                 <Brain size={13} />
                 <span className={clsx(thinking && "shimmer")}>{thinking ? "Thinking…" : "Hydra's thoughts"}</span>

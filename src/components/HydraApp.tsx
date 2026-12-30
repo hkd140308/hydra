@@ -383,7 +383,7 @@ export default function HydraApp() {
                 className="text-center"
               >
                 <DecodeText text={`${greeting()}, diver`.toUpperCase()} className="block font-mono text-xs tracking-[0.35em] text-ink-faint" />
-                <h1 className="mt-3 font-display text-3xl font-semibold leading-tight sm:text-5xl">
+                <h1 className="mt-3 font-display text-3xl font-semibold leading-tight sm:text-4xl">
                   <span className="text-ink">What shall </span>
                   <span className="hydra-title">{persona.name === "Hydra" ? "Hydra" : persona.name}</span>
                   <span className="text-ink"> uncover?</span>

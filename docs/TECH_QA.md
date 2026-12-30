@@ -112,7 +112,18 @@ Events (correct answer, quiz finished, card mastered, pack created) add **XP**. 
 
 ---
 
+**Q: How does the exam plan work?**
+It is ordinary code, not AI: it spreads unlearned cards, quizzes and reviews over the days left. **Teach back** uses one AI call to compare your explanation with the pack.
+
+---
+
 ## 5. Security & data
+
+**Q: How do you stop the research report from making things up?**
+Four checks. Claims must carry an exact quote and a link that really was among the search results. Code compares the quote with the page text we received. A **different model** judges whether the quote supports the claim. The final report may only cite numbered claims, and code flags sentences with no citation. It reduces errors; it can't guarantee truth, so weak claims stay visible.
+
+**Q: Can the Workspace agent do something harmful?**
+It has six tools and none can send, buy, publish or delete. The plan needs approval, scripts are shown before they run in the browser, and there is a limit on AI calls. Text found on web pages is passed to the model as data, not instructions.
 
 **Q: How is the API key protected?**
 It's a **Vercel environment variable** (`GROQ_API_KEY`). It's read only in server routes via `process.env`, never sent to the browser, and never committed: `.env*` is in `.gitignore`.

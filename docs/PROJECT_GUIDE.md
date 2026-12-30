@@ -44,11 +44,13 @@ src/
     page.tsx              entry page
     layout.tsx            <head>, fonts, app metadata
     globals.css           colours, themes (CSS variables), effects
+    privacy/page.tsx      what is stored and where; update it when that changes
     s/[id]/page.tsx       public "shared answer" page
     api/
       chat/               normal chat (streaming, web search, voice-call mode)
       council/            Council Mode (3 heads + judge)
       study/              Study Mode generation (summary, cards, quiz, mind map, photo reading)
+      lab/                Research Lab, Workspace, Canvas edits, Council comparison
       memory/             extracts facts to remember
       speak/              AI voices (text → speech)
       transcribe/         speech → text (Whisper)
@@ -67,7 +69,10 @@ src/
     ThemePicker.tsx       theme swatches/cards + colour wave
     PersonaBuilder.tsx, MemoryDialog.tsx, CommandPalette.tsx, Tour.tsx, Toasts.tsx
     SettingsDialog.tsx, AuthDialog.tsx, AbyssBackground.tsx, Markdown.tsx
-    study/                Study Mode screens (StudyView, Flashcards, Quiz, MindMap, ProgressCard)
+    lab/                  ResearchView, WorkspaceView, MemoryView, CanvasPanel, bits (shared buttons etc.)
+    PhoneNav.tsx          bottom bar on phones, and the list of pillars
+    Onboarding.tsx, DisagreementMap.tsx
+    study/                Study Mode screens (StudyView, Flashcards, Quiz, MindMap, ProgressCard, ExamTools)
   lib/
     models.ts             the AI "heads" (which models, colours, prices)
     personas.ts           built-in personas, languages, system prompt
@@ -75,6 +80,12 @@ src/
     engine.ts             sends messages from the browser, streams replies
     store.ts              saved state (chats, settings)
     sync.ts               Supabase sync
+    view.ts               which page is open (/?view=research and so on)
+    lab.ts                saved research, missions and documents
+    research.ts, evidence.ts   the research run; checking quotes and citations
+    mission.ts            Workspace steps, approval and budget
+    memoryGraph.ts, exam.ts    memory spaces and links; exam plan
+    complete.ts           server helper for one-shot AI calls with fallback
     theme.ts              theme colours for 3D/canvas
     music.ts              generative soundtrack + welcome roar
     sfx.ts                small sound effects
@@ -95,6 +106,8 @@ docs/                     demo script, screenshots, this guide
 | Change which AI models are used | `src/lib/models.ts` → `HEADS` (model id from https://console.groq.com/docs/models) |
 | Change Hydra's general behaviour/rules | `BASE` in `src/lib/personas.ts`; web rules in `src/lib/llm.ts` |
 | Change colours / add a theme | `src/app/globals.css` (`html[data-theme=…]`) **and** `src/lib/theme.ts` |
+| Change the day colours | `html[data-mode="day"]` in `src/app/globals.css`. Use the variables, not fixed colours, in components |
+| Add a Workspace tool | `TOOLS` and `runStep` in `src/lib/mission.ts`, and the tool list in `src/app/api/lab/route.ts`. Keep anything risky behind approval |
 | Change or add music tracks | `TRACKS` in `src/lib/music.ts` (chords are MIDI note numbers) |
 | Change the welcome sound | `playWelcome()` in `src/lib/music.ts` |
 | Change the intro text / boot lines | `BOOT_LINES` and text in `src/components/Intro.tsx` |
@@ -116,6 +129,10 @@ docs/                     demo script, screenshots, this guide
 3. Authentication → URL Configuration: Site URL `https://hydra-chatbot.vercel.app`, Redirect URL `https://hydra-chatbot.vercel.app/**`.
 4. For Google sign-in: add the new `https://<project>.supabase.co/auth/v1/callback` to the Google client's redirect URIs.
 
+## After updating to version 2
+
+Run `supabase/schema.sql` again in the SQL Editor (it is safe to repeat). It adds the `lab_items` table. Until then research, missions and documents stay on the device they were made on; everything else syncs as before.
+
 ## Testing without using up Groq quota
 
 - `npm test` runs the API, sync and storage tests. `npm run typecheck` and `npm run lint` check the code.
@@ -124,6 +141,6 @@ docs/                     demo script, screenshots, this guide
 
 ## Free-plan limits to remember
 
-- **Groq:** our key currently gets 100 requests/day and 8,000 tokens/minute **per model** (seen in Groq's response headers in Dec 2026; check https://console.groq.com/docs/rate-limits). Web searches use many tokens; Hydra switches heads automatically when one is busy.
+- **Groq:** our key currently gets 100 requests/day and 8,000 tokens/minute **per model** (seen in Groq's response headers in Dec 2026; check https://console.groq.com/docs/rate-limits). Web searches use many tokens; Hydra switches heads automatically when one is busy. A research run uses about 6 calls and a mission about 1 per step.
 - **Supabase:** pauses after about 1 week idle (one click to resume).
 - **Vercel Hobby:** plenty for a student project.

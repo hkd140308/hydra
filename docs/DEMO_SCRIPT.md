@@ -116,6 +116,8 @@ When the preview opens, click **7 × 6 =**. Click the 📱 phone-size button.
 **Say:**
 *"It's fully personal: four themes where even the creature and the music change, your own personas with their own voices, and Hydra remembers things about you, like your name and exam dates, across chats."*
 
+**If there is time:** press **Day** to flip the page to daylight. Open **Research Lab** with a report you prepared earlier, tap a number and show the quote behind it. (A new run uses about 6 AI calls and may be slow on the free plan, so don't start one live.)
+
 ---
 
 ## 6:45 · Closing (15 s)

@@ -116,7 +116,7 @@ function HeadCard({ id, h, live }: { id: string; h: CouncilHead; live: boolean }
           </span>
         )}
         {h.content && h.status !== "error" && (
-          <button onClick={() => setOpen((v) => !v)} className="ml-auto flex items-center gap-1 text-[11px] text-ink-dim hover:text-glow">
+          <button onClick={() => setOpen((v) => !v)} className="hit ml-auto flex items-center gap-1 text-[11px] text-ink-dim hover:text-glow">
             {open ? "Collapse" : "Read full"}
             <ChevronDown size={12} className={clsx("transition", open && "rotate-180")} />
           </button>

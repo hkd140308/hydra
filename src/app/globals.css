@@ -142,7 +142,7 @@ html[data-mode="day"] {
   --abyss-3: #d2e4ec;
   --ink: #0a2433;
   --ink-dim: #36566a;
-  --ink-faint: #4f6d80;
+  --ink-faint: #446072;
   --glow: #08706c;
   --glow-2: #6a3fc9;
   --glow-3: #1d5fc4;
@@ -313,6 +313,17 @@ input:focus-visible {
 
 /* Fingers need bigger targets than a mouse does. */
 @media (pointer: coarse) {
+  /* small pills keep their look and get an invisible larger touch area */
+  .hit,
+  a[href^="#claim-"] {
+    position: relative;
+  }
+  .hit::after,
+  a[href^="#claim-"]::after {
+    content: "";
+    position: absolute;
+    inset: -9px -5px;
+  }
   .tap {
     min-height: 44px;
     min-width: 44px;

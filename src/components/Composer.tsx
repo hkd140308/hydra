@@ -135,7 +135,7 @@ export default function Composer({ onSend, onStop, onCall, busy, personaId }: Pr
             data-tour="web"
             title={web ? "Web: Auto. Hydra searches the web by itself whenever a question needs current info. Tap to turn web search off." : "Web search is off. Tap to let Hydra search automatically again."}
             className={clsx(
-              "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition",
+              "hit flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition",
               web ? "border-glow-3/50 bg-glow-3/15 text-blue-soft shadow-[0_0_14px_-4px_var(--glow-3)]" : "border-line text-ink-faint hover:text-ink",
             )}
           >
@@ -157,7 +157,7 @@ export default function Composer({ onSend, onStop, onCall, busy, personaId }: Pr
                   : "Council: Off. One head answers. Tap for Auto."
             }
             className={clsx(
-              "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition",
+              "hit flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px] font-medium transition",
               councilMode === "on"
                 ? "border-glow-2/60 bg-glow-2/20 text-violet-soft shadow-[0_0_14px_-4px_var(--glow-2)]"
                 : councilMode === "auto"
