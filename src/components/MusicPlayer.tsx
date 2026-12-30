@@ -66,7 +66,7 @@ export default function MusicPlayer() {
           <span className="flex h-7 w-7 items-center justify-center rounded-full border border-glow/30 bg-glow/10">
             <Eq playing={playing} />
           </span>
-          <span className="hidden min-w-0 lg:block">
+          <span className="hidden min-w-0 whitespace-nowrap @min-[800px]:block">
             <span className="block font-mono text-[9px] uppercase leading-tight tracking-[0.18em] text-ink-faint">
               {playing ? "Now playing" : "Paused"} · {track + 1}/{TRACKS.length}
             </span>

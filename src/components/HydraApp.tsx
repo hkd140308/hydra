@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
 import { ArrowDown, ChevronRight, EyeOff } from "lucide-react";
@@ -76,9 +76,9 @@ function StarterCard({ title, prompt, color, onClick }: { title: string; prompt:
 }
 
 const PILLAR_LINE = {
-  research: "“Does practice testing beat rereading?” answered with the quote behind every claim",
-  workspace: "“Make my 10-day exam plan”: approve the steps, then watch it get done",
-  memory: "See, correct and wall off everything Hydra knows about you",
+  research: "Reports with a quote behind every claim",
+  workspace: "Approve a plan, then watch it get done",
+  memory: "See and correct what Hydra knows",
 } as const;
 
 function greeting() {
@@ -106,7 +106,9 @@ export default function HydraApp() {
   const [stuck, setStuck] = useState(true);
   const scroller = useRef<HTMLDivElement>(null);
   const mainRef = useRef<HTMLElement>(null);
-  const [compact, setCompact] = useState(false);
+  const orbLayer = useRef<HTMLDivElement>(null);
+  /** measured layout: page width, creature size on the home screen, top bar height, resting place while chatting */
+  const [box, setBox] = useState({ w: 0, home: 230, bar: 70, slotX: 0, slotY: 35 });
   const [orbReady, setOrbReady] = useState(false);
   // The welcome sequence plays on every visit (browsers only allow sound after a click).
   const [entered, setEntered] = useState(false);
@@ -142,12 +144,26 @@ export default function HydraApp() {
     if (!settings.introSeen) setEntered(false); // "Replay intro" in settings
   }, [settings.introSeen]);
 
-  // Narrow main column: float the mini orb just below the top bar instead of inside it.
-  useEffect(() => {
+  // Where the creature goes: under the top bar on the home screen, in the bar's free space while chatting.
+  useLayoutEffect(() => {
     const el = mainRef.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setCompact(e.contentRect.width < 820));
-    ro.observe(el);
+    const slot = document.getElementById("orb-slot");
+    const bar = slot?.parentElement;
+    if (!el || !slot || !bar) return;
+    const measure = () => {
+      const m = el.getBoundingClientRect(),
+        s = slot.getBoundingClientRect();
+      setBox({
+        w: m.width,
+        home: Math.round(Math.max(120, Math.min(250, m.width * 0.58, m.height * 0.3))),
+        bar: bar.offsetHeight,
+        slotX: s.left + s.width / 2 - m.left,
+        slotY: s.top + s.height / 2 - m.top,
+      });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    for (const x of [el, slot, bar]) ro.observe(x);
     return () => ro.disconnect();
   }, []);
 
@@ -165,6 +181,16 @@ export default function HydraApp() {
     if (el && stuck && messages.length) el.scrollTo({ top: el.scrollHeight, behavior: busy ? "auto" : "smooth" });
   }, [messages.length, lastLen, stuck, busy]);
 
+  // On the home screen the creature is part of the page: it scrolls away and slides under the top bar.
+  const placeOrb = useCallback(() => {
+    const layer = orbLayer.current;
+    if (!layer) return;
+    const y = hasMessages ? 0 : (scroller.current?.scrollTop ?? 0);
+    layer.style.transform = y ? `translateY(${-y}px)` : "";
+    layer.style.clipPath = y ? `inset(${box.bar + y}px 0 0 0)` : "";
+  }, [hasMessages, box.bar]);
+  useLayoutEffect(placeOrb, [placeOrb, view]);
+
   // A fresh (empty) conversation always starts at the top.
   useEffect(() => {
     if (!hasMessages) scroller.current?.scrollTo({ top: 0 });
@@ -173,6 +199,7 @@ export default function HydraApp() {
   const onScroll = () => {
     const el = scroller.current;
     if (!el) return;
+    placeOrb();
     setStuck(el.scrollHeight - el.scrollTop - el.clientHeight < 80);
   };
 
@@ -307,16 +334,15 @@ export default function HydraApp() {
         ) : (
           <>
         {/* The one orb: big on the welcome screen, compact while chatting */}
+        <div ref={orbLayer} className="pointer-events-none absolute inset-0 z-10" style={{ mixBlendMode: day ? "multiply" : "screen" }}>
         <motion.div
-          className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2"
-          style={{ ...(day ? { background: "#03131f", borderRadius: "50%", isolation: "isolate" } : { mixBlendMode: "screen" }), maskImage: `radial-gradient(circle closest-side at 50% 50%, #000 ${day ? 96 : 66}%, transparent 100%)`, WebkitMaskImage: `radial-gradient(circle closest-side at 50% 50%, #000 ${day ? 96 : 66}%, transparent 100%)` }}
+          className="absolute"
+          style={{ maskImage: "radial-gradient(circle closest-side at 50% 50%, #000 66%, transparent 100%)", WebkitMaskImage: "radial-gradient(circle closest-side at 50% 50%, #000 66%, transparent 100%)" }}
           initial={false}
           animate={
             hasMessages
-              ? compact
-                ? { top: 62, width: 52, height: 52, opacity: 1 }
-                : { top: 6, width: 64, height: 64, opacity: 1 }
-              : { top: 52, width: "min(38vmin, 270px)", height: "min(38vmin, 270px)", opacity: 1 }
+              ? { left: box.slotX - 28, top: box.slotY - 28, width: 56, height: 56 }
+              : { left: (box.w - box.home) / 2, top: box.bar, width: box.home, height: box.home }
           }
           transition={{ type: "spring", stiffness: 90, damping: 20 }}
         >
@@ -331,7 +357,10 @@ export default function HydraApp() {
               />
             )}
           </AnimatePresence>
-          {entered && <HydraOrb accent={personaColor} sparkles={!hasMessages} onReady={() => setOrbReady(true)} />}
+          {/* By day the glow is turned into ink: black becomes white, which multiplies away into the water. */}
+          <div className="h-full w-full" style={day ? { filter: "brightness(0.6) invert(1) hue-rotate(180deg) saturate(2.4)" } : undefined}>
+            {entered && <HydraOrb accent={personaColor} sparkles={!hasMessages} onReady={() => setOrbReady(true)} />}
+          </div>
           <AnimatePresence>
             {sleeping && (
               <motion.div className="pointer-events-none absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -350,13 +379,15 @@ export default function HydraApp() {
             )}
           </AnimatePresence>
         </motion.div>
+        </div>
         <AnimatePresence>
           {hasMessages && statusText && (
             <motion.div
               initial={{ opacity: 0, y: -4 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className={`shimmer pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 text-[10px] uppercase tracking-[0.3em] ${compact ? "top-[114px]" : "top-[70px]"}`}
+              style={{ top: box.bar + 6 }}
+              className="shimmer pointer-events-none absolute left-1/2 z-10 -translate-x-1/2 text-[10px] uppercase tracking-[0.3em]"
             >
               {statusText}
             </motion.div>
@@ -373,7 +404,7 @@ export default function HydraApp() {
           }}
         >
           {!hasMessages ? (
-            <div className="mx-auto flex min-h-full max-w-3xl flex-col items-center px-4 pb-6 pt-[calc(min(38vmin,270px)-14px)]">
+            <div className="mx-auto flex min-h-full max-w-3xl flex-col items-center px-4 pb-6" style={{ paddingTop: box.home + 6 }}>
               <div className="flex-1" />
               <motion.div
                 key={persona.id}
@@ -394,7 +425,7 @@ export default function HydraApp() {
                 {authReady && !user && (
                   <button
                     onClick={() => openAuth("signup")}
-                    className="mt-4 inline-flex items-center gap-2 rounded-full border border-glow/30 bg-glow/10 px-4 py-1.5 text-xs text-[var(--glow-soft)] transition hover:border-glow/60 hover:bg-glow/15"
+                    className="mt-4 inline-flex items-center gap-2 rounded-full border border-glow/30 lg:[@media(max-height:820px)]:hidden bg-glow/10 px-4 py-1.5 text-xs text-[var(--glow-soft)] transition hover:border-glow/60 hover:bg-glow/15"
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-glow shadow-[0_0_8px_var(--glow)]" />
                     Sign in to keep your chats on every device
@@ -438,7 +469,7 @@ export default function HydraApp() {
               </div>
             </div>
           ) : (
-            <div className={`mx-auto max-w-3xl space-y-6 px-4 pb-8 sm:px-6 ${compact ? "pt-24" : "pt-16"}`}>
+            <div className="mx-auto max-w-3xl space-y-6 px-4 pb-8 pt-14 sm:px-6">
               {messages.map((m, i) => (
                 <MessageItem
                   key={m.id}

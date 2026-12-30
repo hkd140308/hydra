@@ -96,7 +96,7 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
   };
 
   return (
-    <header className="relative z-30 flex items-center gap-1.5 px-2 py-3 sm:gap-2 sm:px-5">
+    <header className="@container relative z-30 flex items-center gap-1.5 px-2 py-3 sm:gap-2 sm:px-5">
       <button onClick={onMenu} className="tap flex items-center rounded-xl p-1.5 text-ink-dim hover:bg-white/5 lg:hidden" aria-label="Open menu">
         <Menu size={20} />
       </button>
@@ -114,8 +114,8 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
               {persona.emoji}
             </span>
             <span className="hidden text-left sm:block">
-              <span className="block font-display text-[13px] font-semibold leading-tight text-ink">{persona.name}</span>
-              <span className="block text-[10px] leading-tight text-ink-faint">{persona.title}</span>
+              <span className="block max-w-[120px] truncate font-display text-[13px] font-semibold leading-tight text-ink">{persona.name}</span>
+              <span className="hidden whitespace-nowrap text-[10px] leading-tight text-ink-faint @min-[800px]:block">{persona.title}</span>
             </span>
             <ChevronDown size={14} className={clsx("text-ink-faint transition", open && "rotate-180")} />
           </span>
@@ -227,7 +227,8 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
       </Dropdown>
       </div>
 
-      <div className="flex-1" />
+      {/* Hydra rests here while you chat, so it never covers a message. */}
+      <div id="orb-slot" className="min-w-14 flex-1 self-stretch" />
 
       <MusicPlayer />
 
