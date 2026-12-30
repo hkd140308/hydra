@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Brain, Plus, Trash2, X } from "lucide-react";
 import clsx from "clsx";
 import { useHydra } from "@/lib/store";
-import { addMemory, removeMemory } from "@/lib/memory";
+import { addMemory, forgetAllMemories, removeMemory } from "@/lib/memory";
 import HudCorners from "./fx/HudCorners";
 
 const NONE: never[] = [];
@@ -92,7 +92,7 @@ export default function MemoryDialog({ open, onClose }: { open: boolean; onClose
               </ul>
             )}
             {memories.length > 0 && (
-              <button onClick={() => confirm("Forget everything Hydra remembers about you?") && setSettings({ memories: [] })} className="mt-4 text-xs text-ink-faint hover:text-danger">
+              <button onClick={() => confirm("Forget everything Hydra remembers about you?") && forgetAllMemories()} className="mt-4 text-xs text-ink-faint hover:text-danger">
                 Forget everything
               </button>
             )}

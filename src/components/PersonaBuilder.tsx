@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Play, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import clsx from "clsx";
 import { uid, useHydra } from "@/lib/store";
+import { forget } from "@/lib/merge";
 import { PERSONA_COLORS, PERSONA_EMOJIS, PERSONA_TEMPLATES } from "@/lib/customPersonas";
 import { AI_VOICES } from "@/lib/voices";
 import { speak, stopSpeaking } from "@/lib/voice";
@@ -49,7 +50,7 @@ export default function PersonaBuilder({ open, editId, onClose }: { open: boolea
   const remove = () => {
     if (!existing || !confirm(`Delete ${existing.name}?`)) return;
     const st = useHydra.getState().settings;
-    setSettings({ customPersonas: list.filter((p) => p.id !== existing.id), ...(st.personaId === existing.id ? { personaId: "hydra" } : {}) });
+    setSettings({ customPersonas: list.filter((p) => p.id !== existing.id), forgotten: forget(st.forgotten, [existing.id]), ...(st.personaId === existing.id ? { personaId: "hydra" } : {}) });
     onClose();
   };
 

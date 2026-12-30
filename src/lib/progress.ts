@@ -1,6 +1,6 @@
 "use client";
 
-import { useHydra, today, type Progress } from "./store";
+import { dayKey, useHydra, today, type Progress } from "./store";
 import { toast } from "./toast";
 import { sfx } from "./sfx";
 import { reactCreature } from "./live";
@@ -19,9 +19,9 @@ export function streak(days: string[]): number {
   const set = new Set(days);
   const d = new Date();
   // today not studied yet: the streak is still alive from yesterday
-  if (!set.has(d.toISOString().slice(0, 10))) d.setDate(d.getDate() - 1);
+  if (!set.has(dayKey(d))) d.setDate(d.getDate() - 1);
   let n = 0;
-  while (set.has(d.toISOString().slice(0, 10))) {
+  while (set.has(dayKey(d))) {
     n += 1;
     d.setDate(d.getDate() - 1);
   }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useHydra, uid, type MemoryFact } from "./store";
+import { forget } from "./merge";
 import { toast } from "./toast";
 
 // Only ask the AI to look for facts when a message talks about the user (saves free quota).
@@ -28,7 +29,13 @@ export function addMemory(text: string) {
 }
 
 export function removeMemory(id: string) {
-  save((useHydra.getState().settings.memories ?? []).filter((m) => m.id !== id));
+  const s = useHydra.getState().settings;
+  useHydra.getState().setSettings({ memories: (s.memories ?? []).filter((m) => m.id !== id), forgotten: forget(s.forgotten, [id]) });
+}
+
+export function forgetAllMemories() {
+  const s = useHydra.getState().settings;
+  useHydra.getState().setSettings({ memories: [], forgotten: forget(s.forgotten, (s.memories ?? []).map((m) => m.id)) });
 }
 
 /** After a user message: maybe learn something about them. Fire-and-forget. */

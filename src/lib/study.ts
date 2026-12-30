@@ -1,7 +1,8 @@
 "use client";
 
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
+import { persist } from "zustand/middleware";
+import { batchedStorage } from "./storage";
 import { useHydra, uid, type Usage } from "./store";
 import { earn } from "./progress";
 import type { Language } from "./personas";
@@ -52,7 +53,7 @@ export const useStudy = create<StudyState>()(
         set((s) => ({ decks: s.decks.map((d) => (d.id === id ? { ...d, ...(typeof p === "function" ? p(d) : p) } : d)) })),
       remove: (id) => set((s) => ({ decks: s.decks.filter((d) => d.id !== id), activeId: s.activeId === id ? null : s.activeId })),
     }),
-    { name: "hydra-study-v1", storage: createJSONStorage(() => localStorage) },
+    { name: "hydra-study-v1", storage: batchedStorage() },
   ),
 );
 

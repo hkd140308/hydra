@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Activity, Battery, Brain, Cpu, Gauge, Info, Timer, X, Zap } from "lucide-react";
-import { useHydra, useActiveChat, today } from "@/lib/store";
+import { dayKey, useHydra, useActiveChat, today } from "@/lib/store";
 import { getHead } from "@/lib/models";
 import HudCorners from "./fx/HudCorners";
 import { useCountUp } from "./fx/fx";
@@ -255,7 +255,7 @@ export default function TokenHUD({ onClose }: { onClose?: () => void }) {
   const days = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
-    const k = d.toISOString().slice(0, 10);
+    const k = dayKey(d);
     const s = daily[k];
     return s ? s.prompt + s.completion : 0;
   });

@@ -1,7 +1,8 @@
 "use client";
 
 import { create } from "zustand";
-import { persist, createJSONStorage } from "zustand/middleware";
+import { persist } from "zustand/middleware";
+import { batchedStorage } from "./storage";
 import { DEFAULT_HEAD } from "./models";
 import type { Language } from "./personas";
 
@@ -61,6 +62,8 @@ export interface Message {
   createdAt: number;
   /** web search steps (sources) used for this answer */
   tools?: ToolStep[];
+  /** older messages that no longer fit and were not sent with this question */
+  dropped?: number;
   /** true while Hydra is searching the web */
   searching?: boolean;
   /** Council Mode: each head's answer + the judge's verdict in `content` */
@@ -135,6 +138,8 @@ export interface Settings {
   /** long-term memory about the user */
   memoryOn?: boolean;
   memories?: MemoryFact[];
+  /** ids of deleted memories and personas (stops other devices restoring them) */
+  forgotten?: string[];
   /** user-made personas */
   customPersonas?: CustomPersonaDef[];
   /** study XP, streak and badges */
@@ -169,7 +174,11 @@ interface State {
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
-export const today = () => new Date().toISOString().slice(0, 10);
+/** YYYY-MM-DD in the visitor's own timezone (UTC would end an Indian student's day at 5:30 am). */
+export const dayKey = (d: Date) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+export const today = () => dayKey(new Date());
 
 export const useHydra = create<State>()(
   persist(
@@ -264,7 +273,7 @@ export const useHydra = create<State>()(
     }),
     {
       name: "hydra-store-v1",
-      storage: createJSONStorage(() => localStorage),
+      storage: batchedStorage(),
       partialize: (s) => ({ chats: s.chats, activeId: s.activeId, settings: s.settings, daily: s.daily }),
     },
   ),

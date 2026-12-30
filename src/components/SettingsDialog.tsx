@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Cpu, Play, RotateCcw, Sparkles, Trash2, Volume2, X } from "lucide-react";
 import clsx from "clsx";
 import { useHydra } from "@/lib/store";
+import { useAuth } from "@/lib/auth";
 import { allPersonas } from "@/lib/personas";
 import { AI_VOICES } from "@/lib/voices";
 import { ThemeCards } from "./ThemePicker";
@@ -25,6 +26,7 @@ function Toggle({ on, onChange, label, sub }: { on: boolean; onChange: (v: boole
 }
 
 export default function SettingsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const user = useAuth((s) => s.user);
   const settings = useHydra((s) => s.settings);
   const setSettings = useHydra((s) => s.setSettings);
   const [deviceVoices, setDeviceVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -236,7 +238,7 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
               </button>
               <button
                 onClick={() => {
-                  if (confirm("Delete all chats on this device?")) useHydra.setState({ chats: [], activeId: null });
+                  if (confirm(user ? "Delete all chats from your account, on every device? This can't be undone." : "Delete all chats on this device? This can't be undone.")) useHydra.setState({ chats: [], activeId: null });
                 }}
                 className="flex items-center gap-2 rounded-xl border border-danger/30 px-3 py-2 text-sm text-[#ffb3c1] hover:bg-danger/10"
               >

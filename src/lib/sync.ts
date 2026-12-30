@@ -5,6 +5,8 @@ import { useHydra, type Chat, type DayStat, type Settings } from "./store";
 import { useLive } from "./live";
 import { useAuth } from "./auth";
 import { useStudy, type Deck } from "./study";
+import { flushStorage } from "./storage";
+import { deletedElsewhere, mergeSettings, withoutPersonalData, type SyncRecord } from "./merge";
 
 interface ChatRow {
   id: string;
@@ -34,7 +36,7 @@ const fromRow = (r: ChatRow): Chat => ({
 });
 
 /** Settings that follow you across devices (device-specific ones stay local). */
-type SyncedSettings = Pick<Settings, "headId" | "auto" | "web" | "council" | "theme" | "memoryOn" | "memories" | "customPersonas" | "progress" | "personaId" | "lang" | "voiceEngine" | "aiVoice" | "rate" | "autoSpeak" | "sound">;
+type SyncedSettings = Pick<Settings, "headId" | "auto" | "web" | "council" | "theme" | "memoryOn" | "memories" | "forgotten" | "customPersonas" | "progress" | "personaId" | "lang" | "voiceEngine" | "aiVoice" | "rate" | "autoSpeak" | "sound">;
 const pickSettings = (s: Settings): SyncedSettings => ({
   headId: s.headId,
   auto: s.auto,
@@ -43,6 +45,7 @@ const pickSettings = (s: Settings): SyncedSettings => ({
   theme: s.theme,
   memoryOn: s.memoryOn,
   memories: s.memories,
+  forgotten: s.forgotten,
   customPersonas: s.customPersonas,
   progress: s.progress,
   personaId: s.personaId,
@@ -89,7 +92,7 @@ async function flushDecks() {
 }
 
 /** Merge the account's study packs with this device's. Missing table = study sync stays off. */
-async function pullDecks() {
+async function pullDecks(uid: string, last: SyncRecord | null) {
   const { data, error } = await supabase().from("study_decks").select("id,deck").order("updated_at", { ascending: false });
   if (error) {
     decksEnabled = false;
@@ -104,7 +107,10 @@ async function pullDecks() {
     syncedDecks.set(row.id, row.deck);
   }
   // This device's packs (e.g. made as a guest) join the account.
-  for (const d of useStudy.getState().decks) if (!byId.has(d.id) || !deckBusy(d)) byId.set(d.id, d);
+  for (const d of useStudy.getState().decks) {
+    if (!byId.has(d.id) && deletedElsewhere({ id: d.id, updatedAt: d.createdAt }, uid, last)) continue;
+    if (!byId.has(d.id) || !deckBusy(d)) byId.set(d.id, d);
+  }
   const merged = [...byId.values()].sort((a, b) => b.createdAt - a.createdAt);
   const active = useStudy.getState().activeId;
   useStudy.setState({ decks: merged, activeId: merged.some((d) => d.id === active) ? active : null });
@@ -150,6 +156,7 @@ async function flush() {
       syncedDaily = daily;
     }
     await flushDecks();
+    rememberSync();
     useAuth.setState({ syncError: null });
   } catch (e) {
     setError(e);
@@ -162,28 +169,55 @@ function schedule(ms = 1200) {
   timer = setTimeout(flush, ms);
 }
 
-function unionById<T extends { id: string }>(a: T[] = [], b: T[] = []): T[] {
-  const m = new Map<string, T>();
-  for (const x of [...a, ...b]) m.set(x.id, x);
-  return [...m.values()];
+// ── whose data is on this device ──
+const OWNER_KEY = "hydra-owner-v1";
+const SEEN_KEY = "hydra-synced-v1";
+
+const readLocal = (k: string) => {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+};
+const writeLocal = (k: string, v: string | null) => {
+  try {
+    if (v === null) localStorage.removeItem(k);
+    else localStorage.setItem(k, v);
+  } catch {}
+};
+
+function lastSync(): SyncRecord | null {
+  try {
+    const r = JSON.parse(readLocal(SEEN_KEY) ?? "null") as SyncRecord | null;
+    return r && Array.isArray(r.ids) ? r : null;
+  } catch {
+    return null;
+  }
 }
 
-function mergeSettings(local: Settings, remote: Partial<SyncedSettings>): Settings {
-  const out = { ...local, ...remote } as Settings;
-  out.memories = unionById(remote.memories, local.memories);
-  out.customPersonas = unionById(remote.customPersonas, local.customPersonas);
-  const a = local.progress, b = remote.progress;
-  if (a && b) {
-    const best = a.xp >= b.xp ? a : b;
-    out.progress = { ...best, days: [...new Set([...a.days, ...b.days])].sort(), badges: { ...a.badges, ...b.badges } };
-  } else out.progress = a ?? b;
-  return out;
+function rememberSync() {
+  if (userId) writeLocal(SEEN_KEY, JSON.stringify({ uid: userId, at: Date.now(), ids: [...synced.keys(), ...syncedDecks.keys()] } satisfies SyncRecord));
+}
+
+/** Remove one person's chats, study packs, memories, personas and progress from this device. */
+function clearPersonalData() {
+  useHydra.setState((s) => ({ chats: [], activeId: null, daily: {}, settings: withoutPersonalData(s.settings) }));
+  useStudy.setState({ decks: [], activeId: null });
+  writeLocal(OWNER_KEY, null);
+  writeLocal(SEEN_KEY, null);
+  flushStorage();
 }
 
 /** Pull the account's chats, merge with this device's chats, then keep both in sync. */
 export async function startSync(uid: string) {
   if (userId === uid) return;
   await stopSync({ clearLocal: false });
+  // Data left behind by a different account (expired session, switched user) must never merge into this one.
+  const owner = readLocal(OWNER_KEY);
+  if (owner && owner !== uid) clearPersonalData();
+  writeLocal(OWNER_KEY, uid);
+  const last = lastSync();
   userId = uid;
   useAuth.setState({ syncing: true, syncError: null });
   const sb = supabase();
@@ -208,6 +242,7 @@ export async function startSync(uid: string) {
     // Local chats (e.g. made as a guest) join the account; the newer copy wins.
     for (const c of st.chats) {
       const r = byId.get(c.id);
+      if (!r && deletedElsewhere(c, uid, last)) continue;
       if (!r || c.updatedAt > r.updatedAt) byId.set(c.id, c);
     }
     const merged = [...byId.values()].sort((a, b) => b.updatedAt - a.updatedAt);
@@ -235,7 +270,7 @@ export async function startSync(uid: string) {
     });
     syncedSettings = null; // force one push of the merged settings
     syncedDaily = null;
-    await pullDecks();
+    await pullDecks(uid, last);
 
     unsub = useHydra.subscribe((s, prev) => {
       if (s.chats !== prev.chats || s.settings !== prev.settings || s.daily !== prev.daily) schedule();
@@ -275,9 +310,6 @@ export async function stopSync({ clearLocal }: { clearLocal: boolean }) {
   syncedDaily = null;
   syncedDecks = new Map();
   decksEnabled = false;
-  // On a shared device, signing out removes this account's chats and study packs from the screen.
-  if (clearLocal) {
-    useHydra.setState({ chats: [], activeId: null, daily: {} });
-    useStudy.setState({ decks: [], activeId: null });
-  }
+  // On a shared device, signing out removes everything personal, including memories.
+  if (clearLocal) clearPersonalData();
 }

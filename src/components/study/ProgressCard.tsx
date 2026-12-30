@@ -1,5 +1,6 @@
 "use client";
 
+import { dayKey } from "@/lib/store";
 import { useState } from "react";
 import { motion } from "framer-motion";
 import clsx from "clsx";
@@ -17,7 +18,7 @@ export default function ProgressCard() {
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
-    const k = d.toISOString().slice(0, 10);
+    const k = dayKey(d);
     return { k, on: p.days.includes(k), label: d.toLocaleDateString("en", { weekday: "narrow" }) };
   });
   const earned = BADGES.filter((b) => p.badges[b.id]);
