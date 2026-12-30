@@ -68,6 +68,8 @@ export interface Message {
   searching?: boolean;
   /** Council Mode: each head's answer + the judge's verdict in `content` */
   council?: Council;
+  /** memories shown to the head for this answer */
+  memories?: { id: string; text: string }[];
 }
 
 export interface Chat {
@@ -77,6 +79,10 @@ export interface Chat {
   createdAt: number;
   updatedAt: number;
   messages: Message[];
+  /** never saved, synced, or used for memory */
+  private?: boolean;
+  /** which memory space this chat may use besides General */
+  space?: string;
 }
 
 export interface DayStat {
@@ -86,10 +92,21 @@ export interface DayStat {
   messages: number;
 }
 
+export type MemoryKind = "person" | "project" | "deadline" | "preference" | "fact";
+
 export interface MemoryFact {
   id: string;
   text: string;
   createdAt: number;
+  /** set when edited; the newer copy wins when devices disagree */
+  updatedAt?: number;
+  /** missing on older memories: worked out from the text */
+  kind?: MemoryKind;
+  /** missing = "General" */
+  space?: string;
+  pinned?: boolean;
+  /** where it came from */
+  from?: { chatId?: string; label: string };
 }
 
 export interface CustomPersonaDef {
@@ -140,12 +157,19 @@ export interface Settings {
   memories?: MemoryFact[];
   /** ids of deleted memories and personas (stops other devices restoring them) */
   forgotten?: string[];
+  /** memory spaces the user made, and the one new chats use */
+  spaces?: string[];
+  space?: string;
   /** user-made personas */
   customPersonas?: CustomPersonaDef[];
   /** study XP, streak and badges */
   progress?: Progress;
   /** colour skin */
   theme?: "abyss" | "neon" | "gold" | "crimson";
+  /** night (missing = night), day, or follow the device */
+  mode?: "night" | "day" | "auto";
+  /** first-visit questions answered */
+  onboarded?: boolean;
   /** a soft sound on every button tap (undefined = on) */
   tapSounds?: boolean;
   introSeen: boolean;
@@ -160,7 +184,7 @@ interface State {
   limits: Limits | null;
   daily: Record<string, DayStat>;
 
-  newChat: () => string;
+  newChat: (opts?: { private?: boolean }) => string;
   setActive: (id: string | null) => void;
   deleteChat: (id: string) => void;
   renameChat: (id: string, title: string) => void;
@@ -203,12 +227,12 @@ export const useHydra = create<State>()(
       limits: null,
       daily: {},
 
-      newChat: () => {
+      newChat: (opts) => {
         const id = uid();
         const now = Date.now();
         set((s) => ({
           chats: [
-            { id, title: "New conversation", personaId: s.settings.personaId, createdAt: now, updatedAt: now, messages: [] },
+            { id, title: "New conversation", personaId: s.settings.personaId, createdAt: now, updatedAt: now, messages: [], space: s.settings.space, ...(opts?.private ? { private: true } : {}) },
             ...s.chats,
           ],
           activeId: id,
@@ -274,7 +298,7 @@ export const useHydra = create<State>()(
     {
       name: "hydra-store-v1",
       storage: batchedStorage(),
-      partialize: (s) => ({ chats: s.chats, activeId: s.activeId, settings: s.settings, daily: s.daily }),
+      partialize: (s) => ({ chats: s.chats.some((c) => c.private) ? s.chats.filter((c) => !c.private) : s.chats, activeId: s.activeId, settings: s.settings, daily: s.daily }),
     },
   ),
 );

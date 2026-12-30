@@ -143,13 +143,14 @@ onmessage = async (e) => {
     postMessage({ id, type: "done" });
   } catch (err) {
     postMessage({ id, type: "err", text: String(err && err.message || err) });
-    postMessage({ id, type: "done" });
+    postMessage({ id, type: "done", text: "failed" });
   }
 };`;
 
 let worker: Worker | null = null;
 let runId = 0;
 
+/** Calls back with output as it comes. "done" carries "failed" if the script raised an error or timed out. */
 export function runPython(code: string, on: (type: "status" | "out" | "err" | "done", text: string) => void, timeoutMs = 30_000) {
   if (!worker) worker = new Worker(URL.createObjectURL(new Blob([WORKER], { type: "text/javascript" })));
   const id = ++runId;
@@ -161,7 +162,7 @@ export function runPython(code: string, on: (type: "status" | "out" | "err" | "d
     w.terminate();
     worker = null; // next run starts a fresh Python
     on("err", `Stopped after ${timeoutMs / 1000}s (infinite loop or waiting for input()?)`);
-    on("done", "");
+    on("done", "failed");
   }, timeoutMs);
   const handler = (e: MessageEvent) => {
     if (e.data.id !== id || finished) return;

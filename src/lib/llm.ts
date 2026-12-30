@@ -98,7 +98,7 @@ function readLimits(h: Headers): Limits {
   };
 }
 
-function toolStep(t: Record<string, unknown>): ToolStep | null {
+export function toolStep(t: Record<string, unknown>): ToolStep | null {
   const type = String(t.type ?? "");
   const kind = type === "browser_search" ? "search" : type === "browser.open" ? "open" : type === "browser.find" ? "find" : null;
   if (!kind) return null;

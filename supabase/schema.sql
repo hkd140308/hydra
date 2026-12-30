@@ -110,3 +110,28 @@ as $$
 $$;
 revoke all on function public.get_shared_answer(uuid) from public;
 grant execute on function public.get_shared_answer(uuid) to anon, authenticated;
+
+-- ════════════════ v3 (Hydra 2.0): Research Lab, Workspace and Canvas ════════════════
+
+-- One row per research project, mission or document. Adds a table only; nothing above changes.
+create table if not exists public.lab_items (
+  id          text primary key,
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  kind        text not null check (kind in ('research', 'mission', 'doc')),
+  item        jsonb not null check (pg_column_size(item) < 2000000),
+  created_at  timestamptz not null default now(),
+  updated_at  timestamptz not null default now()
+);
+create index if not exists lab_items_user_idx on public.lab_items (user_id, updated_at desc);
+alter table public.lab_items enable row level security;
+
+drop policy if exists "own lab: select" on public.lab_items;
+drop policy if exists "own lab: insert" on public.lab_items;
+drop policy if exists "own lab: update" on public.lab_items;
+drop policy if exists "own lab: delete" on public.lab_items;
+create policy "own lab: select" on public.lab_items for select to authenticated using ((select auth.uid()) = user_id);
+create policy "own lab: insert" on public.lab_items for insert to authenticated with check ((select auth.uid()) = user_id);
+create policy "own lab: update" on public.lab_items for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+create policy "own lab: delete" on public.lab_items for delete to authenticated using ((select auth.uid()) = user_id);
+revoke all on public.lab_items from anon;
+grant select, insert, update, delete on public.lab_items to authenticated;

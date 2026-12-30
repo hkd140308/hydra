@@ -15,6 +15,15 @@ export interface MapNode {
   children?: MapNode[];
 }
 
+export interface TeachBack {
+  at: number;
+  score: number;
+  got: string[];
+  missed: string[];
+  wrong: { said: string; actually: string }[];
+  next: string;
+}
+
 export interface Deck {
   id: string;
   title: string;
@@ -31,6 +40,10 @@ export interface Deck {
   mindmap?: MapNode;
   known?: number[]; // flashcard indexes marked "got it"
   bestScore?: number; // best quiz %
+  /** exam date, YYYY-MM-DD */
+  examOn?: string;
+  /** "teach it back" attempts, newest last */
+  teach?: TeachBack[];
 }
 
 interface StudyState {
@@ -57,11 +70,7 @@ export const useStudy = create<StudyState>()(
   ),
 );
 
-/** Which screen the main area shows. */
-export const useView = create<{ view: "chat" | "study"; setView: (v: "chat" | "study") => void }>((set) => ({
-  view: "chat",
-  setView: (view) => set({ view }),
-}));
+export { useView } from "./view";
 
 // ───────────────────────── reading files ─────────────────────────
 
@@ -264,6 +273,14 @@ export async function runSection(id: string, key: SectionKey, count?: number) {
       errors: { ...x.errors, [key]: e instanceof Error ? e.message : "Failed" },
     }));
   }
+}
+
+/** Mark the learner's own explanation against the pack's material. */
+export async function teachBack(id: string, explanation: string): Promise<void> {
+  const d = useStudy.getState().decks.find((x) => x.id === id);
+  if (!d) return;
+  const data = await api({ action: "teachback", material: d.summary?.summary ?? d.material, explanation, title: d.title, lang: d.lang });
+  useStudy.getState().patch(id, (x) => ({ teach: [...(x.teach ?? []), { at: Date.now(), ...data }].slice(-10) }));
 }
 
 /** Live progress text while a pack is being built. */

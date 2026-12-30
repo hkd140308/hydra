@@ -30,6 +30,23 @@ const STUDY = {
   root: { label: "Mock topic", children: [{ label: "Branch A", children: [{ label: "Leaf 1" }] }, { label: "Branch B", children: [{ label: "Leaf 2" }] }] },
 };
 
+// Research Lab and Workspace steps, chosen by what the system prompt asks for.
+const QUOTE = "Practice testing improved final exam scores by about half a letter grade in the students who used it";
+const PAGE_TEXT = `Study methods compared. ${"Background text about the study design and the students who took part. ".repeat(12)}${QUOTE}. More text follows here.`;
+const LAB = [
+  [/You plan web research/, () => ({ questions: ["What does research say about practice testing?", "How large is the effect on exam scores?", "What evidence is there against it?"] })],
+  [/strict fact checker/, (ask) => ({ verdicts: [...ask.matchAll(/ITEM (\d+)/g)].map((m, i) => ({ n: Number(m[1]), verdict: i % 3 === 1 ? "partly" : "supported", why: "Mock check of the quote." })) })],
+  [/You write short research reports/, (ask) => { const n = [...ask.matchAll(/^\[(\d+)\]/gm)].map((m) => m[1]); return `Practice testing helps most students remember more [${n[0]}].\n\n### What the studies found\n\n- Scores rose by about half a letter grade in one group [${n.at(-1)}].\n- This sentence has no citation at all so the audit should flag it.\n\n### What this doesn't settle\n\nIt is unclear how long the effect lasts [${n[0]}].`; }],
+  [/You plan work for an AI assistant/, () => ({ title: "Exam revision kit", note: "", steps: [{ title: "Check what Hydra knows", tool: "recall", input: "exam dates" }, { title: "Find proven study methods", tool: "search", input: "evidence-based study methods" }, { title: "Work out hours per day", tool: "python", input: "split 30 hours over 10 days" }, { title: "Write the revision plan", tool: "write", input: "a one-page plan" }] })],
+  [/Search the live web and report/, () => "Practice testing works well ([Study methods](https://example.org/methods))."],
+  [/You write finished documents/, () => "# Revision plan\n\nThree hours a day for ten days.\n\n## Week one\n\n- Practice testing daily\n\n## Week two\n\n- Mixed papers"],
+  [/Write one short Python 3 script/, () => ({ code: "hours = 30\ndays = 10\nprint(f'{hours/days:.1f} hours a day')", explain: "Splits the hours evenly." })],
+  [/You edit one part of a document/, () => "## Week one\n\n- Practice testing every morning"],
+  [/Compare answers to the same question/, () => ({ agree: ["All heads say it depends on the goal."], disagree: [{ topic: "Which to learn first", positions: [{ head: "leviathan", says: "Start with Python." }, { head: "viper", says: "Start with JavaScript." }] }] })],
+  [/explained this topic from memory/, () => ({ score: 62, got: ["The main idea"], missed: ["The second branch"], wrong: [{ said: "It is always true", actually: "It has exceptions" }], next: "Reread the second section and try again." })],
+];
+let searches = 0;
+
 http
   .createServer(async (req, res) => {
     if (req.method !== "POST") return res.end("mock Groq is running");
@@ -40,6 +57,22 @@ http
     const body = JSON.parse(Buffer.from(raw, "latin1").toString("utf8"));
     const ask = String(body.messages.at(-1).content);
     if (!body.stream) {
+      const sys = String(body.messages[0].content);
+      if (/limit-me/.test(ask)) return res.writeHead(429, { "content-type": "application/json", "retry-after": "2" }).end(JSON.stringify({ error: { message: "Rate limit in organization `org_TEST`" } }));
+      await sleep(250);
+      if (/You collect evidence/.test(sys)) {
+        const k = ++searches;
+        const claims = [
+          { claim: `Practice testing raised exam scores in study ${k}.`, quote: QUOTE, url: `https://example.org/study-${k}`, title: `Study ${k}`, date: "2025-03-01" },
+          { claim: `A made-up finding number ${k}.`, quote: "These words were never on the page that was opened", url: `https://example.org/study-${k}`, title: `Study ${k}`, date: "" },
+        ];
+        return json(res, { choices: [{ message: { content: JSON.stringify({ claims }), executed_tools: [{ index: 0, type: "browser_search", arguments: '{"query":"practice testing"}', search_results: { results: [{ url: `https://example.org/study-${k}`, title: `Study ${k}`, content: "snippet" }] } }, { index: 1, type: "browser.open", output: PAGE_TEXT, search_results: { results: [{ url: `https://example.org/study-${k}`, title: `Study ${k}` }] } }] } }], usage: { prompt_tokens: 900, completion_tokens: 120 } });
+      }
+      const lab = LAB.find(([re]) => re.test(sys));
+      if (lab) {
+        const out = lab[1](ask);
+        return json(res, { choices: [{ message: { content: typeof out === "string" ? out : JSON.stringify(out) } }], usage: { prompt_tokens: 500, completion_tokens: 80 } });
+      }
       if (/exam prep/.test(String(body.messages[0].content))) return json(res, { choices: [{ message: { content: JSON.stringify(STUDY) } }], usage: {} });
       return json(res, { choices: [{ message: { content: JSON.stringify({ facts: /\bmy\b|\bI\b/.test(ask) ? ["User has a DSA exam on Monday."] : [], replaces: [] }) } }], usage: {} });
     }

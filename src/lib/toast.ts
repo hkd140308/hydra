@@ -7,6 +7,8 @@ export interface Toast {
   icon: string;
   title: string;
   body?: string;
+  /** a button on the toast, e.g. Undo */
+  action?: { label: string; run: () => void };
   kind?: "xp" | "badge" | "memory" | "info";
 }
 

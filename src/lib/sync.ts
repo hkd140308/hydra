@@ -5,6 +5,7 @@ import { useHydra, type Chat, type DayStat, type Settings } from "./store";
 import { useLive } from "./live";
 import { useAuth } from "./auth";
 import { useStudy, type Deck } from "./study";
+import { isBusy, settle, useLab, type LabItem } from "./lab";
 import { flushStorage } from "./storage";
 import { deletedElsewhere, mergeSettings, withoutPersonalData, type SyncRecord } from "./merge";
 
@@ -36,7 +37,7 @@ const fromRow = (r: ChatRow): Chat => ({
 });
 
 /** Settings that follow you across devices (device-specific ones stay local). */
-type SyncedSettings = Pick<Settings, "headId" | "auto" | "web" | "council" | "theme" | "memoryOn" | "memories" | "forgotten" | "customPersonas" | "progress" | "personaId" | "lang" | "voiceEngine" | "aiVoice" | "rate" | "autoSpeak" | "sound">;
+type SyncedSettings = Pick<Settings, "headId" | "auto" | "web" | "council" | "theme" | "memoryOn" | "memories" | "spaces" | "space" | "forgotten" | "customPersonas" | "progress" | "personaId" | "lang" | "voiceEngine" | "aiVoice" | "rate" | "autoSpeak" | "sound">;
 const pickSettings = (s: Settings): SyncedSettings => ({
   headId: s.headId,
   auto: s.auto,
@@ -45,6 +46,8 @@ const pickSettings = (s: Settings): SyncedSettings => ({
   theme: s.theme,
   memoryOn: s.memoryOn,
   memories: s.memories,
+  spaces: s.spaces,
+  space: s.space,
   forgotten: s.forgotten,
   customPersonas: s.customPersonas,
   progress: s.progress,
@@ -67,6 +70,9 @@ let syncedDaily: Record<string, DayStat> | null = null;
 // Study packs: last version the server has, and whether the table exists yet.
 let syncedDecks = new Map<string, Deck>();
 let decksEnabled = false;
+// Research, missions and Canvas documents share one table; the same rules apply.
+let syncedItems = new Map<string, LabItem>();
+let itemsEnabled = false;
 
 const deckBusy = (d: Deck) => Object.values(d.status).some((x) => x === "pending");
 
@@ -116,6 +122,58 @@ async function pullDecks(uid: string, last: SyncRecord | null) {
   useStudy.setState({ decks: merged, activeId: merged.some((d) => d.id === active) ? active : null });
 }
 
+async function flushItems() {
+  if (!userId || !itemsEnabled) return;
+  const sb = supabase();
+  const { items } = useLab.getState();
+  const dirty = items.filter((i) => !isBusy(i) && syncedItems.get(i.id) !== i);
+  const live = new Set(items.map((i) => i.id));
+  const removed = [...syncedItems.keys()].filter((id) => !live.has(id));
+  if (dirty.length) {
+    const { error } = await sb
+      .from("lab_items")
+      .upsert(dirty.map((i) => ({ id: i.id, kind: i.kind, item: i, updated_at: new Date(i.updatedAt).toISOString() })), { onConflict: "id" });
+    if (error) throw error;
+    dirty.forEach((i) => syncedItems.set(i.id, i));
+  }
+  if (removed.length) {
+    const { error } = await sb.from("lab_items").delete().in("id", removed);
+    if (error) throw error;
+    removed.forEach((id) => syncedItems.delete(id));
+  }
+}
+
+/** Merge the account's research, missions and documents with this device's; the newer copy wins. */
+async function pullItems(uid: string, last: SyncRecord | null) {
+  const { data, error } = await supabase().from("lab_items").select("id,item").order("updated_at", { ascending: false });
+  if (userId !== uid) return;
+  if (error) {
+    itemsEnabled = false;
+    console.warn("Hydra research and workspace sync off:", error.message);
+    return;
+  }
+  itemsEnabled = true;
+  syncedItems = new Map();
+  const byId = new Map<string, LabItem>();
+  for (const row of data as { id: string; item: LabItem }[]) {
+    const item = settle(row.item);
+    byId.set(row.id, item);
+    syncedItems.set(row.id, item);
+  }
+  for (const i of useLab.getState().items) {
+    const r = byId.get(i.id);
+    // Work saved here before the table existed was never on the server, so it can't have been deleted there.
+    if (!r && deletedElsewhere(i, uid, last)) continue;
+    if (!r || i.updatedAt > r.updatedAt || isBusy(i)) byId.set(i.id, i);
+  }
+  const { activeResearch, activeMission } = useLab.getState();
+  useLab.setState({
+    items: [...byId.values()].sort((a, b) => b.updatedAt - a.updatedAt),
+    activeResearch: activeResearch && byId.has(activeResearch) ? activeResearch : null,
+    activeMission: activeMission && byId.has(activeMission) ? activeMission : null,
+  });
+}
+
 function setError(e: unknown) {
   const msg = e instanceof Error ? e.message : typeof e === "object" && e && "message" in e ? String((e as { message: string }).message) : String(e);
   console.warn("Hydra sync:", msg);
@@ -132,7 +190,7 @@ async function flush() {
   const { chats, settings, daily } = useHydra.getState();
   const streaming = useLive.getState().streamingChatId;
 
-  const dirty = chats.filter((c) => c.messages.length > 0 && c.id !== streaming && synced.get(c.id) !== c);
+  const dirty = chats.filter((c) => c.messages.length > 0 && !c.private && c.id !== streaming && synced.get(c.id) !== c);
   const liveIds = new Set(chats.map((c) => c.id));
   const removed = [...synced.keys()].filter((id) => !liveIds.has(id));
 
@@ -156,6 +214,7 @@ async function flush() {
       syncedDaily = daily;
     }
     await flushDecks();
+    await flushItems();
     rememberSync();
     useAuth.setState({ syncError: null });
   } catch (e) {
@@ -197,16 +256,32 @@ function lastSync(): SyncRecord | null {
 }
 
 function rememberSync() {
-  if (userId) writeLocal(SEEN_KEY, JSON.stringify({ uid: userId, at: Date.now(), ids: [...synced.keys(), ...syncedDecks.keys()] } satisfies SyncRecord));
+  if (userId) writeLocal(SEEN_KEY, JSON.stringify({ uid: userId, at: Date.now(), ids: [...synced.keys(), ...syncedDecks.keys(), ...syncedItems.keys()] } satisfies SyncRecord));
 }
 
-/** Remove one person's chats, study packs, memories, personas and progress from this device. */
+/** Remove one person's chats, study packs, research, missions, documents, memories, personas and progress from this device. */
 function clearPersonalData() {
   useHydra.setState((s) => ({ chats: [], activeId: null, daily: {}, settings: withoutPersonalData(s.settings) }));
   useStudy.setState({ decks: [], activeId: null });
+  useLab.setState({ items: [], activeResearch: null, activeMission: null });
   writeLocal(OWNER_KEY, null);
   writeLocal(SEEN_KEY, null);
   flushStorage();
+}
+
+/**
+ * Erase everything the person made, here and (when signed in) in their account: the normal sync then
+ * deletes the cloud copies. The sign-in itself stays, because only the server can remove that.
+ */
+export async function eraseEverything() {
+  useHydra.setState((s) => ({ chats: [], activeId: null, daily: {}, settings: { ...withoutPersonalData(s.settings), forgotten: s.settings.forgotten } }));
+  useStudy.setState({ decks: [], activeId: null });
+  useLab.setState({ items: [], activeResearch: null, activeMission: null });
+  flushStorage();
+  if (!userId) return;
+  if (timer) clearTimeout(timer);
+  await flush();
+  if (useAuth.getState().syncError) throw new Error("Erased here, but the cloud copy isn't gone yet. Keep Hydra open; it will retry.");
 }
 
 /** Pull the account's chats, merge with this device's chats, then keep both in sync. */
@@ -271,6 +346,7 @@ export async function startSync(uid: string) {
     syncedSettings = null; // force one push of the merged settings
     syncedDaily = null;
     await pullDecks(uid, last);
+    await pullItems(uid, last);
 
     unsub = useHydra.subscribe((s, prev) => {
       if (s.chats !== prev.chats || s.settings !== prev.settings || s.daily !== prev.daily) schedule();
@@ -282,11 +358,15 @@ export async function startSync(uid: string) {
     const unsubStudy = useStudy.subscribe((s, prev) => {
       if (s.decks !== prev.decks) schedule();
     });
+    const unsubLab = useLab.subscribe((s, prev) => {
+      if (s.items !== prev.items) schedule();
+    });
     const u = unsub;
     unsub = () => {
       u();
       unsubLive();
       unsubStudy();
+      unsubLab();
     };
     schedule(200);
   } catch (e) {
@@ -310,6 +390,8 @@ export async function stopSync({ clearLocal }: { clearLocal: boolean }) {
   syncedDaily = null;
   syncedDecks = new Map();
   decksEnabled = false;
+  syncedItems = new Map();
+  itemsEnabled = false;
   // On a shared device, signing out removes everything personal, including memories.
   if (clearLocal) clearPersonalData();
 }

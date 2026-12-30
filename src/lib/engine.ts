@@ -7,7 +7,7 @@ import { sfx } from "./sfx";
 import { HEADS } from "./models";
 import { councilSetting } from "./store";
 import { needsCouncil } from "./autoCouncil";
-import { maybeRemember, memoryFacts } from "./memory";
+import { maybeRemember, memoriesFor } from "./memory";
 import { reactCreature } from "./live";
 
 /** For a user-made persona, send its description so the server can play it. */
@@ -32,6 +32,7 @@ export function useChatEngine() {
     const lastUser = [...chat.messages].reverse().find((m) => m.role === "user")?.content ?? "";
     // Voice calls always use one head: a debate would be too slow for a conversation.
     const councilOn = !opts.voice && (mode === "on" || (mode === "auto" && needsCouncil(lastUser)));
+    const memories = memoriesFor(lastUser, chat);
     const now = Date.now();
     const reply: Message = {
       id: uid(),
@@ -39,6 +40,7 @@ export function useChatEngine() {
       content: "",
       reasoning: "",
       createdAt: now,
+      ...(memories.length ? { memories: memories.map(({ id, text }) => ({ id, text })) } : {}),
       ...(councilOn
         ? {
             council: {
@@ -111,7 +113,7 @@ export function useChatEngine() {
           headId: st.settings.headId,
           personaId: chat.personaId,
           persona: customPersonaPayload(chat.personaId),
-          memory: memoryFacts(),
+          memory: memories.map((m) => m.text),
           lang: st.settings.lang,
           auto: st.settings.auto,
           web: st.settings.web !== false,
@@ -242,7 +244,7 @@ export function useChatEngine() {
       st.addMessage(chatId, { id: uid(), role: "user", content: text, createdAt: Date.now() });
       if (!opts.voice) sfx("send");
       reactCreature("nod");
-      void maybeRemember(text);
+      void maybeRemember(text, useHydra.getState().chats.find((c) => c.id === chatId));
       return run(chatId, opts);
     },
     [run],

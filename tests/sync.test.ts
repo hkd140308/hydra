@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // A tiny in-memory Supabase with per-user rows, standing in for row-level security.
-const h = vi.hoisted(() => ({ uid: "", db: { chats: {}, user_settings: {}, study_decks: {} } as Record<string, Record<string, Record<string, unknown>[]>> }));
+const h = vi.hoisted(() => ({ uid: "", db: { chats: {}, user_settings: {}, study_decks: {}, lab_items: {} } as Record<string, Record<string, Record<string, unknown>[]>> }));
 vi.mock("@/lib/supabase", () => ({
   enabledProviders: async () => ({}),
   supabase: () => ({
@@ -25,7 +25,8 @@ vi.stubGlobal("localStorage", { getItem: (k: string) => disk.get(k) ?? null, set
 
 const { useHydra } = await import("@/lib/store");
 const { useStudy } = await import("@/lib/study");
-const { startSync, stopSync } = await import("@/lib/sync");
+const { createDoc, useLab } = await import("@/lib/lab");
+const { eraseEverything, startSync, stopSync } = await import("@/lib/sync");
 
 const settle = () => new Promise((r) => setTimeout(r, 260));
 const signIn = async (uid: string) => {
@@ -38,13 +39,14 @@ const cloud = (uid: string) => JSON.stringify(Object.values(h.db).map((t) => t[u
 
 beforeEach(async () => {
   await stopSync({ clearLocal: true });
-  h.db = { chats: {}, user_settings: {}, study_decks: {} };
+  h.db = { chats: {}, user_settings: {}, study_decks: {}, lab_items: {} };
   disk.clear();
 });
 
 const fillAsAsha = () => {
   useHydra.setState({ chats: [chatWith("asha-chat")] });
   useHydra.getState().setSettings({ memories: [{ id: "f", text: "asha-secret", createdAt: 0 }], customPersonas: [{ id: "asha-persona" } as never] });
+  createDoc("asha-document text", "asha-document");
 };
 
 describe("two people sharing one device", () => {
@@ -53,10 +55,12 @@ describe("two people sharing one device", () => {
     fillAsAsha();
     await stopSync({ clearLocal: true });
     expect(JSON.stringify([useHydra.getState().chats, useHydra.getState().settings])).not.toContain("asha");
+    expect(useLab.getState().items).toEqual([]);
     await signIn("bilal");
     expect(cloud("bilal")).not.toContain("asha-");
     expect(cloud("asha")).toContain("asha-secret");
     expect(cloud("asha")).toContain("asha-chat");
+    expect(cloud("asha")).toContain("asha-document");
   });
 
   it("session expired without signing out: the next person still gets nothing", async () => {
@@ -86,5 +90,23 @@ describe("one person", () => {
     expect(useHydra.getState().chats.map((c) => c.id)).toEqual(["b"]);
     expect(cloud("asha")).not.toContain('"title":"a"');
     expect(useStudy.getState().decks).toEqual([]);
+  });
+
+  it("private chats never reach the account or the disk", async () => {
+    await signIn("asha");
+    useHydra.setState({ chats: [{ ...chatWith("secret-chat"), private: true }, chatWith("normal")] });
+    await stopSync({ clearLocal: false });
+    const { flushStorage } = await import("@/lib/storage");
+    flushStorage();
+    expect(cloud("asha")).toContain("normal");
+    expect(cloud("asha") + [...disk.values()].join()).not.toContain("secret-chat");
+  });
+
+  it("erase everything removes the cloud copies too", async () => {
+    fillAsAsha();
+    await signIn("asha");
+    expect(cloud("asha")).toContain("asha-document");
+    await eraseEverything();
+    expect(cloud("asha")).not.toContain("asha-");
   });
 });

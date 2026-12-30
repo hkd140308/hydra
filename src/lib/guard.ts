@@ -2,7 +2,7 @@
 // rate limiting, body-size limits and error messages that never leak provider details.
 import type { NextRequest } from "next/server";
 
-export type RouteName = "chat" | "council" | "study" | "memory" | "speak" | "transcribe";
+export type RouteName = "chat" | "council" | "study" | "memory" | "speak" | "transcribe" | "lab";
 
 /**
  * Requests allowed per visitor (IP) per minute. Generous for real use (a long study pack
@@ -15,6 +15,7 @@ export const LIMITS: Record<RouteName, number> = {
   memory: 20,
   speak: 30,
   transcribe: 40,
+  lab: 40,
 };
 const WINDOW_MS = 60_000;
 const MAX_KEYS = 5000;
