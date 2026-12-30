@@ -155,7 +155,7 @@ export default function HydraApp() {
         s = slot.getBoundingClientRect();
       setBox({
         w: m.width,
-        home: Math.round(Math.max(120, Math.min(250, m.width * 0.58, m.height * 0.3))),
+        home: Math.round(Math.max(120, Math.min(250, m.width * 0.46, m.height * 0.3))),
         bar: bar.offsetHeight,
         slotX: s.left + s.width / 2 - m.left,
         slotY: s.top + s.height / 2 - m.top,
