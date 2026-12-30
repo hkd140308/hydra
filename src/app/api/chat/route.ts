@@ -1,7 +1,10 @@
 import { NextRequest } from "next/server";
 import { fallbackChain, getHead } from "@/lib/models";
 import { buildSystemPrompt, type CustomPersonaInput, type Language } from "@/lib/personas";
-import { HeadError, ndjson, NO_WEB_RULE, sanitize, streamHead, WEB_BUSY_RULE, WEB_RULE, type InMessage } from "@/lib/llm";
+import { guard, publicError, readJson } from "@/lib/guard";
+import { estimateTokens, fitHistory, HEAD_NO_WEB_RULE, HeadError, ndjson, NO_WEB_RULE, sanitize, streamHead, WEB_BUSY_RULE, WEB_RULE, type InMessage } from "@/lib/llm";
+
+const MAX_BODY = 4_000_000; // Vercel itself stops at 4.5 MB
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,15 +23,13 @@ interface Body {
 }
 
 export async function POST(req: NextRequest) {
-  let body: Body;
-  try {
-    body = await req.json();
-  } catch {
-    return new Response("Bad JSON", { status: 400 });
-  }
+  const refused = guard(req, "chat", MAX_BODY);
+  if (refused) return refused;
+  const body = await readJson<Body>(req, MAX_BODY);
+  if (body instanceof Response) return body;
   const messages = sanitize(body.messages);
   if (!messages.length || messages[messages.length - 1].role !== "user") {
-    return new Response("Last message must be from the user", { status: 400 });
+    return Response.json({ error: "Last message must be from the user" }, { status: 400 });
   }
   const web = body.web !== false;
   const base =
@@ -43,14 +44,15 @@ export async function POST(req: NextRequest) {
     let lastError = "No model available";
     for (const head of chain) {
       const canBrowse = web && head.web;
-      const system = `${base}\n\n${canBrowse ? WEB_RULE : web ? WEB_BUSY_RULE : NO_WEB_RULE}`;
+      const system = `${base}\n\n${canBrowse ? WEB_RULE : !web ? NO_WEB_RULE : head === chain[0] ? HEAD_NO_WEB_RULE : WEB_BUSY_RULE}`;
+      const fit = fitHistory(messages, estimateTokens(system));
       let streamed = false;
       try {
-        const { usage } = await streamHead(head, system, messages, {
+        const { usage } = await streamHead(head, system, fit.messages, {
           signal: req.signal,
           web: canBrowse,
           startedAt: started,
-          onMeta: (limits) => send({ t: "meta", head: head.id, model: head.model, web: canBrowse, limits }),
+          onMeta: (limits) => send({ t: "meta", head: head.id, model: head.model, web: canBrowse, dropped: fit.dropped, limits }),
           onReasoning: (d) => {
             streamed = true;
             send({ t: "r", d });
@@ -65,7 +67,7 @@ export async function POST(req: NextRequest) {
         return;
       } catch (e) {
         if (req.signal.aborted) return;
-        lastError = e instanceof Error ? e.message : String(e);
+        lastError = e instanceof HeadError ? e.message : publicError(0);
         // Once text has streamed we can't silently switch heads.
         if (streamed) {
           send({ t: "err", error: lastError });

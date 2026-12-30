@@ -30,7 +30,12 @@ async function load(id: string): Promise<Shared | null> {
   });
   if (!res.ok) return null;
   const rows = (await res.json()) as Shared[];
-  return rows[0] ?? null;
+  const row = rows[0];
+  if (!row) return null;
+  // Anyone can create a share, so only keep well-formed web links.
+  const raw = Array.isArray(row.extra?.sources) ? row.extra.sources : [];
+  const sources = raw.filter((x) => typeof x?.url === "string" && /^https?:\/\//i.test(x.url) && URL.canParse(x.url)).slice(0, 10).map((x) => ({ ...x, host: new URL(x.url).hostname.replace(/^www\./, "") }));
+  return { ...row, extra: { council: !!row.extra?.council, sources } };
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
@@ -39,6 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const q = s.question.replace(/\s+/g, " ").slice(0, 90);
   return {
     title: `${q} · answered by Hydra`,
+    robots: { index: false }, // share links are for people who were sent them
     description: s.answer.replace(/[#*_`>\[\]()]/g, "").replace(/\s+/g, " ").slice(0, 180),
     openGraph: { title: `“${q}”`, description: "Answered by Hydra 🐉 Many heads. One mind.", type: "article" },
   };
@@ -76,6 +82,7 @@ export default async function SharedPage({ params }: { params: Promise<{ id: str
             <div className="mt-10 text-[11px] uppercase tracking-[0.3em] text-ink-faint">
               Shared answer · {new Date(s.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
             </div>
+            <p className="mt-2 text-xs text-ink-faint">Posted by a Hydra user. AI answers can be wrong, so check anything important.</p>
             <div className="mt-4 flex justify-end">
               <div
                 className="max-w-[90%] whitespace-pre-wrap rounded-3xl rounded-br-lg border border-glow/25 px-4 py-3 text-[0.97rem] leading-relaxed text-ink"

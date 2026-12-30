@@ -127,7 +127,7 @@ export function getPersona(id: string): Persona {
 }
 
 export function customPrompt(c: CustomPersonaInput): string {
-  const clip = (s: string | undefined, n: number) => (s ?? "").replace(/\s+/g, " ").trim().slice(0, n);
+  const clip = (s: string | undefined, n: number) => (typeof s === "string" ? s : "").replace(/\s+/g, " ").trim().slice(0, n);
   return `${BASE}
 You are playing a persona the user designed. Name: ${clip(c.name, 40)}${c.title ? ` (${clip(c.title, 60)})` : ""}.
 Personality and style, in the user's words: ${clip(c.personality, 700)}
@@ -179,7 +179,7 @@ export function buildSystemPrompt(
 ): string {
   const base = extra.custom && typeof extra.custom.personality === "string" ? customPrompt(extra.custom) : getPersona(personaId).prompt;
   const today = new Date().toISOString().slice(0, 10);
-  const facts = (extra.memory ?? [])
+  const facts = (Array.isArray(extra.memory) ? extra.memory : [])
     .filter((f) => typeof f === "string" && f.trim())
     .slice(0, 40)
     .map((f) => `- ${f.replace(/\s+/g, " ").trim().slice(0, 200)}`);

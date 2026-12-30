@@ -14,7 +14,8 @@ export const PROVIDERS: Record<ProviderId, Provider> = {
   groq: {
     id: "groq",
     label: "Groq",
-    baseUrl: "https://api.groq.com/openai/v1",
+    // GROQ_BASE_URL lets tests point at a local mock.
+    baseUrl: process.env.GROQ_BASE_URL || "https://api.groq.com/openai/v1",
     envKey: "GROQ_API_KEY",
   },
   openrouter: {
@@ -90,11 +91,10 @@ export function getHead(id: string): Head {
   return HEADS.find((h) => h.id === id) ?? HEADS[0];
 }
 
-/** Order to try heads in when one is rate-limited or down.
- *  With web search on, heads that can browse go first. */
+/** Order to try heads in when one is rate-limited or down. The chosen head always goes
+ *  first; with web search on, stand-ins that can browse come before those that can't. */
 export function fallbackChain(id: string, web = false): Head[] {
   const first = getHead(id);
   const rest = HEADS.filter((h) => h.id !== first.id);
-  const chain = [first, ...rest];
-  return web ? [...chain.filter((h) => h.web), ...chain.filter((h) => !h.web)] : chain;
+  return web ? [first, ...rest.filter((h) => h.web), ...rest.filter((h) => !h.web)] : [first, ...rest];
 }

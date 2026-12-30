@@ -1,4 +1,6 @@
 import { NextRequest } from "next/server";
+import { guard, logProvider, publicError, readJson, withTimeout } from "@/lib/guard";
+import { PROVIDERS } from "@/lib/models";
 import { isAiVoice } from "@/lib/voices";
 
 export const runtime = "nodejs";
@@ -6,14 +8,18 @@ export const dynamic = "force-dynamic";
 
 // Premium AI voices via Groq's Orpheus text-to-speech model.
 export async function POST(req: NextRequest) {
+  const refused = guard(req, "speak", 100_000);
+  if (refused) return refused;
   const key = process.env.GROQ_API_KEY;
   if (!key) return Response.json({ error: "AI voices are not configured" }, { status: 503 });
 
-  const { text, voice } = await req.json().catch(() => ({}));
+  const body = await readJson<{ text?: unknown; voice?: unknown }>(req, 100_000);
+  if (body instanceof Response) return body;
+  const { text, voice } = body;
   if (typeof text !== "string" || !text.trim()) return Response.json({ error: "No text" }, { status: 400 });
-  const v = isAiVoice(voice) ? voice : "troy";
+  const v = typeof voice === "string" && isAiVoice(voice) ? voice : "troy";
 
-  const res = await fetch("https://api.groq.com/openai/v1/audio/speech", {
+  const res = await fetch(`${PROVIDERS.groq.baseUrl}/audio/speech`, {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
@@ -22,13 +28,13 @@ export async function POST(req: NextRequest) {
       input: text.slice(0, 1200),
       response_format: "wav",
     }),
-  });
+    signal: withTimeout(req.signal, 30_000),
+  }).catch(() => null);
+  if (!res) return Response.json({ error: publicError(0) }, { status: 502 });
   if (!res.ok) {
     const j = await res.json().catch(() => ({}));
-    return Response.json(
-      { error: j?.error?.message ?? "Speech failed", code: j?.error?.code ?? null },
-      { status: res.status },
-    );
+    logProvider("speak", res.status, String(j?.error?.message ?? ""));
+    return Response.json({ error: publicError(res.status) }, { status: res.status });
   }
   // Groq streams WAV with placeholder sizes in the header; Safari/iOS refuse that,
   // so buffer the (small) clip and write the real sizes in.

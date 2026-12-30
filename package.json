@@ -6,7 +6,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",
@@ -17,7 +19,7 @@
     "framer-motion": "^14.14.0",
     "katex": "^0.19.1",
     "lucide-react": "^1.82.0",
-    "next": "15.5.29",
+    "next": "15.5.31",
     "pdfjs-dist": "^4.10.38",
     "postprocessing": "^6.39.6",
     "react": "19.1.0",
@@ -38,8 +40,14 @@
     "@types/react-dom": "^19",
     "@types/three": "^0.187.0",
     "eslint": "^9",
-    "eslint-config-next": "15.5.29",
+    "eslint-config-next": "15.5.31",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^4.1.12"
+  },
+  "overrides": {
+    "postcss": "^8.5.35",
+    "katex": "$katex",
+    "cross-spawn": "^7.1.1"
   }
 }

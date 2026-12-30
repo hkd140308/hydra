@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { guard, readJson, withTimeout } from "@/lib/guard";
 import { getHead, PROVIDERS } from "@/lib/models";
 
 export const runtime = "nodejs";
@@ -15,14 +16,19 @@ Rules:
 Return ONLY JSON: {"facts": [string], "replaces": [{"old": string, "new": string}]}. Empty arrays if nothing.`;
 
 export async function POST(req: NextRequest) {
+  const refused = guard(req, "memory", 100_000);
+  if (refused) return refused;
   const key = process.env.GROQ_API_KEY;
   if (!key) return Response.json({ facts: [], replaces: [] });
-  const { text, known } = await req.json().catch(() => ({}));
+  const body = await readJson<{ text?: unknown; known?: unknown }>(req, 100_000);
+  if (body instanceof Response) return body;
+  const { text, known } = body;
   if (typeof text !== "string" || !text.trim()) return Response.json({ facts: [], replaces: [] });
-  const knownList = Array.isArray(known) ? known.filter((k) => typeof k === "string").slice(0, 60) : [];
+  const knownList = Array.isArray(known) ? known.filter((k) => typeof k === "string").slice(0, 60).map((k) => k.slice(0, 200)) : [];
   const head = getHead("sprite");
   const res = await fetch(`${PROVIDERS[head.provider].baseUrl}/chat/completions`, {
     method: "POST",
+    signal: withTimeout(req.signal, 20_000),
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
       model: head.model,
