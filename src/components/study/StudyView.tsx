@@ -7,11 +7,13 @@ import {
   ArrowLeft,
   BookOpenText,
   Brain,
+  CalendarDays,
   Check,
   FileText,
   Layers,
   Loader2,
   MessageCircleQuestion,
+  Mic,
   Network,
   RotateCcw,
   Sparkles,
@@ -28,6 +30,7 @@ import ProgressCard from "./ProgressCard";
 import Flashcards from "./Flashcards";
 import Quiz from "./Quiz";
 import MindMap from "./MindMap";
+import { ExamPlan, TeachBackView } from "./ExamTools";
 import { createDeck, isImage, readFile, readPhotos, runSection, useStudy, useStudyStep, type Deck, type SectionKey } from "@/lib/study";
 import { useHydra } from "@/lib/store";
 import { LANGUAGES } from "@/lib/personas";
@@ -296,7 +299,7 @@ function CreatePack() {
         </div>
 
         {error && (
-          <div className="mt-4 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-[#ffc2cc]" role="alert">
+          <div className="mt-4 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3.5 py-2.5 text-sm text-danger-soft" role="alert">
             <AlertTriangle size={16} className="mt-0.5 shrink-0" /> {error}
           </div>
         )}
@@ -305,7 +308,7 @@ function CreatePack() {
           whileTap={{ scale: 0.98 }}
           onClick={() => void go()}
           disabled={!ready || busy}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-glow via-[#38bdf8] to-glow-2 px-4 py-4 font-display text-sm font-semibold tracking-wide text-abyss-0 shadow-[0_0_40px_-8px_rgb(var(--glow-rgb)/0.8)] transition disabled:from-white/10 disabled:via-white/10 disabled:to-white/10 disabled:text-ink-faint disabled:shadow-none"
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-glow via-[var(--sky)] to-glow-2 px-4 py-4 font-display text-sm font-semibold tracking-wide text-abyss-0 shadow-[0_0_40px_-8px_rgb(var(--glow-rgb)/0.8)] transition disabled:from-white/10 disabled:via-white/10 disabled:to-white/10 disabled:text-ink-faint disabled:shadow-none"
         >
           {busy ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} />}
           {busy ? "Building your pack…" : "Create study pack"}
@@ -351,12 +354,13 @@ function Pending({ k }: { k: SectionKey }) {
 }
 
 function DeckView({ deck, onAsk }: { deck: Deck; onAsk: (text: string) => void }) {
-  const [tab, setTab] = useState<SectionKey>("summary");
+  const [tab, setTab] = useState<SectionKey | "teach" | "exam">("summary");
   const setActive = useStudy((s) => s.setActive);
   const remove = useStudy((s) => s.remove);
   const step = useStudyStep((s) => s.step);
   const speaking = useLive((s) => s.speakingMsgId === `study-${deck.id}`);
-  const status = deck.status[tab];
+  const extra = tab === "teach" || tab === "exam";
+  const status = extra ? null : deck.status[tab];
   const doneCount = Object.values(deck.status).filter((s) => s === "done").length;
 
   return (
@@ -438,12 +442,34 @@ function DeckView({ deck, onAsk }: { deck: Deck; onAsk: (text: string) => void }
               </button>
             );
           })}
+          {(
+            [
+              ["teach", "Teach back", <Mic key="i" size={15} />],
+              ["exam", "Exam plan", <CalendarDays key="i" size={15} />],
+            ] as const
+          ).map(([id, label, icon]) => (
+            <button
+              key={id}
+              onClick={() => {
+                sfx("click");
+                setTab(id);
+              }}
+              className={clsx("relative flex min-w-max flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium transition", tab === id ? "text-ink" : "text-ink-faint hover:text-ink")}
+            >
+              {tab === id && <motion.span layoutId="deck-tab" className="absolute inset-0 rounded-xl border border-glow/40 bg-glow/10" />}
+              <span className="relative flex items-center gap-1.5">
+                {icon} {label}
+              </span>
+            </button>
+          ))}
         </div>
       </div>
 
       <div className="mt-2">
-        {status === "pending" && <Pending k={tab} />}
-        {status === "error" && (
+        {tab === "exam" && <ExamPlan deck={deck} />}
+        {tab === "teach" && (deck.status.summary === "done" || deck.material ? <TeachBackView deck={deck} /> : <Pending k="summary" />)}
+        {!extra && status === "pending" && <Pending k={tab} />}
+        {!extra && status === "error" && (
           <div className="mx-auto max-w-md py-10 text-center">
             <AlertTriangle size={28} className="mx-auto text-danger" />
             <div className="mt-3 text-sm text-ink">This part didn&apos;t come out right.</div>
@@ -479,7 +505,7 @@ function DeckView({ deck, onAsk }: { deck: Deck; onAsk: (text: string) => void }
                           `I'm studying "${deck.title}". Here is my summary:\n\n${deck.summary!.summary}\n\nHelp me understand it deeply. Start by asking me which part feels hardest, then explain it simply with an example.`,
                         )
                       }
-                      className="flex items-center gap-1.5 rounded-full border border-glow-2/40 bg-glow-2/10 px-3.5 py-2 text-xs text-[#ddd0ff] hover:bg-glow-2/20"
+                      className="flex items-center gap-1.5 rounded-full border border-glow-2/40 bg-glow-2/10 px-3.5 py-2 text-xs text-violet-soft hover:bg-glow-2/20"
                     >
                       <MessageCircleQuestion size={14} /> Ask the Professor about this
                     </button>

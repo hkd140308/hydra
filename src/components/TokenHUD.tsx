@@ -129,7 +129,7 @@ function InfoTip({ title, children }: { title: string; children: React.ReactNode
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -4, scale: 0.97 }}
             transition={{ duration: 0.14 }}
-            className="pointer-events-none absolute inset-x-0 top-full z-50 mt-1.5 block rounded-2xl border border-glow/25 bg-[#061226] p-3 text-left text-[11.5px] normal-case leading-relaxed tracking-normal text-ink-dim shadow-[0_20px_50px_-10px_rgba(0,0,0,0.8),0_0_30px_-12px_rgb(var(--glow-rgb)/0.5)]"
+            className="pointer-events-none absolute inset-x-0 top-full z-50 mt-1.5 block rounded-2xl border border-glow/25 bg-abyss-1 p-3 text-left text-[11.5px] normal-case leading-relaxed tracking-normal text-ink-dim shadow-[0_20px_50px_-10px_rgba(0,0,0,0.8),0_0_30px_-12px_rgb(var(--glow-rgb)/0.5)]"
           >
             <span className="mb-1 block text-[12px] font-semibold text-ink">{title}</span>
             {children}

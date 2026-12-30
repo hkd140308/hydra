@@ -218,7 +218,7 @@ export default function AuthDialog() {
                       whileTap={{ scale: 0.98 }}
                       onClick={() => run("google", signInWithGoogle)}
                       disabled={!!busy}
-                      className="flex w-full items-center justify-center gap-3 rounded-2xl bg-white px-4 py-3.5 text-sm font-semibold text-[#1f2937] shadow-[0_10px_30px_-10px_rgba(255,255,255,0.4)] transition hover:bg-white/90 disabled:opacity-60"
+                      className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[#fff] px-4 py-3.5 text-sm font-semibold text-[#1f2937] shadow-[0_10px_30px_-10px_rgba(255,255,255,0.4)] transition hover:bg-white/90 disabled:opacity-60"
                     >
                       {busy === "google" ? <Loader2 size={18} className="animate-spin" /> : <GoogleIcon />}
                       Continue with Google
@@ -293,7 +293,7 @@ export default function AuthDialog() {
                         exit={{ opacity: 0, height: 0 }}
                         className={clsx(
                           "rounded-2xl border px-3.5 py-2.5 text-sm",
-                          error ? "border-danger/30 bg-danger/10 text-[#ffc2cc]" : "border-glow/30 bg-glow/10 text-[var(--glow-soft)]",
+                          error ? "border-danger/30 bg-danger/10 text-danger-soft" : "border-glow/30 bg-glow/10 text-[var(--glow-soft)]",
                         )}
                         role={error ? "alert" : "status"}
                       >
@@ -306,7 +306,7 @@ export default function AuthDialog() {
                     whileTap={{ scale: 0.98 }}
                     type="submit"
                     disabled={!!busy}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-glow to-[#38bdf8] px-4 py-3.5 text-sm font-semibold text-abyss-0 shadow-[0_0_30px_-6px_rgb(var(--glow-rgb)/0.7)] transition disabled:opacity-60"
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-glow to-[var(--sky)] px-4 py-3.5 text-sm font-semibold text-abyss-0 shadow-[0_0_30px_-6px_rgb(var(--glow-rgb)/0.7)] transition disabled:opacity-60"
                   >
                     {busy === "email" && <Loader2 size={17} className="animate-spin" />}
                     {view === "signin" && "Sign in"}

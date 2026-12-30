@@ -14,7 +14,7 @@ vi.stubGlobal("localStorage", { getItem: (k: string) => disk.get(k) ?? null, set
 const { getItem, saveDoc, createDoc, sections, settle, useLab } = await import("@/lib/lab");
 const { newResearch, planResearch, runResearch, checkAgain, researchMarkdown } = await import("@/lib/research");
 const { estimate, newStep, runMission, skipStep } = await import("@/lib/mission");
-const { memoriesFor } = await import("@/lib/memory");
+const { maybeRemember, memoriesFor } = await import("@/lib/memory");
 const { useHydra } = await import("@/lib/store");
 
 const page = `${"Filler words about the study. ".repeat(30)} Scores rose by 12% among the students who practised daily. End.`;
@@ -79,6 +79,23 @@ describe("memory", () => {
     const base = { forgotten: [], memories: [] } as unknown as Settings;
     const out = mergeSettings({ ...base, memories: [mem("1", "old here", { updatedAt: 5 }), mem("2", "gone")] }, { memories: [mem("1", "new there", { updatedAt: 9 })], forgotten: ["2"] });
     expect(out.memories!.map((m) => m.text)).toEqual(["new there"]);
+  });
+});
+
+describe("private chats", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("teach Hydra nothing, while normal chats still do", async () => {
+    const asked = vi.fn(async () => new Response(JSON.stringify({ facts: ["User likes jazz"], replaces: [] })));
+    vi.stubGlobal("fetch", asked);
+    const st = useHydra.getState();
+    st.setSettings({ memories: [], memoryOn: true });
+    const chatOf = (id: string) => useHydra.getState().chats.find((c) => c.id === id)!;
+    await maybeRemember("remember that I like jazz", chatOf(st.newChat({ private: true })));
+    expect(asked).not.toHaveBeenCalled();
+    expect(useHydra.getState().settings.memories).toEqual([]);
+    await maybeRemember("remember that I like jazz", chatOf(st.newChat()));
+    expect(useHydra.getState().settings.memories!.map((m) => m.text)).toEqual(["User likes jazz"]);
+    st.setSettings({ memories: [] });
   });
 });
 

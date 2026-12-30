@@ -47,7 +47,7 @@ export default function PreviewPanel() {
     <AnimatePresence>
       {open && (
         <motion.aside
-          className="fixed inset-0 z-[65] flex flex-col border border-line bg-abyss-1/[0.97] backdrop-blur-xl lg:inset-y-3 lg:left-auto lg:right-3 lg:w-[min(780px,52vw)] lg:rounded-[28px] lg:shadow-[0_30px_100px_-20px_rgba(0,0,0,0.9)]"
+          className="night-scope fixed inset-0 z-[65] flex flex-col border border-line bg-abyss-1/[0.97] backdrop-blur-xl lg:inset-y-3 lg:left-auto lg:right-3 lg:w-[min(780px,52vw)] lg:rounded-[28px] lg:shadow-[0_30px_100px_-20px_rgba(0,0,0,0.9)]"
           initial={{ x: "105%", opacity: 0.6 }}
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: "105%", opacity: 0.6 }}
@@ -158,7 +158,7 @@ export default function PreviewPanel() {
                   key={device}
                   initial={{ opacity: 0, scale: 0.97 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className={clsx("h-full overflow-hidden bg-white shadow-2xl", device !== "desktop" && "sm:rounded-[22px] sm:border-[6px] sm:border-[#1d2433]")}
+                  className={clsx("h-full overflow-hidden bg-[#fff] shadow-2xl", device !== "desktop" && "sm:rounded-[22px] sm:border-[6px] sm:border-[#1d2433]")}
                   style={{ width: dev.w, maxWidth: "100%" }}
                 >
                   <iframe
@@ -168,7 +168,7 @@ export default function PreviewPanel() {
                     srcDoc={doc}
                     // No allow-same-origin: the generated code can't read Hydra's storage, cookies or login.
                     sandbox="allow-scripts allow-modals allow-forms allow-pointer-lock allow-popups"
-                    className="h-full w-full border-0 bg-white"
+                    className="h-full w-full border-0 bg-[#fff]"
                   />
                 </motion.div>
               </div>

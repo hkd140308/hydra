@@ -5,6 +5,7 @@ import { motion } from "framer-motion";
 import { AlertTriangle, ChevronDown, Hourglass, Scale } from "lucide-react";
 import clsx from "clsx";
 import Markdown from "./Markdown";
+import { inkOf } from "@/lib/theme";
 import { HEADS } from "@/lib/models";
 import type { Council, CouncilHead } from "@/lib/store";
 
@@ -61,13 +62,13 @@ function HeadCard({ id, h, live }: { id: string; h: CouncilHead; live: boolean }
           className={clsx("h-2.5 w-2.5 shrink-0 rounded-full", running && "animate-pulse")}
           style={{ background: head.color, boxShadow: `0 0 10px ${head.color}` }}
         />
-        <span className="font-display text-sm font-semibold" style={{ color: head.color }}>
+        <span className="font-display text-sm font-semibold" style={{ color: inkOf(head.color) }}>
           {head.name}
         </span>
         <span className="ml-auto font-mono text-[11px] text-ink-faint">{(elapsed / 1000).toFixed(1)}s</span>
         {h.rank && PLACE[h.rank] && (
           <span
-            className="rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none text-abyss-0"
+            className="rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#04202c]"
             style={{ background: PLACE[h.rank].color, boxShadow: `0 0 10px ${PLACE[h.rank].color}88` }}
           >
             {PLACE[h.rank].label}
@@ -87,7 +88,7 @@ function HeadCard({ id, h, live }: { id: string; h: CouncilHead; live: boolean }
       </div>
 
       {h.status === "error" ? (
-        <div className="mt-3 flex items-start gap-2 text-xs text-[#ffc2cc]">
+        <div className="mt-3 flex items-start gap-2 text-xs text-danger-soft">
           <AlertTriangle size={14} className="mt-0.5 shrink-0" /> {h.error}
         </div>
       ) : h.content ? (
@@ -97,7 +98,7 @@ function HeadCard({ id, h, live }: { id: string; h: CouncilHead; live: boolean }
               <Markdown content={h.content} />
             </div>
           </div>
-          {!open && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[#06142a] to-transparent" />}
+          {!open && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-[var(--panel)] to-transparent" />}
         </div>
       ) : (
         <div className="mt-3 space-y-2">
@@ -138,12 +139,12 @@ function CouncilPanel({ council, live }: { council: Council; live: boolean }) {
   return (
     <div className="mb-3">
       <div className="mb-2 flex items-center gap-2 text-xs">
-        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-glow-2/20 text-[#cbb8ff]">
+        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-glow-2/20 text-violet-soft">
           {council.phase === "done" ? <Scale size={13} /> : <Hourglass size={13} className="animate-pulse" />}
         </span>
-        <span className="font-display font-semibold tracking-wide text-[#cbb8ff]">Council of Heads</span>
+        <span className="font-display font-semibold tracking-wide text-violet-soft">Council of Heads</span>
         {council.auto && (
-          <span className="rounded-full border border-glow-2/40 bg-glow-2/10 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-[#ddd0ff]">
+          <span className="rounded-full border border-glow-2/40 bg-glow-2/10 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-violet-soft">
             auto-convened
           </span>
         )}

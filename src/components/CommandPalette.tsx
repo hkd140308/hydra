@@ -9,11 +9,15 @@ import {
   Command,
   CornerDownLeft,
   Download,
+  EyeOff,
+  FileText,
   Globe,
   Languages,
   MessageSquare,
+  Moon,
   Music2,
   Palette,
+  PanelRight,
   Pause,
   Play,
   Plus,
@@ -21,6 +25,7 @@ import {
   Settings,
   SkipForward,
   Sparkles,
+  Sun,
   Swords,
   UserRound,
   Wand2,
@@ -29,6 +34,9 @@ import clsx from "clsx";
 import { councilSetting, useHydra } from "@/lib/store";
 import { useUI } from "@/lib/ui";
 import { useStudy, useView } from "@/lib/study";
+import { useCanvas, useLab } from "@/lib/lab";
+import { PILLARS } from "./PhoneNav";
+import { setMode } from "./ThemePicker";
 import { allPersonas, LANGUAGES } from "@/lib/personas";
 import { THEMES } from "@/lib/theme";
 import { TRACKS, useMusic } from "@/lib/music";
@@ -65,6 +73,7 @@ export default function CommandPalette() {
   const chats = useHydra((s) => s.chats);
   const settings = useHydra((s) => s.settings);
   const decks = useStudy((s) => s.decks);
+  const lab = useLab((s) => s.items);
   const music = useMusic();
   const pwa = usePwa();
   const { set: setTheme, node: themeWave } = useSetTheme();
@@ -92,8 +101,12 @@ export default function CommandPalette() {
       { id: "new", group: "Actions", label: "New conversation", icon: <Plus size={16} />, keywords: "chat start fresh", run: go(() => chat(null)) },
       { id: "call", group: "Actions", label: "Start a voice call", icon: <AudioLines size={16} />, keywords: "talk speak phone hands-free", run: go(() => useUI.getState().set({ calling: true })) },
       { id: "study", group: "Actions", label: "Open Study Mode", icon: <BookOpenText size={16} />, keywords: "pdf flashcards quiz notes", run: go(() => { useView.getState().setView("study"); useStudy.getState().setActive(null); }) },
+      ...PILLARS.map((p) => ({ id: "go-" + p.id, group: "Actions", label: `Open ${p.label}`, icon: <p.icon size={16} />, keywords: "research report sources workspace mission agent plan task memory graph spaces", run: go(() => useView.getState().setView(p.id)) })),
+      { id: "canvas", group: "Actions", label: "Open Canvas", icon: <PanelRight size={16} />, keywords: "documents write edit", run: go(() => useCanvas.getState().show(null)) },
+      { id: "private", group: "Actions", label: "Start a private chat", icon: <EyeOff size={16} />, keywords: "incognito temporary", run: go(() => { stopSpeaking(); useView.getState().setView("chat"); st.newChat({ private: true }); }) },
+      ...(["day", "night", "auto"] as const).map((m) => ({ id: "mode-" + m, group: "Themes", label: m === "auto" ? "Day and night: follow this device" : `Switch to ${m}`, icon: m === "day" ? <Sun size={16} /> : <Moon size={16} />, keywords: "light dark mode depth", run: go(() => setTimeout(() => setMode(m), 200)) })),
       { id: "persona-new", group: "Actions", label: "Create a persona", icon: <Wand2 size={16} />, keywords: "custom character builder", run: go(() => useUI.getState().openBuilder(null)) },
-      { id: "memory", group: "Actions", label: "What Hydra remembers", hint: `${settings.memories?.length ?? 0} facts`, icon: <Brain size={16} />, keywords: "memory forget facts", run: go(() => useUI.getState().set({ memory: true })) },
+      { id: "memory", group: "Actions", label: "Quick memory list", hint: `${settings.memories?.length ?? 0} facts`, icon: <Brain size={16} />, keywords: "memory forget facts", run: go(() => useUI.getState().set({ memory: true })) },
       { id: "settings", group: "Actions", label: "Theme, voices & settings", icon: <Settings size={16} />, keywords: "preferences sound", run: go(() => useUI.getState().set({ settings: true })) },
       {
         id: "web",
@@ -123,11 +136,22 @@ export default function CommandPalette() {
         .filter((c) => c.messages.length)
         .slice(0, 40)
         .map((c) => ({ id: "chat-" + c.id, group: "Chats", label: c.title, icon: <MessageSquare size={16} />, keywords: c.messages.map((m) => m.content.slice(0, 200)).join(" "), run: go(() => chat(c.id)) })),
+      ...lab.slice(0, 40).map((i) => ({
+        id: "lab-" + i.id,
+        group: i.kind === "doc" ? "Documents" : i.kind === "research" ? "Research" : "Missions",
+        label: i.title,
+        icon: <FileText size={16} />,
+        run: go(() => {
+          if (i.kind === "doc") return useCanvas.getState().show(i.id);
+          useLab.setState(i.kind === "research" ? { activeResearch: i.id } : { activeMission: i.id });
+          useView.getState().setView(i.kind === "research" ? "research" : "workspace");
+        }),
+      })),
       ...decks.slice(0, 20).map((d) => ({ id: "deck-" + d.id, group: "Study packs", label: d.title, hint: d.bestScore != null ? `best ${d.bestScore}%` : undefined, icon: <BookOpenText size={16} />, keywords: "study pack", run: go(() => { useView.getState().setView("study"); useStudy.getState().setActive(d.id); }) })),
     ];
     return list;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chats, decks, settings, music.playing, music.track, pwa.canInstall, pwa.installed, open]);
+  }, [chats, decks, lab, settings, music.playing, music.track, pwa.canInstall, pwa.installed, open]);
 
   const results = useMemo(() => {
     const r = items.map((it) => ({ it, s: score(q, it) })).filter((x) => x.s > 0);

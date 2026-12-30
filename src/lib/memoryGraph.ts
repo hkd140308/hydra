@@ -118,5 +118,13 @@ export function layoutGraph(list: MemoryFact[], links: MemoryLink[], w: number, 
       p.y = Math.min(h - 24, Math.max(24, p.y + f[i].y * s));
     });
   }
+  // Use the space there is: stretch the settled shape to the edges, or centre a single memory.
+  const fit = (key: "x" | "y", size: number) => {
+    const lo = Math.min(...pos.map((p) => p[key])),
+      hi = Math.max(...pos.map((p) => p[key]));
+    for (const p of pos) p[key] = hi - lo < 1 ? size / 2 : 24 + ((p[key] - lo) / (hi - lo)) * (size - 48);
+  };
+  fit("x", w);
+  fit("y", h);
   return new Map(list.map((m, i) => [m.id, pos[i]]));
 }

@@ -50,6 +50,7 @@ export default function AbyssBackground() {
     let parts: P[] = [];
     const mouse = { x: -9999, y: -9999 };
     let raf = 0;
+    let idle = 0;
     let t = 0;
 
     const resize = () => {
@@ -95,6 +96,12 @@ export default function AbyssBackground() {
     };
 
     const draw = () => {
+      // Nothing to paint by day or behind text: skip the work, not just the pixels.
+      const { mode: depth, calm } = document.documentElement.dataset;
+      if (depth === "day" || calm === "1") {
+        if (!reduce) idle = window.setTimeout(() => (raf = requestAnimationFrame(draw)), 250);
+        return;
+      }
       t += 1;
       const { mode, level } = useLive.getState();
       const th = currentTheme();
@@ -158,11 +165,12 @@ export default function AbyssBackground() {
     };
     // With motion reduced there is no loop, so repaint when the theme changes.
     const themeWatch = reduce ? new MutationObserver(draw) : null;
-    themeWatch?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    themeWatch?.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-mode", "data-calm"] });
     window.addEventListener("resize", onResize);
     window.addEventListener("pointermove", onMove);
     return () => {
       cancelAnimationFrame(raf);
+      clearTimeout(idle);
       themeWatch?.disconnect();
       window.removeEventListener("resize", onResize);
       window.removeEventListener("pointermove", onMove);
@@ -186,6 +194,8 @@ export default function AbyssBackground() {
         className="absolute -right-1/4 bottom-0 h-[55vmax] w-[55vmax] rounded-full opacity-30 blur-3xl"
         style={{ background: "radial-gradient(circle, rgb(var(--glow-rgb)/0.28), transparent 60%)" }}
       />
+      <div className="caustics day-only absolute inset-0" />
+      <div className="deep-only deep-fx absolute inset-0">
       <canvas ref={ref} className="absolute inset-0 h-full w-full" />
       <div className="scanlines absolute inset-0" />
       <div className="scan-sweep absolute inset-x-0 top-0 h-[22vh]" />
@@ -209,6 +219,7 @@ export default function AbyssBackground() {
       >
         <div className="holo-grid absolute -left-1/2 -right-1/2 bottom-0 h-[260%]" style={{ transform: "rotateX(62deg)", transformOrigin: "50% 100%" }} />
         <div className="absolute inset-x-0 bottom-0 h-px bg-gradient-to-r from-transparent via-glow/60 to-transparent" />
+      </div>
       </div>
 
     </div>

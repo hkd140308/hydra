@@ -14,7 +14,7 @@ const EXPLICIT = /^(please )?(remember|note|don't forget|yaad rakh(na|o)?)\b[:,]
 /** The memories one answer may see: none in a private chat, never another space's. */
 export function memoriesFor(query: string, chat?: Pick<Chat, "private" | "space">): MemoryFact[] {
   const s = useHydra.getState().settings;
-  if (s.memoryOn === false || chat?.private || chat?.private) return [];
+  if (s.memoryOn === false || chat?.private) return [];
   return relevantMemories(s.memories ?? [], query, chat ? chat.space : s.space);
 }
 
@@ -47,6 +47,7 @@ export function forgetAllMemories() {
 /** After a user message: maybe learn something about them. Fire-and-forget. */
 export async function maybeRemember(text: string, chat?: Chat) {
   const s = useHydra.getState().settings;
+  if (chat?.private) return; // nothing said in a private chat may outlive it
   if (s.memoryOn === false || !PERSONAL.test(text) || text.length > 2000) return;
   const from = { chatId: chat?.id, label: chat && chat.messages.length > 1 ? `Chat: ${chat.title.slice(0, 50)}` : `Chat: ${text.slice(0, 50)}` };
   const space = chat?.space;

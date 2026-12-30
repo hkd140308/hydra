@@ -1,21 +1,79 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
+import { createPortal, flushSync } from "react-dom";
 import { AnimatePresence, motion } from "framer-motion";
+import { MonitorSmartphone, Moon, Sun } from "lucide-react";
 import clsx from "clsx";
-import { useHydra } from "@/lib/store";
+import { useHydra, type Settings } from "@/lib/store";
 import { THEMES, getTheme, type ThemeId } from "@/lib/theme";
 import { useMusic } from "@/lib/music";
 import { audioContext } from "@/lib/sfx";
 
+const wantsDay = (mode: Settings["mode"]) => mode === "day" || (mode === "auto" && window.matchMedia("(prefers-color-scheme: light)").matches);
+
+/** Is it day right now? Follows the device when set to Auto. */
+export function useIsDay() {
+  const mode = useHydra((s) => s.settings.mode);
+  const [, bump] = useState(0);
+  useEffect(() => {
+    const m = window.matchMedia("(prefers-color-scheme: light)");
+    const on = () => bump((n) => n + 1);
+    m.addEventListener("change", on);
+    return () => m.removeEventListener("change", on);
+  }, []);
+  return wantsDay(mode);
+}
+
+/** Change depth: light sinks through the page, or the dark rises. Instant with reduced motion. */
+export function setMode(mode: NonNullable<Settings["mode"]>) {
+  const root = document.documentElement;
+  const apply = () => {
+    useHydra.getState().setSettings({ mode });
+    root.dataset.mode = wantsDay(mode) ? "day" : "night";
+  };
+  const doc = document as Document & { startViewTransition?: (f: () => void) => { finished: Promise<void> } };
+  const same = (root.dataset.mode === "day") === wantsDay(mode);
+  if (same || !doc.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
+  root.dataset.depth = wantsDay(mode) ? "up" : "down";
+  void doc.startViewTransition(() => flushSync(apply)).finished.catch(() => {}).finally(() => delete root.dataset.depth);
+}
+
+const MODES = [
+  { id: "day", label: "Day", icon: Sun },
+  { id: "night", label: "Night", icon: Moon },
+  { id: "auto", label: "Auto", icon: MonitorSmartphone },
+] as const;
+
+export function DepthSwitch() {
+  const mode = useHydra((s) => s.settings.mode ?? "night");
+  return (
+    <div className="flex rounded-xl border border-line p-0.5" role="radiogroup" aria-label="Day or night">
+      {MODES.map((m) => (
+        <button
+          key={m.id}
+          role="radio"
+          aria-checked={mode === m.id}
+          onClick={() => setMode(m.id)}
+          title={m.id === "auto" ? "Follow this device" : m.label}
+          className={clsx("tap flex flex-1 items-center justify-center gap-1.5 rounded-[10px] py-1.5 text-xs transition-colors", mode === m.id ? "bg-glow/15 font-semibold text-glow" : "text-ink-dim hover:text-ink")}
+        >
+          <m.icon size={13} /> {m.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** Keeps <html data-theme> in sync with the saved skin. */
 export function ThemeApplier() {
   const theme = useHydra((s) => s.settings.theme ?? "abyss");
+  const day = useIsDay();
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", getTheme(theme).bg[3]);
-  }, [theme]);
+    document.documentElement.dataset.mode = day ? "day" : "night";
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", day ? "#f3f9fb" : getTheme(theme).bg[3]);
+  }, [theme, day]);
   return null;
 }
 
@@ -145,7 +203,7 @@ export function ThemeCards() {
           <div className="mt-2 text-sm font-semibold" style={{ color: t.glow }}>
             {t.emoji} {t.name}
           </div>
-          <div className="text-[11px] text-white/60">{t.tagline}</div>
+          <div className="text-[11px] text-[#fff]/60">{t.tagline}</div>
         </motion.button>
       ))}
       {node}

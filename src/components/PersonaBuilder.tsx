@@ -197,7 +197,7 @@ export default function PersonaBuilder({ open, editId, onClose }: { open: boolea
 
             <div className="mt-6 flex items-center gap-2">
               {existing && (
-                <button onClick={remove} className="flex items-center gap-1.5 rounded-xl border border-danger/30 px-3 py-2.5 text-sm text-[#ffb3c1] hover:bg-danger/10">
+                <button onClick={remove} className="flex items-center gap-1.5 rounded-xl border border-danger/30 px-3 py-2.5 text-sm text-danger-soft hover:bg-danger/10">
                   <Trash2 size={15} /> Delete
                 </button>
               )}

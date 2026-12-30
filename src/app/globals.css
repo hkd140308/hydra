@@ -1,7 +1,9 @@
 @import "tailwindcss";
 
-/* ───────────────── Hydra · Abyss theme ───────────────── */
-:root {
+/* ───────────────── Hydra · Abyss theme ─────────────────
+   .night-scope keeps a part of the page in the deep even by day: code, voice calls, the intro. */
+:root,
+.night-scope {
   --abyss-0: #01040b;
   --abyss-1: #030a18;
   --abyss-2: #071428;
@@ -29,10 +31,28 @@
   --glass-strong: rgba(6, 16, 34, 0.82);
   --glass-a: rgba(14, 34, 64, 0.55);
   --glass-b: rgba(5, 14, 30, 0.6);
+  --color-white: #fff;
+  --panel: #071426;
+  --prose: #d9ecfa;
+  --prose-strong: #ffffff;
+  --violet-soft: #cbb8ff;
+  --danger-soft: #ffc2cc;
+  --blue-soft: #bfdbfe;
+  --ember-soft: #fed7aa;
+  --gold-soft: #fde68a;
+  --green-soft: #a7f3d0;
+  --sky: #38bdf8;
+  --tint: 100%; /* how much of a bright accent survives when it is used for text */
+  color-scheme: dark;
+}
+.night-scope {
+  color: var(--ink);
 }
 
 /* ── Theme skins (set on <html data-theme="…">) ── */
-html[data-theme="neon"] {
+html[data-theme="neon"],
+html[data-theme="neon"] .night-scope {
+  --panel: color-mix(in srgb, var(--abyss-1) 92%, var(--glow));
   --abyss-0: #05020b;
   --abyss-1: #0b0518;
   --abyss-2: #170a26;
@@ -58,7 +78,9 @@ html[data-theme="neon"] {
   --glass-a: rgba(46, 12, 64, 0.55);
   --glass-b: rgba(16, 5, 30, 0.6);
 }
-html[data-theme="gold"] {
+html[data-theme="gold"],
+html[data-theme="gold"] .night-scope {
+  --panel: color-mix(in srgb, var(--abyss-1) 92%, var(--glow));
   --abyss-0: #060503;
   --abyss-1: #0d0a04;
   --abyss-2: #1c1406;
@@ -84,7 +106,9 @@ html[data-theme="gold"] {
   --glass-a: rgba(48, 36, 12, 0.55);
   --glass-b: rgba(18, 13, 5, 0.6);
 }
-html[data-theme="crimson"] {
+html[data-theme="crimson"],
+html[data-theme="crimson"] .night-scope {
+  --panel: color-mix(in srgb, var(--abyss-1) 92%, var(--glow));
   --abyss-0: #070102;
   --abyss-1: #120306;
   --abyss-2: #24060c;
@@ -110,6 +134,198 @@ html[data-theme="crimson"] {
   --glass-a: rgba(56, 12, 20, 0.55);
   --glass-b: rgba(20, 4, 8, 0.6);
 }
+/* ── Day: just below the surface. Pale water, dark ink, deeper accents ── */
+html[data-mode="day"] {
+  --abyss-0: #f3f9fb;
+  --abyss-1: #fbfeff;
+  --abyss-2: #e3eff4;
+  --abyss-3: #d2e4ec;
+  --ink: #0a2433;
+  --ink-dim: #36566a;
+  --ink-faint: #4f6d80;
+  --glow: #08706c;
+  --glow-2: #6a3fc9;
+  --glow-3: #1d5fc4;
+  --glow-rgb: 8 112 108;
+  --glow-2-rgb: 106 63 201;
+  --glow-3-rgb: 29 95 196;
+  --glow-soft: #075a57;
+  --title-dark: #064744;
+  --bg-1: #ffffff;
+  --bg-2: #e2f2f7;
+  --bg-3: #cfe6ee;
+  --bg-4: #b9d8e4;
+  --ember: #b4460a;
+  --gold: #835500;
+  --danger: #b4233f;
+  --line: rgba(10, 60, 84, 0.16);
+  --glass: rgba(255, 255, 255, 0.7);
+  --glass-strong: rgba(250, 254, 255, 0.96);
+  --glass-a: rgba(255, 255, 255, 0.86);
+  --glass-b: rgba(247, 252, 254, 0.8);
+  --color-white: #0a2f42; /* the faint white overlays become faint ink */
+  --panel: #fbfeff;
+  --prose: #17374a;
+  --prose-strong: #061b28;
+  --violet-soft: #5a34b0;
+  --danger-soft: #96182f;
+  --blue-soft: #174f9f;
+  --ember-soft: #8f3a0a;
+  --gold-soft: #6f4a00;
+  --green-soft: #0b5f3f;
+  --sky: #1d5fc4;
+  --tint: 42%;
+  color-scheme: light;
+}
+html[data-mode="day"][data-theme="neon"] {
+  --glow: #a8157f;
+  --glow-rgb: 168 21 127;
+  --glow-2: #0b6f86;
+  --glow-2-rgb: 11 111 134;
+  --glow-soft: #8a0f68;
+  --title-dark: #6d0b52;
+  --bg-2: #fbeaf6;
+  --bg-3: #f3dbee;
+  --bg-4: #e6c8e2;
+}
+html[data-mode="day"][data-theme="gold"] {
+  --glow: #835500;
+  --glow-rgb: 131 85 0;
+  --glow-2: #6b5a2c;
+  --glow-2-rgb: 107 90 44;
+  --glow-soft: #6b4500;
+  --title-dark: #533600;
+  --bg-2: #fbf4e1;
+  --bg-3: #f3e7c6;
+  --bg-4: #e6d5a8;
+}
+html[data-mode="day"][data-theme="crimson"] {
+  --glow: #b01a3a;
+  --glow-rgb: 176 26 58;
+  --glow-2: #a8440c;
+  --glow-2-rgb: 168 68 12;
+  --glow-soft: #8c1430;
+  --title-dark: #6d0f25;
+  --bg-2: #fdecec;
+  --bg-3: #f6dcdc;
+  --bg-4: #ebc8c8;
+}
+html[data-mode="day"] .glass,
+html[data-mode="day"] .glass-strong {
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 10px 30px -18px rgba(10, 60, 84, 0.35);
+}
+html[data-mode="day"] .hydra-title {
+  background: linear-gradient(180deg, var(--glow) 0%, var(--title-dark) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  filter: none;
+}
+html[data-mode="day"] .deep-only,
+html:not([data-mode="day"]) .day-only {
+  display: none;
+}
+
+/* While you read or work, the scenery stops: no grid, scan lines or plankton behind text. */
+.deep-fx {
+  transition: opacity 0.6s;
+}
+html[data-calm="1"] .deep-fx {
+  opacity: 0;
+}
+html[data-calm="1"] .deep-fx * {
+  animation-play-state: paused;
+}
+
+/* Slow light on the water, by day */
+.caustics {
+  background:
+    radial-gradient(60% 40% at 25% -5%, rgba(255, 255, 255, 0.95), transparent 70%),
+    radial-gradient(45% 35% at 75% 0%, rgba(255, 255, 255, 0.8), transparent 70%);
+}
+html:not([data-calm="1"]) .caustics {
+  animation: drift 16s ease-in-out infinite alternate;
+}
+@keyframes drift {
+  to {
+    transform: translateX(6%) scaleY(1.12);
+  }
+}
+
+/* Changing depth: night rises through the page, or light sinks through it. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+html[data-depth="down"]::view-transition-new(root) {
+  animation: wipe-up 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+html[data-depth="up"]::view-transition-new(root) {
+  animation: wipe-down 0.6s cubic-bezier(0.65, 0, 0.35, 1);
+}
+@keyframes wipe-up {
+  from {
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+@keyframes wipe-down {
+  from {
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+/* A quiet, solid surface for reading and working */
+.panel {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.field {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--color-white) 3%, transparent);
+  padding: 0.7rem 0.9rem;
+  color: var(--ink);
+  font-size: 16px; /* smaller text makes iPhones zoom the page */
+}
+.field::placeholder {
+  color: var(--ink-faint);
+}
+.field:focus {
+  outline: none;
+  border-color: var(--glow);
+}
+:focus-visible {
+  outline: 2px solid var(--glow);
+  outline-offset: 2px;
+}
+textarea:focus-visible,
+input:focus-visible {
+  outline: none;
+}
+
+/* Fingers need bigger targets than a mouse does. */
+@media (pointer: coarse) {
+  .tap {
+    min-height: 44px;
+    min-width: 44px;
+    justify-content: center;
+  }
+}
+/* The keyboard needs the room more than the navigation does. */
+@media (max-width: 1023px) {
+  body:has(textarea:focus, input:not([type="range"], [type="checkbox"], [type="date"]):focus) .phone-nav {
+    display: none;
+  }
+}
+
 html {
   transition: background-color 0.6s;
 }
@@ -129,6 +345,12 @@ html {
   --color-gold: var(--gold);
   --color-danger: var(--danger);
   --color-line: var(--line);
+  --color-violet-soft: var(--violet-soft);
+  --color-danger-soft: var(--danger-soft);
+  --color-blue-soft: var(--blue-soft);
+  --color-ember-soft: var(--ember-soft);
+  --color-gold-soft: var(--gold-soft);
+  --color-green-soft: var(--green-soft);
   --font-display: "Unbounded", "Sora", system-ui, sans-serif;
   --font-sans: "Sora", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
@@ -286,7 +508,7 @@ body {
 .prose-hydra {
   line-height: 1.72;
   font-size: 0.97rem;
-  color: #d9ecfa;
+  color: var(--prose);
   overflow-wrap: anywhere;
 }
 .prose-hydra > *:first-child {
@@ -303,7 +525,7 @@ body {
 .prose-hydra h3,
 .prose-hydra h4 {
   font-family: var(--font-display);
-  color: #f2fbff;
+  color: var(--prose-strong);
   line-height: 1.3;
   margin: 1.2em 0 0.5em;
   font-weight: 600;
@@ -319,7 +541,7 @@ body {
   color: var(--glow);
 }
 .prose-hydra strong {
-  color: #fff;
+  color: var(--prose-strong);
   font-weight: 600;
 }
 .prose-hydra a {
@@ -372,12 +594,12 @@ body {
   font-weight: 700;
   vertical-align: 0.35em;
   text-decoration: none;
-  color: #021014;
+  color: var(--abyss-0);
   background: var(--glow);
   box-shadow: 0 0 10px rgb(var(--glow-rgb)/0.55);
 }
 .prose-hydra a.cite-pill:hover {
-  background: #fff;
+  background: var(--prose-strong);
 }
 .prose-hydra blockquote {
   border-left: 3px solid var(--glow-2);
@@ -385,7 +607,7 @@ body {
   padding: 0.5em 1em;
   margin: 0.8em 0;
   border-radius: 0 10px 10px 0;
-  color: #cdd9ff;
+  color: var(--prose);
 }
 .prose-hydra code:not(pre code) {
   font-family: var(--font-mono);
@@ -418,7 +640,7 @@ body {
 }
 .prose-hydra th {
   background: rgb(var(--glow-rgb)/0.08);
-  color: #eafffc;
+  color: var(--prose-strong);
 }
 .prose-hydra hr {
   border: none;

@@ -97,7 +97,7 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
 
   return (
     <header className="relative z-30 flex items-center gap-1.5 px-2 py-3 sm:gap-2 sm:px-5">
-      <button onClick={onMenu} className="rounded-xl p-1.5 text-ink-dim hover:bg-white/5 lg:hidden" aria-label="Open menu">
+      <button onClick={onMenu} className="tap flex items-center rounded-xl p-1.5 text-ink-dim hover:bg-white/5 lg:hidden" aria-label="Open menu">
         <Menu size={20} />
       </button>
 
@@ -218,7 +218,7 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
               </span>
               <span className={clsx("relative h-5 w-9 rounded-full transition", settings.auto ? "bg-glow" : "bg-white/10")}>
                 <span
-                  className={clsx("absolute top-0.5 h-4 w-4 rounded-full bg-white transition-all", settings.auto ? "left-[18px]" : "left-0.5")}
+                  className={clsx("absolute top-0.5 h-4 w-4 rounded-full bg-[#fff] transition-all", settings.auto ? "left-[18px]" : "left-0.5")}
                 />
               </span>
             </button>
@@ -231,7 +231,7 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
 
       <MusicPlayer />
 
-      <div className="flex rounded-2xl border border-line bg-white/[0.03] p-1" role="radiogroup" aria-label="Reply language">
+      <div className="hidden rounded-2xl border border-line bg-white/[0.03] p-1 sm:flex" role="radiogroup" aria-label="Reply language">
         {LANGUAGES.map((l) => (
           <button
             key={l.id}
@@ -256,7 +256,7 @@ export default function TopBar({ onMenu, onTokens }: { onMenu: () => void; onTok
 
       <button
         onClick={onTokens}
-        className="flex items-center gap-1.5 rounded-2xl border border-line bg-white/[0.03] px-2.5 py-2.5 text-[12px] text-ink-dim transition hover:border-glow/30 hover:text-ink sm:px-3 xl:hidden"
+        className="hidden items-center gap-1.5 rounded-2xl border border-line bg-white/[0.03] px-2.5 py-2.5 text-[12px] sm:flex text-ink-dim transition hover:border-glow/30 hover:text-ink sm:px-3 xl:hidden"
         aria-label="Open token dashboard"
         data-tour="tokens"
       >

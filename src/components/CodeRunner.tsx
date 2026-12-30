@@ -94,7 +94,7 @@ export function useRunner(lang: string, code: string) {
                   key={i}
                   className={clsx(
                     "whitespace-pre-wrap",
-                    l.kind === "err" ? "text-[#fda4af]" : l.kind === "status" ? "shimmer" : "text-[#d1fae5]",
+                    l.kind === "err" ? "text-danger-soft" : l.kind === "status" ? "shimmer" : "text-green-soft",
                   )}
                 >
                   {l.text}
@@ -114,7 +114,7 @@ export function useRunner(lang: string, code: string) {
       onClick={running ? stop : run}
       className={clsx(
         "flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition",
-        running ? "bg-danger/20 text-[#fda4af]" : "bg-glow/15 text-glow hover:bg-glow/25",
+        running ? "bg-danger/20 text-danger-soft" : "bg-glow/15 text-glow hover:bg-glow/25",
       )}
       aria-label={running ? "Stop" : "Run code"}
     >

@@ -107,7 +107,7 @@ function MindMap({ root }: { root: MapNode }) {
             <span
               className={
                 n.depth === 0
-                  ? "font-display text-[15px] font-semibold text-white"
+                  ? "font-display text-[15px] font-semibold text-[var(--prose-strong)]"
                   : n.depth === 1
                     ? "text-[13px] font-semibold text-ink"
                     : "text-[12.5px] text-ink-dim"
@@ -130,7 +130,7 @@ function StackedMap({ root }: { root: MapNode }) {
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="mx-auto w-fit rounded-2xl border border-glow/70 px-5 py-3 text-center font-display text-base font-semibold text-white shadow-[0_0_30px_-8px_#3ef2e0]"
+        className="mx-auto w-fit rounded-2xl border border-glow/70 px-5 py-3 text-center font-display text-base font-semibold text-[var(--prose-strong)] shadow-[0_0_30px_-8px_#3ef2e0]"
         style={{ background: "linear-gradient(135deg, rgba(62,242,224,0.35), rgba(167,139,250,0.35))" }}
       >
         {root.label}

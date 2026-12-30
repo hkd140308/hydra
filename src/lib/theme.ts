@@ -97,3 +97,6 @@ export function themed(color: string, theme: Theme): string {
   const slot = BASE_TO_SLOT[color.toLowerCase()];
   return slot ? theme[slot] : color;
 }
+
+/** A bright accent made readable as text: unchanged at night, darkened by day. */
+export const inkOf = (color: string) => `color-mix(in srgb, ${color} var(--tint), #04202c)`;

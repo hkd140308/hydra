@@ -49,6 +49,8 @@ export interface Council {
   phase: "debating" | "judging" | "done";
   /** convened automatically by Council: Auto */
   auto?: boolean;
+  /** where the heads differ, worked out on request */
+  map?: { agree: string[]; disagree: { topic: string; positions: { head: string; says: string }[] }[]; by: string };
 }
 
 export interface Message {

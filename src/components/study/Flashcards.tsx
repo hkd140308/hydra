@@ -140,7 +140,7 @@ export default function Flashcards({ deck }: { deck: Deck }) {
         <div className={clsx("flex flex-1 justify-center gap-2 transition", !flipped && "pointer-events-none opacity-40")}>
           <button
             onClick={() => mark(false)}
-            className="flex items-center gap-1.5 rounded-full border border-[#fb923c]/40 bg-[#fb923c]/10 px-4 py-2.5 text-sm text-[#fed7aa] hover:bg-[#fb923c]/20"
+            className="flex items-center gap-1.5 rounded-full border border-[#fb923c]/40 bg-[#fb923c]/10 px-4 py-2.5 text-sm text-ember-soft hover:bg-[#fb923c]/20"
           >
             <X size={15} /> Still learning
           </button>

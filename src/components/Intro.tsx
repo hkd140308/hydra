@@ -76,7 +76,7 @@ export default function Intro({ returning, onEnter }: { returning: boolean; onEn
 
   return (
     <motion.div
-      className="fixed inset-0 z-[80] flex flex-col items-center justify-center overflow-hidden bg-abyss-0"
+      className="night-scope fixed inset-0 z-[80] flex flex-col items-center justify-center overflow-hidden bg-abyss-0"
       exit={{ opacity: 0 }}
       transition={{ duration: 0.6 }}
     >
@@ -118,7 +118,7 @@ export default function Intro({ returning, onEnter }: { returning: boolean; onEn
             </div>
             <div className="mt-6 h-[3px] w-full overflow-hidden rounded-full bg-white/5">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-glow via-[#38bdf8] to-glow-2"
+                className="h-full rounded-full bg-gradient-to-r from-glow via-[var(--sky)] to-glow-2"
                 style={{ width: `${count}%`, boxShadow: "0 0 12px var(--glow)" }}
               />
             </div>

@@ -81,7 +81,7 @@ export default function ProgressCard() {
                 key={b.id}
                 whileHover={{ y: -2 }}
                 title={`${b.name}: ${b.desc}`}
-                className={clsx("flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px]", has ? "border-gold/50 bg-gold/10 text-[#fde68a] shadow-[0_0_14px_-6px_#facc15]" : "border-line text-ink-faint")}
+                className={clsx("flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11.5px]", has ? "border-gold/50 bg-gold/10 text-gold-soft shadow-[0_0_14px_-6px_#facc15]" : "border-line text-ink-faint")}
               >
                 <span className={clsx(!has && "opacity-40 grayscale")}>{b.icon}</span>
                 {b.name}

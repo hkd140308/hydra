@@ -2,13 +2,18 @@
 
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Cpu, Play, RotateCcw, Sparkles, Trash2, Volume2, X } from "lucide-react";
+import { Download, Cpu, Play, RotateCcw, Sparkles, Trash2, Volume2, X } from "lucide-react";
 import clsx from "clsx";
+import { Btn } from "./lab/bits";
+import { download, useLab } from "@/lib/lab";
+import { useStudy } from "@/lib/study";
+import { eraseEverything } from "@/lib/sync";
+import { toast } from "@/lib/toast";
 import { useHydra } from "@/lib/store";
 import { useAuth } from "@/lib/auth";
 import { allPersonas } from "@/lib/personas";
 import { AI_VOICES } from "@/lib/voices";
-import { ThemeCards } from "./ThemePicker";
+import { DepthSwitch, ThemeCards } from "./ThemePicker";
 import { speak, stopSpeaking } from "@/lib/voice";
 
 function Toggle({ on, onChange, label, sub }: { on: boolean; onChange: (v: boolean) => void; label: string; sub: string }) {
@@ -19,7 +24,7 @@ function Toggle({ on, onChange, label, sub }: { on: boolean; onChange: (v: boole
         <span className="block text-xs text-ink-faint">{sub}</span>
       </span>
       <span className={clsx("relative h-6 w-11 shrink-0 rounded-full transition", on ? "bg-glow shadow-[0_0_14px_rgb(var(--glow-rgb)/0.6)]" : "bg-white/10")}>
-        <span className={clsx("absolute top-1 h-4 w-4 rounded-full bg-white transition-all", on ? "left-6" : "left-1")} />
+        <span className={clsx("absolute top-1 h-4 w-4 rounded-full bg-[#fff] transition-all", on ? "left-6" : "left-1")} />
       </span>
     </button>
   );
@@ -94,6 +99,9 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
             </div>
 
             <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Theme</div>
+            <div className="mb-3 max-w-xs">
+              <DepthSwitch />
+            </div>
             <ThemeCards />
             <div className="mb-2 mt-6 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Voice</div>
             <div className="grid grid-cols-2 gap-2">
@@ -240,10 +248,40 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
                 onClick={() => {
                   if (confirm(user ? "Delete all chats from your account, on every device? This can't be undone." : "Delete all chats on this device? This can't be undone.")) useHydra.setState({ chats: [], activeId: null });
                 }}
-                className="flex items-center gap-2 rounded-xl border border-danger/30 px-3 py-2 text-sm text-[#ffb3c1] hover:bg-danger/10"
+                className="flex items-center gap-2 rounded-xl border border-danger/30 px-3 py-2 text-sm text-danger-soft hover:bg-danger/10"
               >
                 <Trash2 size={15} /> Clear all chats
               </button>
+            </div>
+
+            <div className="mb-2 mt-6 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Your data</div>
+            <div className="flex flex-wrap gap-2">
+              <Btn
+                onClick={() => {
+                  const { chats, settings: s, daily } = useHydra.getState();
+                  const all = { exportedAt: new Date().toISOString(), chats: chats.filter((c) => !c.private), settings: s, usage: daily, studyPacks: useStudy.getState().decks, researchWorkspaceAndDocuments: useLab.getState().items };
+                  download("hydra-my-data.json", JSON.stringify(all, null, 2), "application/json");
+                }}
+              >
+                <Download size={15} /> Download my data
+              </Btn>
+              <Btn
+                kind="danger"
+                onClick={async () => {
+                  if (!confirm(`Erase all chats, study packs, research, missions, documents, memories and progress ${user ? "from this device and your account, everywhere" : "on this device"}? This can't be undone.`)) return;
+                  try {
+                    await eraseEverything();
+                    toast({ icon: "🧹", title: "Everything erased", body: user ? "Your sign-in still exists." : undefined }, 6000);
+                  } catch (e) {
+                    toast({ icon: "⚠️", title: "Not finished", body: (e as Error).message }, 9000);
+                  }
+                }}
+              >
+                <Trash2 size={15} /> Erase everything
+              </Btn>
+              <a href="/privacy" className="tap flex items-center px-2 text-sm text-ink-dim underline decoration-line underline-offset-4 hover:text-ink">
+                How Hydra uses your data
+              </a>
             </div>
           </motion.div>
         </motion.div>

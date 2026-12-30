@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { AnimatePresence, motion, MotionConfig } from "framer-motion";
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, ChevronRight, EyeOff } from "lucide-react";
 import AbyssBackground from "./AbyssBackground";
 import Sidebar from "./Sidebar";
 import TopBar from "./TopBar";
@@ -13,6 +13,12 @@ import TokenHUD from "./TokenHUD";
 import SettingsDialog from "./SettingsDialog";
 import Intro from "./Intro";
 import AuthDialog from "./AuthDialog";
+import ResearchView from "./lab/ResearchView";
+import WorkspaceView from "./lab/WorkspaceView";
+import MemoryView from "./lab/MemoryView";
+import CanvasPanel from "./lab/CanvasPanel";
+import PhoneNav, { PILLARS } from "./PhoneNav";
+import Onboarding from "./Onboarding";
 import StudyView from "./study/StudyView";
 import Tour from "./Tour";
 import TapSounds from "./fx/TapSounds";
@@ -25,13 +31,13 @@ import { useUI } from "@/lib/ui";
 import { initPwa } from "@/lib/pwa";
 import { reactCreature } from "@/lib/live";
 import "@/lib/customPersonas";
-import { ThemeApplier } from "./ThemePicker";
+import { ThemeApplier, useIsDay } from "./ThemePicker";
 import PreviewPanel from "./PreviewPanel";
 import { STORAGE_FULL_EVENT } from "@/lib/storage";
 import { toast } from "@/lib/toast";
 import { useMusic } from "@/lib/music";
 import { DecodeText, Glare, useTilt } from "./fx/fx";
-import { useView } from "@/lib/study";
+import { initView, useView } from "@/lib/view";
 import { initAuth, useAuth } from "@/lib/auth";
 import { useHydra, useActiveChat } from "@/lib/store";
 import { useLive } from "@/lib/live";
@@ -69,6 +75,12 @@ function StarterCard({ title, prompt, color, onClick }: { title: string; prompt:
   );
 }
 
+const PILLAR_LINE = {
+  research: "“Does practice testing beat rereading?” answered with the quote behind every claim",
+  workspace: "“Make my 10-day exam plan”: approve the steps, then watch it get done",
+  memory: "See, correct and wall off everything Hydra knows about you",
+} as const;
+
 function greeting() {
   const h = new Date().getHours();
   return h < 5 ? "Burning the midnight oil" : h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
@@ -82,6 +94,7 @@ export default function HydraApp() {
   const mode = useLive((s) => s.mode);
   const { send, regenerate, editAndResend, stop } = useChatEngine();
   const view = useView((s) => s.view);
+  const day = useIsDay();
   const user = useAuth((s) => s.user);
   const authReady = useAuth((s) => s.ready);
   const openAuth = useAuth((s) => s.openAuth);
@@ -177,6 +190,12 @@ export default function HydraApp() {
   );
 
   useEffect(() => initAuth(), []);
+  useEffect(() => initView(), []);
+  // Scenery belongs to arriving, not to reading: it stops once there is something to read.
+  const calm = view !== "chat" || hasMessages;
+  useEffect(() => {
+    document.documentElement.dataset.calm = calm ? "1" : "0";
+  }, [calm]);
   useEffect(() => {
     const full = () =>
       toast({ icon: "💾", title: "This device's storage is full", body: "New messages may not be saved here. Export or delete old chats to make room." }, 9000);
@@ -260,7 +279,7 @@ export default function HydraApp() {
               exit={{ x: "-100%" }}
               transition={{ type: "spring", stiffness: 320, damping: 34 }}
             >
-              <Sidebar onClose={() => setDrawer(false)} onOpenSettings={() => setSettingsOpen(true)} />
+              <Sidebar onClose={() => setDrawer(false)} onOpenSettings={() => setSettingsOpen(true)} onTokens={() => setHud(true)} />
             </motion.aside>
           </>
         )}
@@ -271,7 +290,11 @@ export default function HydraApp() {
         <TopBar onMenu={() => setDrawer(true)} onTokens={() => setHud(true)} />
         <div className="hud-line mx-3 sm:mx-5" />
 
-        {view === "study" ? (
+        {view === "research" || view === "workspace" || view === "memory" ? (
+          <div key={view} className="relative flex-1 overflow-y-auto overflow-x-hidden overscroll-contain">
+            {view === "research" ? <ResearchView /> : view === "workspace" ? <WorkspaceView /> : <MemoryView />}
+          </div>
+        ) : view === "study" ? (
           <div
             className="relative flex-1 overflow-y-auto overflow-x-hidden"
             style={{
@@ -286,14 +309,14 @@ export default function HydraApp() {
         {/* The one orb: big on the welcome screen, compact while chatting */}
         <motion.div
           className="pointer-events-none absolute left-1/2 z-10 -translate-x-1/2"
-          style={{ mixBlendMode: "screen", maskImage: "radial-gradient(circle closest-side at 50% 50%, #000 66%, transparent 100%)", WebkitMaskImage: "radial-gradient(circle closest-side at 50% 50%, #000 66%, transparent 100%)" }}
+          style={{ ...(day ? { background: "#03131f", borderRadius: "50%", isolation: "isolate" } : { mixBlendMode: "screen" }), maskImage: `radial-gradient(circle closest-side at 50% 50%, #000 ${day ? 96 : 66}%, transparent 100%)`, WebkitMaskImage: `radial-gradient(circle closest-side at 50% 50%, #000 ${day ? 96 : 66}%, transparent 100%)` }}
           initial={false}
           animate={
             hasMessages
               ? compact
                 ? { top: 62, width: 52, height: 52, opacity: 1 }
                 : { top: 6, width: 64, height: 64, opacity: 1 }
-              : { top: 52, width: "min(46vmin, 320px)", height: "min(46vmin, 320px)", opacity: 1 }
+              : { top: 52, width: "min(38vmin, 270px)", height: "min(38vmin, 270px)", opacity: 1 }
           }
           transition={{ type: "spring", stiffness: 90, damping: 20 }}
         >
@@ -350,7 +373,7 @@ export default function HydraApp() {
           }}
         >
           {!hasMessages ? (
-            <div className="mx-auto flex min-h-full max-w-3xl flex-col items-center px-4 pb-6 pt-[calc(min(46vmin,320px)-14px)]">
+            <div className="mx-auto flex min-h-full max-w-3xl flex-col items-center px-4 pb-6 pt-[calc(min(38vmin,270px)-14px)]">
               <div className="flex-1" />
               <motion.div
                 key={persona.id}
@@ -379,7 +402,29 @@ export default function HydraApp() {
                 )}
               </motion.div>
 
-              <div className="mt-7 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
+              {chat?.private ? (
+                <p className="panel mt-7 flex w-full items-start gap-3 p-4 text-sm leading-relaxed text-ink-dim">
+                  <EyeOff size={18} className="mt-0.5 shrink-0 text-glow" />
+                  <span>
+                    <span className="font-semibold text-ink">Private chat.</span> It isn&apos;t saved, synced or used for memory, and Hydra won&apos;t see what it remembers about you. It disappears when you reload. Your messages still go to the AI provider to be answered.
+                  </span>
+                </p>
+              ) : (
+                <div className="mt-6 w-full divide-y divide-line border-y border-line md:grid md:grid-cols-3 md:divide-x md:divide-y-0">
+                  {PILLARS.map((p) => (
+                    <button key={p.id} onClick={() => useView.getState().setView(p.id)} className="group flex min-h-[60px] w-full items-center gap-4 px-1 py-3 text-left transition-colors hover:bg-white/5 md:items-start md:gap-3 md:px-4 md:py-4">
+                      <p.icon size={21} className="shrink-0 text-glow" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[15px] font-semibold text-ink">{p.label}</span>
+                        <span className="block text-[13px] leading-snug text-ink-dim">{PILLAR_LINE[p.id]}</span>
+                      </span>
+                      <ChevronRight size={18} className="shrink-0 text-ink-faint transition-transform duration-150 group-hover:translate-x-0.5 md:hidden" />
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-6 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
                 {persona.starters.map((s, i) => (
                   <motion.div
                     key={persona.id + s.title}
@@ -424,11 +469,12 @@ export default function HydraApp() {
           )}
         </AnimatePresence>
 
-        <div className="relative z-20 px-3 pb-[max(12px,env(safe-area-inset-bottom))] pt-2 sm:px-5 sm:pb-5">
+        <div className="relative z-20 px-3 pb-3 pt-2 sm:px-5 sm:pb-5">
           <Composer onSend={handleSend} onStop={stop} onCall={() => setCalling(true)} busy={busy} personaId={personaId} />
         </div>
           </>
         )}
+        <PhoneNav onMore={() => setDrawer(true)} />
       </main>
 
       {/* Token dashboard: side panel on wide screens, bottom sheet elsewhere */}
@@ -470,9 +516,18 @@ export default function HydraApp() {
       <AuthDialog />
       <TapSounds />
       <ThemeApplier />
+      <CanvasPanel />
       <PreviewPanel />
       <AnimatePresence>
-        {entered && !settings.tourSeen && <Tour onDone={() => setSettings({ tourSeen: true })} />}
+        {entered && !settings.tourSeen && !settings.onboarded && (
+          <Onboarding
+            key="onboarding"
+            onDone={(tour) => {
+              if (!tour) setSettings({ tourSeen: true });
+            }}
+          />
+        )}
+        {entered && !settings.tourSeen && settings.onboarded && <Tour onDone={() => setSettings({ tourSeen: true })} />}
       </AnimatePresence>
     </div>
     </MotionConfig>

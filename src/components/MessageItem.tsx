@@ -2,17 +2,22 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { AlertTriangle, BookOpen, Brain, Check, ChevronDown, Copy, Globe, Loader2, Pencil, RotateCcw, Search, Share2, Square, Volume2, Rocket } from "lucide-react";
+import { AlertTriangle, BookOpen, Brain, Check, ChevronDown, Copy, Globe, Loader2, PanelRight, Pencil, RotateCcw, Search, Share2, Square, Volume2, Rocket } from "lucide-react";
 import clsx from "clsx";
 import Markdown from "./Markdown";
 import CouncilPanel from "./CouncilPanel";
+import DisagreementMap from "./DisagreementMap";
 import { withCitations, favicon } from "@/lib/cite";
 import { createShare, shareLink } from "@/lib/share";
 import { guessTitle, isPreviewable, usePreview } from "@/lib/code";
-import type { Message } from "@/lib/store";
+import { useHydra, type Message } from "@/lib/store";
 import { getHead } from "@/lib/models";
 import { getPersona } from "@/lib/personas";
 import { usePersonaColor } from "@/lib/useTheme";
+import { inkOf } from "@/lib/theme";
+import { toast } from "@/lib/toast";
+import { memoryClick } from "./lab/bits";
+import { createDoc, useCanvas } from "@/lib/lab";
 import { useLive } from "@/lib/live";
 import { speak, stopSpeaking } from "@/lib/voice";
 
@@ -34,12 +39,31 @@ function Action({ onClick, label, children, active }: { onClick: () => void; lab
       title={label}
       aria-label={label}
       className={clsx(
-        "flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs transition",
+        "tap flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs transition",
         active ? "bg-glow/15 text-glow" : "text-ink-faint hover:bg-white/5 hover:text-ink",
       )}
     >
       {children}
     </button>
+  );
+}
+
+/** Which memories this answer was given. Shown so nothing about the user is used silently. */
+function MemoryReceipt({ memories }: { memories: { id: string; text: string }[] }) {
+  return (
+    <details className="mt-3 text-xs text-ink-faint">
+      <summary className="tap inline-flex w-fit cursor-pointer items-center gap-1.5 rounded-lg py-1 hover:text-ink">
+        <Brain size={13} /> Hydra was shown {memories.length} {memories.length === 1 ? "memory" : "memories"} for this
+      </summary>
+      <ul className="mt-1 space-y-1 border-l border-line pl-3">
+        {memories.map((m) => (
+          <li key={m.id}>{m.text}</li>
+        ))}
+      </ul>
+      <button onClick={memoryClick} className="tap mt-1.5 flex items-center text-glow hover:underline">
+        Correct or remove these
+      </button>
+    </details>
   );
 }
 
@@ -178,13 +202,13 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
 
       <div className="min-w-0 flex-1">
         <div className="mb-1.5 flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-display font-semibold tracking-wide" style={{ color: personaColor }}>
+          <span className="font-display font-semibold tracking-wide" style={{ color: inkOf(personaColor) }}>
             {persona.name}
           </span>
           {msg.headId && (
             <span
               className="rounded-full border px-2 py-0.5 text-[10px] uppercase tracking-[0.14em]"
-              style={{ borderColor: head.color + "55", color: head.color }}
+              style={{ borderColor: head.color + "55", color: inkOf(head.color) }}
             >
               {msg.council ? `judged by ${head.name}` : `${head.name} head`}
             </span>
@@ -224,7 +248,7 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
             <div className="mb-3">
               <button
                 onClick={() => setShowThoughts((v) => !v)}
-                className="flex items-center gap-2 rounded-full border border-glow-2/30 bg-glow-2/10 px-3 py-1 text-xs text-[#cbb8ff] transition hover:bg-glow-2/20"
+                className="flex items-center gap-2 rounded-full border border-glow-2/30 bg-glow-2/10 px-3 py-1 text-xs text-violet-soft transition hover:bg-glow-2/20"
               >
                 <Brain size={13} />
                 <span className={clsx(thinking && "shimmer")}>{thinking ? "Thinking…" : "Hydra's thoughts"}</span>
@@ -238,7 +262,7 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
                     exit={{ height: 0, opacity: 0 }}
                     className="overflow-hidden"
                   >
-                    <div className="mt-2 max-h-60 overflow-y-auto whitespace-pre-wrap rounded-2xl border-l-2 border-glow-2/50 bg-glow-2/5 px-3 py-2 font-mono text-[12px] leading-relaxed text-[#b9a8e8]">
+                    <div className="mt-2 max-h-60 overflow-y-auto whitespace-pre-wrap rounded-2xl border-l-2 border-glow-2/50 bg-glow-2/5 px-3 py-2 font-mono text-[12px] leading-relaxed text-violet-soft">
                       {msg.reasoning}
                     </div>
                   </motion.div>
@@ -257,7 +281,7 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
           )}
 
           {msg.council && !!msg.content && (
-            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#cbb8ff]">
+            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-violet-soft">
               ⚖️ Council verdict
             </div>
           )}
@@ -267,7 +291,7 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
               {searches.map((t) => (
                 <span
                   key={"s" + t.index}
-                  className="flex max-w-full items-center gap-1.5 rounded-full border border-glow-3/30 bg-glow-3/10 px-2.5 py-1 text-[11.5px] text-[#bfdbfe]"
+                  className="flex max-w-full items-center gap-1.5 rounded-full border border-glow-3/30 bg-glow-3/10 px-2.5 py-1 text-[11.5px] text-blue-soft"
                 >
                   <Search size={11} className={clsx(msg.searching && "animate-pulse")} />
                   <span className="truncate">{t.query}</span>
@@ -354,6 +378,10 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
             </div>
           )}
 
+          {msg.council?.phase === "done" && !streaming && !!msg.content && <DisagreementMap msg={msg} question={question} />}
+
+          {!!msg.memories?.length && !streaming && <MemoryReceipt memories={msg.memories} />}
+
           {!!msg.dropped && !streaming && (
             <p className="mt-3 text-xs text-ink-faint">
               This chat is long, so Hydra answered without its oldest {msg.dropped === 1 ? "message" : `${msg.dropped} messages`}. Repeat anything important or start a new chat.
@@ -361,7 +389,7 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
           )}
 
           {msg.error && (
-            <div className="mt-2 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-[#ffc2cc]">
+            <div className="mt-2 flex items-start gap-2 rounded-2xl border border-danger/30 bg-danger/10 px-3 py-2 text-sm text-danger-soft">
               <AlertTriangle size={16} className="mt-0.5 shrink-0" />
               <span>{msg.error}</span>
             </div>
@@ -409,7 +437,7 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
                       role="status"
                       className={clsx(
                         "absolute bottom-full left-1/2 z-30 mb-1.5 w-max max-w-[240px] -translate-x-1/2 rounded-xl border px-2.5 py-1.5 text-[11px] shadow-xl",
-                        share.state === "error" ? "border-danger/40 bg-[#2a0d16] text-[#ffc2cc]" : "border-glow/40 bg-[#061a26] text-[var(--glow-soft)]",
+                        share.state === "error" ? "border-danger/40 bg-abyss-1 text-danger-soft" : "border-glow/40 bg-abyss-1 text-[var(--glow-soft)]",
                       )}
                     >
                       {share.state === "error" ? share.error : "🔗 Public link copied: paste it anywhere"}
@@ -418,11 +446,21 @@ function MessageItem({ msg, question = "", personaId, streaming, onRegenerate, o
                 </AnimatePresence>
               </span>
             )}
+            {!!msg.content && (
+              <Action onClick={() => {
+                if (useHydra.getState().chats.find((c) => c.private && c.messages.some((m) => m.id === msg.id)))
+                  toast({ icon: "📄", title: "Saved outside the private chat", body: "Canvas documents are kept until you delete them." }, 6000);
+                useCanvas.getState().show(createDoc(shown.replace(/ \[(\d+)\]\(([^)\s]+) "cite"\)/g, " ([$1]($2))"), question.slice(0, 80) || undefined));
+              }} label="Edit in Canvas">
+                <PanelRight size={14} />
+                <span className="hidden sm:inline">Canvas</span>
+              </Action>
+            )}
             {msg.usage && (
               <span className="ml-1 flex items-center gap-2 rounded-full border border-line px-2.5 py-1 font-mono text-[10.5px] text-ink-faint">
                 <span title="input tokens">↑{msg.usage.prompt}</span>
                 <span title="output tokens">↓{msg.usage.completion}</span>
-                {!!msg.usage.reasoning && <span title="thinking tokens" className="text-[#b9a8e8]">🧠{msg.usage.reasoning}</span>}
+                {!!msg.usage.reasoning && <span title="thinking tokens" className="text-violet-soft">🧠{msg.usage.reasoning}</span>}
                 {tps && <span className="text-glow/80">⚡{tps} t/s</span>}
               </span>
             )}

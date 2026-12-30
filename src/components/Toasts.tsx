@@ -11,9 +11,10 @@ export default function Toasts() {
     <div className="pointer-events-none fixed inset-x-0 top-16 z-[90] flex flex-col items-center gap-2 px-3 sm:right-4 sm:left-auto sm:top-20 sm:items-end">
       <AnimatePresence>
         {toasts.map((t) => (
-          <motion.button
+          <motion.div
             key={t.id}
             layout
+            role="status"
             onClick={() => dismiss(t.id)}
             initial={{ opacity: 0, y: -14, scale: 0.92 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -21,7 +22,7 @@ export default function Toasts() {
             transition={{ type: "spring", stiffness: 380, damping: 28 }}
             className={clsx(
               "pointer-events-auto relative flex w-full max-w-sm items-center gap-3 overflow-hidden rounded-2xl border p-3 text-left shadow-2xl backdrop-blur-xl",
-              t.kind === "badge" ? "border-gold/60 bg-[#1d1505]" : "border-line bg-abyss-1",
+              t.kind === "badge" ? "border-gold/60 bg-abyss-1" : "border-line bg-abyss-1",
             )}
           >
             {t.kind === "badge" && (
@@ -45,7 +46,19 @@ export default function Toasts() {
               <span className={clsx("block text-sm font-semibold", t.kind === "badge" ? "text-gold" : t.kind === "xp" ? "text-glow" : "text-ink")}>{t.title}</span>
               {t.body && <span className="block truncate text-xs text-ink-dim">{t.body}</span>}
             </span>
-          </motion.button>
+            {t.action && (
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  t.action!.run();
+                  dismiss(t.id);
+                }}
+                className="tap relative flex items-center rounded-lg px-3 py-2 text-sm font-semibold text-glow hover:bg-glow/10"
+              >
+                {t.action.label}
+              </button>
+            )}
+          </motion.div>
         ))}
       </AnimatePresence>
     </div>

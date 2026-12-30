@@ -99,7 +99,7 @@ export default function Quiz({ deck }: { deck: Deck }) {
           </div>
           <button
             onClick={restart}
-            className="mx-auto mt-5 flex items-center gap-2 rounded-full bg-gradient-to-r from-glow to-[#38bdf8] px-5 py-2.5 text-sm font-semibold text-abyss-0 shadow-[0_0_30px_-6px_rgb(var(--glow-rgb)/0.7)]"
+            className="mx-auto mt-5 flex items-center gap-2 rounded-full bg-gradient-to-r from-glow to-[var(--sky)] px-5 py-2.5 text-sm font-semibold text-abyss-0 shadow-[0_0_30px_-6px_rgb(var(--glow-rgb)/0.7)]"
           >
             <RotateCcw size={15} /> Try again
           </button>
@@ -112,7 +112,7 @@ export default function Quiz({ deck }: { deck: Deck }) {
               answers[k] === qq.answer ? null : (
                 <div key={k} className="rounded-2xl border border-line bg-white/[0.02] p-4 text-sm">
                   <div className="font-medium text-ink">{qq.question}</div>
-                  <div className="mt-2 flex items-start gap-2 text-[#ffc2cc]">
+                  <div className="mt-2 flex items-start gap-2 text-danger-soft">
                     <X size={14} className="mt-0.5 shrink-0" /> You chose: {qq.options[answers[k]]}
                   </div>
                   <div className="mt-1 flex items-start gap-2 text-[var(--glow-soft)]">
@@ -190,7 +190,7 @@ export default function Quiz({ deck }: { deck: Deck }) {
                 <div
                   className={clsx(
                     "rounded-2xl border px-4 py-3 text-sm leading-relaxed",
-                    correct ? "border-glow/30 bg-glow/10 text-[var(--glow-soft)]" : "border-[#fb7185]/30 bg-[#fb7185]/10 text-[#ffd1d9]",
+                    correct ? "border-glow/30 bg-glow/10 text-[var(--glow-soft)]" : "border-[#fb7185]/30 bg-[#fb7185]/10 text-danger-soft",
                   )}
                 >
                   <span className="font-semibold">{correct ? "Correct! " : "Not quite. "}</span>
@@ -198,7 +198,7 @@ export default function Quiz({ deck }: { deck: Deck }) {
                 </div>
                 <button
                   onClick={next}
-                  className="ml-auto mt-3 flex items-center gap-2 rounded-full bg-gradient-to-r from-glow to-[#38bdf8] px-5 py-2.5 text-sm font-semibold text-abyss-0"
+                  className="ml-auto mt-3 flex items-center gap-2 rounded-full bg-gradient-to-r from-glow to-[var(--sky)] px-5 py-2.5 text-sm font-semibold text-abyss-0"
                 >
                   {i + 1 === questions.length ? "See results" : "Next question"} <ArrowRight size={15} />
                 </button>

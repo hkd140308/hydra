@@ -43,7 +43,7 @@ function CodeBlock({ children, lang }: { children: ReactNode; lang: string }) {
   const runner = useRunner(lang, code);
   const htmlish = ["html", "htm", "svg", "css"].includes(lang);
   return (
-    <div className="group/code relative my-4 overflow-hidden rounded-2xl border border-line bg-[#020812]/90 shadow-[0_0_40px_-20px_rgb(var(--glow-rgb)/0.5)]">
+    <div className="night-scope group/code relative my-4 overflow-hidden rounded-2xl border border-line bg-[#020812]/90 shadow-[0_0_40px_-20px_rgb(var(--glow-rgb)/0.5)]">
       <div className="flex items-center justify-between border-b border-line bg-white/[0.03] px-4 py-2">
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-[#fb7185]/70" />

@@ -35,7 +35,7 @@ export default function MemoryDialog({ open, onClose }: { open: boolean; onClose
             <HudCorners size={16} inset={-2} />
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <motion.span animate={{ scale: [1, 1.08, 1] }} transition={{ duration: 2.4, repeat: Infinity }} className="flex h-11 w-11 items-center justify-center rounded-2xl bg-glow-2/20 text-[#ddd0ff] shadow-[0_0_24px_-6px_var(--glow-2)]">
+                <motion.span animate={{ scale: [1, 1.08, 1] }} transition={{ duration: 2.4, repeat: Infinity }} className="flex h-11 w-11 items-center justify-center rounded-2xl bg-glow-2/20 text-violet-soft shadow-[0_0_24px_-6px_var(--glow-2)]">
                   <Brain size={22} />
                 </motion.span>
                 <div>
@@ -54,7 +54,7 @@ export default function MemoryDialog({ open, onClose }: { open: boolean; onClose
                 <span className="block text-xs text-ink-faint">Hydra notices facts like your name, course or exam dates. Say &quot;remember that…&quot; to add one.</span>
               </span>
               <span className={clsx("relative h-6 w-11 shrink-0 rounded-full transition", on ? "bg-glow shadow-[0_0_14px_var(--glow)]" : "bg-white/10")}>
-                <span className={clsx("absolute top-1 h-4 w-4 rounded-full bg-white transition-all", on ? "left-6" : "left-1")} />
+                <span className={clsx("absolute top-1 h-4 w-4 rounded-full bg-[#fff] transition-all", on ? "left-6" : "left-1")} />
               </span>
             </button>
 

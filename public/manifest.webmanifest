@@ -20,6 +20,8 @@
   "shortcuts": [
     { "name": "New chat", "url": "/?new=1", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
     { "name": "Voice call", "url": "/?call=1", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Research Lab", "url": "/?view=research", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Workspace", "url": "/?view=workspace", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] },
     { "name": "Study Mode", "url": "/?study=1", "icons": [{ "src": "/icon-192.png", "sizes": "192x192" }] }
   ]
 }
