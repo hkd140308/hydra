@@ -24,15 +24,85 @@ export function speakable(md: string): string {
     .trim();
 }
 
-let currentAudio: HTMLAudioElement | null = null;
+/*
+ * Phones only let a page start sound from a tap, but an answer arrives seconds after the last one.
+ * A player that has already played inside a tap stays allowed, so one player is unlocked on the
+ * first tap and reused for every answer.
+ */
+let player: HTMLAudioElement | null = null;
+let analyser: AnalyserNode | null = null;
+let primed = false;
 let levelRaf = 0;
+let clipUrl: string | null = null;
+let startTimer: ReturnType<typeof setTimeout> | undefined;
+/** Set when the phone refused to play: starts the waiting answer. Must be called from a tap. */
+let retry: (() => void) | null = null;
+/** Goes up on every speak/stop, so a late result from an earlier one is ignored. */
+let speech = 0;
+
+class SoundBlocked extends Error {}
+
+function getPlayer() {
+  if (!player) {
+    player = new Audio();
+    player.setAttribute("playsinline", "");
+  }
+  return player;
+}
+
+/** 50 ms of silence, as a WAV file. */
+function silence(): Blob {
+  const samples = 400;
+  const v = new DataView(new ArrayBuffer(44 + samples * 2));
+  const str = (at: number, t: string) => [...t].forEach((ch, i) => v.setUint8(at + i, ch.charCodeAt(0)));
+  str(0, "RIFF");
+  v.setUint32(4, 36 + samples * 2, true);
+  str(8, "WAVEfmt ");
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true);
+  v.setUint32(28, 16000, true);
+  v.setUint16(32, 2, true);
+  v.setUint16(34, 16, true);
+  str(36, "data");
+  v.setUint32(40, samples * 2, true);
+  return new Blob([v.buffer], { type: "audio/wav" });
+}
+
+const TAPS = ["touchend", "click", "keydown"] as const;
+function prime() {
+  if (primed || useLive.getState().speakingMsgId) return; // never cut off an answer
+  const a = getPlayer();
+  const url = URL.createObjectURL(silence());
+  a.src = url;
+  a.play()
+    .then(() => {
+      primed = true;
+      for (const e of TAPS) window.removeEventListener(e, prime, true);
+    })
+    .catch(() => {}) // the next tap tries again
+    .finally(() => URL.revokeObjectURL(url));
+}
+if (typeof window !== "undefined") for (const e of TAPS) window.addEventListener(e, prime, { capture: true, passive: true });
+
+/** Plays an answer the phone refused to start by itself. Call it directly from a tap. */
+export function playBlocked() {
+  const r = retry;
+  retry = null;
+  r?.();
+}
 
 export function stopSpeaking() {
-  if (currentAudio) {
-    currentAudio.pause();
-    URL.revokeObjectURL(currentAudio.src);
-    currentAudio = null;
+  speech += 1;
+  retry = null;
+  clearTimeout(startTimer);
+  if (player) {
+    player.onended = player.onerror = null;
+    player.pause();
   }
+  if (clipUrl) URL.revokeObjectURL(clipUrl);
+  clipUrl = null;
   if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
   cancelAnimationFrame(levelRaf);
   const l = useLive.getState();
@@ -51,7 +121,7 @@ function pickDeviceVoice(lang: string, preferred: string | null): SpeechSynthesi
   return voices.find((v) => v.lang.startsWith("en") && /natural|google|samantha|daniel/i.test(v.name)) ?? null;
 }
 
-function speakDevice(text: string, msgId: string) {
+function speakDevice(text: string, msgId: string, onBlocked?: () => void) {
   if (!("speechSynthesis" in window)) return stopSpeaking(); // otherwise a call would wait forever
   const { settings } = useHydra.getState();
   const u = new SpeechSynthesisUtterance(text);
@@ -70,19 +140,78 @@ function speakDevice(text: string, msgId: string) {
     levelRaf = requestAnimationFrame(tick);
   };
   tick();
-  u.onend = u.onerror = () => {
+  const mine = speech;
+  const blocked = () => {
+    if (mine !== speech) return;
+    if (!onBlocked) return stopSpeaking();
+    speech += 1; // the cancelled attempt's own events no longer count
+    clearTimeout(startTimer);
+    window.speechSynthesis.cancel();
     cancelAnimationFrame(levelRaf);
-    const l = useLive.getState();
-    if (l.speakingMsgId === msgId) {
-      l.setSpeaking(null);
-      l.setLevel(0);
-      l.setMode("idle");
-    }
+    useLive.getState().setLevel(0);
+    retry = () => speakDevice(text, msgId, onBlocked);
+    onBlocked();
   };
+  u.onstart = () => mine === speech && clearTimeout(startTimer);
+  u.onend = () => mine === speech && stopSpeaking();
+  u.onerror = (e) => {
+    if (mine !== speech) return;
+    if (e.error === "not-allowed") blocked();
+    else stopSpeaking();
+  };
+  // iPhones drop blocked speech without any event, so silence counts as blocked.
+  startTimer = setTimeout(blocked, 4000);
   window.speechSynthesis.speak(u);
 }
 
-async function speakAi(text: string, msgId: string, voice: string) {
+/** Routes the player through the analyser (once: a player can only be connected one time). */
+function connectPlayer(c: AudioContext) {
+  if (analyser) return;
+  analyser = c.createAnalyser();
+  analyser.fftSize = 256;
+  c.createMediaElementSource(getPlayer()).connect(analyser);
+  analyser.connect(c.destination);
+}
+
+/** Starts the loaded clip. Throws SoundBlocked when the phone wants a tap first. */
+async function playClip(mine: number) {
+  const audio = getPlayer();
+  const c = audioContext(); // also asks a paused audio engine to resume
+  const started = audio.play(); // straight away, so a retry still counts as part of the tap
+  started.catch(() => {}); // handled below; this only avoids an unhandled-rejection warning
+  const onRefused = (e: unknown) => {
+    if ((e as Error)?.name === "NotAllowedError") throw new SoundBlocked();
+    throw e;
+  };
+  if (c && c.state !== "running") {
+    // Opening the mic can pause the audio engine; the clip would then "play" silently.
+    await Promise.race([c.resume().catch(() => {}), new Promise((r) => setTimeout(r, 800))]);
+    if (mine !== speech) return;
+    if ((c.state as AudioContextState) !== "running") {
+      audio.pause();
+      throw new SoundBlocked();
+    }
+  }
+  await started.catch((e) => {
+    if (mine === speech) onRefused(e);
+  });
+  if (mine !== speech) return;
+  primed = true;
+  const an = analyser;
+  if (!an) return;
+  const data = new Uint8Array(an.frequencyBinCount);
+  cancelAnimationFrame(levelRaf);
+  const tick = () => {
+    an.getByteFrequencyData(data);
+    let sum = 0;
+    for (let i = 0; i < data.length; i++) sum += data[i];
+    useLive.getState().setLevel(Math.min(1, (sum / data.length / 255) * 2.4));
+    levelRaf = requestAnimationFrame(tick);
+  };
+  tick();
+}
+
+async function speakAi(text: string, voice: string, mine: number) {
   const res = await fetch("/api/speak", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -90,40 +219,26 @@ async function speakAi(text: string, msgId: string, voice: string) {
   });
   if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error ?? "AI voice unavailable");
   const blob = await res.blob();
-  if (useLive.getState().speakingMsgId !== msgId) return; // cancelled meanwhile
-  const audio = new Audio(URL.createObjectURL(blob));
-  audio.playbackRate = useHydra.getState().settings.rate;
-  currentAudio = audio;
-
+  if (mine !== speech) return; // cancelled meanwhile
+  const audio = getPlayer();
   const c = audioContext();
-  if (c) {
-    const src = c.createMediaElementSource(audio);
-    const an = c.createAnalyser();
-    an.fftSize = 256;
-    src.connect(an);
-    an.connect(c.destination);
-    const data = new Uint8Array(an.frequencyBinCount);
-    const tick = () => {
-      an.getByteFrequencyData(data);
-      let sum = 0;
-      for (let i = 0; i < data.length; i++) sum += data[i];
-      useLive.getState().setLevel(Math.min(1, (sum / data.length / 255) * 2.4));
-      levelRaf = requestAnimationFrame(tick);
-    };
-    tick();
-  }
-  useLive.getState().setMode("speaking");
-  audio.onended = () => {
-    if (currentAudio === audio) stopSpeaking();
-  };
-  await audio.play();
+  if (c) connectPlayer(c);
+  clipUrl = URL.createObjectURL(blob);
+  audio.src = clipUrl;
+  audio.defaultPlaybackRate = audio.playbackRate = useHydra.getState().settings.rate;
+  audio.onended = audio.onerror = () => mine === speech && stopSpeaking();
+  await playClip(mine);
 }
 
-/** Speak a message with the persona's voice. Falls back to device voices automatically. */
-export async function speak(markdown: string, msgId: string, personaId: string) {
+/**
+ * Speak a message with the persona's voice. Falls back to device voices automatically.
+ * `onBlocked` runs when the phone refuses to start sound: offer a button that calls playBlocked().
+ */
+export async function speak(markdown: string, msgId: string, personaId: string, onBlocked?: () => void) {
   stopSpeaking();
   const text = speakable(markdown);
   if (!text) return;
+  const mine = speech;
   const { settings } = useHydra.getState();
   const live = useLive.getState();
   live.setSpeaking(msgId);
@@ -133,14 +248,20 @@ export async function speak(markdown: string, msgId: string, personaId: string) 
   const useAi = settings.voiceEngine === "ai" && settings.lang !== "hi";
   if (useAi) {
     const voice = settings.aiVoice[personaId] ?? getPersona(personaId).voice;
-    try {
-      await speakAi(text, msgId, voice);
-      return;
-    } catch (e) {
+    const failed = (e: unknown) => {
+      if (mine !== speech) return;
+      if (e instanceof SoundBlocked && onBlocked) {
+        retry = () => void playClip(mine).catch(failed);
+        return onBlocked();
+      }
       console.warn("AI voice failed, using device voice:", e);
-    }
+      if (player) player.onended = player.onerror = null;
+      speakDevice(text, msgId, onBlocked);
+    };
+    await speakAi(text, voice, mine).catch(failed);
+    return;
   }
-  if (useLive.getState().speakingMsgId === msgId) speakDevice(text, msgId);
+  speakDevice(text, msgId, onBlocked);
 }
 
 /** Microphone recorder -> Whisper transcription, with a live level meter for the orb. */

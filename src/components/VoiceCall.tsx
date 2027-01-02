@@ -4,13 +4,13 @@ import { PersonaMark } from "./HydraMark";
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { motion } from "framer-motion";
-import { Captions, CaptionsOff, Hand, Mic, MicOff, PhoneOff } from "lucide-react";
+import { Captions, CaptionsOff, Hand, Mic, MicOff, PhoneOff, Volume2 } from "lucide-react";
 import clsx from "clsx";
 import { useHydra } from "@/lib/store";
 import { useLive } from "@/lib/live";
 import { useChatEngine } from "@/lib/engine";
 import { getPersona, LANGUAGES } from "@/lib/personas";
-import { speak, speakable, stopSpeaking } from "@/lib/voice";
+import { playBlocked, speak, speakable, stopSpeaking } from "@/lib/voice";
 import { audioContext, beginMic, endMic, micErrorMessage, sfx } from "@/lib/sfx";
 import { useMusic } from "@/lib/music";
 
@@ -58,6 +58,7 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [muted, setMuted] = useState(false);
+  const [blocked, setBlocked] = useState(false); // the phone wants a tap before it plays sound
   const mutedRef = useRef(false);
   // Goes up whenever the user takes over, so a late reply from an earlier turn is ignored.
   const turn = useRef(0);
@@ -75,6 +76,7 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
   const go = useCallback((s: CallState) => {
     stateRef.current = s;
     setState(s);
+    if (s !== "speaking") setBlocked(false);
     const live = useLive.getState();
     if (s === "listening" || s === "hearing") live.setMode("listening");
     else if (s === "thinking" || s === "transcribing") live.setMode("thinking");
@@ -130,7 +132,7 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
       replyId.current = msg.id;
       go("speaking");
       vibrate(20);
-      void speak(msg.content, msg.id, personaId);
+      void speak(msg.content, msg.id, personaId, () => !closed.current && setBlocked(true));
     },
     [go, send, listen, personaId],
   );
@@ -322,6 +324,11 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
     [],
   );
 
+  const hear = () => {
+    setBlocked(false);
+    playBlocked();
+  };
+
   const interrupt = () => {
     turn.current += 1;
     go("listening"); // leave "speaking" first, so the end-of-speech listener doesn't also restart the mic
@@ -400,9 +407,9 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
       {/* the creature answers with its heads; the bars show who is being heard */}
       <div className="relative z-10 flex min-h-0 w-full flex-1 flex-col items-center justify-center">
         <motion.button
-          onClick={() => (state === "speaking" ? interrupt() : undefined)}
+          onClick={() => (blocked ? hear() : state === "speaking" ? interrupt() : undefined)}
           className="h-[min(56vmin,40vh,380px)] w-[min(56vmin,40vh,380px)] shrink-0"
-          aria-label={state === "speaking" ? "Tap to interrupt" : persona.name}
+          aria-label={blocked ? "Tap to hear Hydra" : state === "speaking" ? "Tap to interrupt" : persona.name}
           animate={{ scale: 1 + level * 0.05 }}
           transition={{ duration: 0.1 }}
         >
@@ -415,22 +422,32 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
             {persona.name}
           </div>
           <div aria-live="polite" className={clsx("mt-1 text-lg", state === "muted" || state === "error" ? "text-ember" : "text-ink-dim")}>
-            {LABEL[state]}
+            {blocked ? "Sound is blocked" : LABEL[state]}
           </div>
-          {/* live waveform */}
-          <div className="mx-auto mt-3 flex h-8 items-center justify-center gap-[3px]">
-            {Array.from({ length: 24 }).map((_, i) => (
-              <span
-                key={i}
-                className="w-[3px] rounded-full"
-                style={{
-                  height: `${10 + (active ? Math.abs(Math.sin(i * 1.3 + seconds * 2 + level * 12)) * level * 90 : 0)}%`,
-                  background: state === "speaking" ? "var(--glow)" : "var(--ink-faint)",
-                  transition: "height 90ms",
-                }}
-              />
-            ))}
-          </div>
+          {blocked ? (
+            <button
+              onClick={hear}
+              className="mx-auto mt-3 flex min-h-11 items-center gap-2 rounded-full bg-ink px-5 text-base font-medium text-abyss-0"
+            >
+              <Volume2 size={18} />
+              Tap to hear Hydra
+            </button>
+          ) : (
+            /* live waveform */
+            <div className="mx-auto mt-3 flex h-8 items-center justify-center gap-[3px]">
+              {Array.from({ length: 24 }).map((_, i) => (
+                <span
+                  key={i}
+                  className="w-[3px] rounded-full"
+                  style={{
+                    height: `${10 + (active ? Math.abs(Math.sin(i * 1.3 + seconds * 2 + level * 12)) * level * 90 : 0)}%`,
+                    background: state === "speaking" ? "var(--glow)" : "var(--ink-faint)",
+                    transition: "height 90ms",
+                  }}
+                />
+              ))}
+            </div>
+          )}
         </div>
 
         {/* captions */}
