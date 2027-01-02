@@ -42,7 +42,7 @@ The API route calls Groq with `stream: true`. Groq sends small chunks (server-se
 **Q: How do you send the conversation to the model?**
 Each request has a **system prompt** (persona + language + date + remembered facts + rules) and the chat history. History is capped at the **last 30 messages**, and each message at 24,000 characters, to stay within limits. Temperature is 0.7.
 
-**Q: What's a token / context window? What does the Token Reactor show?**
+**Q: What's a token / context window? What does the Usage panel show?**
 A token is about ¾ of a word. The model can read about **131k tokens** at once (its context window). Groq returns exact usage for each reply (prompt, completion, reasoning tokens, timing), and we show it live: speed, first-token time, memory used, and the free quota left (read from Groq's `x-ratelimit-*` response headers).
 
 **Q: How does web search work? How does it decide when to search?**

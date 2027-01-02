@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { BookOpenText, Command, EyeOff, Gauge, PanelRight, CloudCheck, CloudOff, Download, Loader2, LogIn, LogOut, Plus, Search, Settings, Trash2, X } from "lucide-react";
+import { BookOpenText, EyeOff, Gauge, PanelRight, CloudCheck, CloudOff, Download, Loader2, LogIn, LogOut, Plus, Search, Settings, Trash2, X } from "lucide-react";
 import clsx from "clsx";
 import { useHydra, type Chat } from "@/lib/store";
 import { getPersona } from "@/lib/personas";
@@ -10,6 +10,7 @@ import { stopSpeaking } from "@/lib/voice";
 import { useAuth, signOut, displayName, avatarUrl } from "@/lib/auth";
 import { useStudy, useView } from "@/lib/study";
 import { DepthSwitch, ThemeSwatches } from "./ThemePicker";
+import HydraMark, { PersonaMark } from "./HydraMark";
 import { PillarDot, PILLARS } from "./PhoneNav";
 import { useCanvas, useLab } from "@/lib/lab";
 import { LANGUAGES } from "@/lib/personas";
@@ -67,9 +68,9 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
   }, [chats, q]);
 
   const active = chats.find((c) => c.id === activeId);
-  const nav = "flex min-h-[42px] w-full items-center gap-3 rounded-xl px-3 text-sm transition-colors";
-  const navOn = "bg-glow/12 font-semibold text-ink";
-  const navOff = "text-ink-dim hover:bg-white/5 hover:text-ink";
+  const nav = "flex press min-h-10 w-full items-center gap-3 rounded-xl px-3 text-[15px]";
+  const navOn = "bg-abyss-3 font-semibold text-ink";
+  const navOff = "text-ink-dim hover:bg-abyss-3/60 hover:text-ink";
 
   const removeChat = (c: Chat) => {
     deleteChat(c.id);
@@ -78,17 +79,11 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between px-4 pb-3 pt-4">
-        <div className="flex items-center gap-2.5">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/hydra.svg" alt="" className="h-9 w-9 rounded-xl shadow-[0_0_20px_rgb(var(--glow-rgb)/0.35)]" />
-          <div>
-            <div className="hydra-title text-lg font-extrabold leading-none tracking-[0.18em]">HYDRA</div>
-            <div className="mt-1 text-[10px] uppercase tracking-[0.25em] text-ink-faint">Many heads · one mind</div>
-          </div>
-        </div>
+      <div className="flex h-14 shrink-0 items-center gap-2.5 px-4">
+        <HydraMark size={28} />
+        <span className="font-display text-lg font-bold text-ink">Hydra</span>
         {onClose && (
-          <button onClick={onClose} className="tap flex items-center rounded-lg p-2 text-ink-dim hover:bg-white/5" aria-label="Close menu">
+          <button onClick={onClose} className="tap press -mr-2 ml-auto flex items-center rounded-lg p-2 text-ink-dim hover:bg-abyss-3/60" aria-label="Close menu">
             <X size={18} />
           </button>
         )}
@@ -97,35 +92,33 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
       {/* One scroll area for the menu and the chats, so chats stay reachable on short screens. */}
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div className="px-3">
-        <motion.button
-          whileHover={{ scale: 1.01 }}
-          whileTap={{ scale: 0.98 }}
-          onClick={() => {
-            stopSpeaking();
-            setView("chat");
-            setActive(null);
-            onClose?.();
-          }}
-          className="group flex w-full items-center gap-2.5 rounded-2xl border border-glow/30 bg-gradient-to-r from-glow/15 to-glow-2/10 px-3.5 py-3 text-sm font-medium text-ink shadow-[0_0_30px_-10px_rgb(var(--glow-rgb)/0.6)] transition hover:border-glow/60"
-        >
-          <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-glow text-abyss-0">
-            <Plus size={15} strokeWidth={3} />
-          </span>
-          New conversation
-        </motion.button>
-        <button
-          onClick={() => {
-            stopSpeaking();
-            setView("chat");
-            useHydra.getState().newChat({ private: true });
-            onClose?.();
-          }}
-          className="mt-1 flex min-h-[36px] w-full items-center gap-2.5 rounded-xl px-4 text-[13px] text-ink-faint transition-colors hover:bg-white/5 hover:text-ink"
-        >
-          <EyeOff size={15} /> Private chat
-        </button>
+        <div className="flex gap-1.5 pt-1">
+          <button
+            onClick={() => {
+              stopSpeaking();
+              setView("chat");
+              setActive(null);
+              onClose?.();
+            }}
+            className="press flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-glow px-3 text-[15px] font-semibold text-abyss-0 hover:bg-glow-soft"
+          >
+            <Plus size={17} strokeWidth={2.5} /> New chat
+          </button>
+          <button
+            onClick={() => {
+              stopSpeaking();
+              setView("chat");
+              useHydra.getState().newChat({ private: true });
+              onClose?.();
+            }}
+            className="press flex min-h-11 items-center gap-2 rounded-xl border border-line px-3 text-[15px] text-ink-dim hover:bg-abyss-3/60 hover:text-ink"
+            title="Private chat: not saved, synced or remembered"
+          >
+            <EyeOff size={16} /> Private
+          </button>
+        </div>
 
-        <nav aria-label="Main" className="mt-3 space-y-0.5" data-tour="pillars">
+        <nav aria-label="Main" className="mt-4 space-y-px" data-tour="pillars">
           {/* On phones these three are in the bottom bar already. */}
           {!onTokens && PILLARS.map((p) => (
             <button
@@ -138,7 +131,7 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
               aria-current={view === p.id ? "page" : undefined}
               className={clsx(nav, view === p.id ? navOn : navOff)}
             >
-              <p.icon size={17} className={view === p.id ? "text-glow" : ""} />
+              <p.icon size={17} />
               {p.label}
               <span className="ml-auto flex items-center gap-2 text-xs text-ink-faint">
                 {p.id === "memory" && memoryCount > 0 && memoryCount}
@@ -157,7 +150,7 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
             aria-current={view === "study" ? "page" : undefined}
             className={clsx(nav, view === "study" ? navOn : navOff)}
           >
-            <BookOpenText size={17} className={view === "study" ? "text-glow" : ""} /> Study
+            <BookOpenText size={17} /> Study
           </button>
           <button
             onClick={() => {
@@ -171,31 +164,33 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
           </button>
         </nav>
 
-        <label className="mt-3 flex items-center gap-2 rounded-xl border border-line bg-white/[0.03] px-3 py-2 text-sm focus-within:border-glow/40">
-          <Search size={15} className="text-ink-faint" />
+        <label className="mt-4 flex min-h-10 items-center gap-2 rounded-xl border border-line bg-abyss-0 pl-3 pr-1.5 focus-within:border-glow">
+          <Search size={16} className="shrink-0 text-ink-faint" />
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
             placeholder="Search chats"
-            className="w-full bg-transparent text-ink placeholder:text-ink-faint focus:outline-none"
+            className="w-full min-w-0 bg-transparent text-[15px] text-ink placeholder:text-ink-faint focus:outline-none"
           />
+          <button
+            type="button"
+            onClick={() => {
+              useUI.getState().set({ palette: true });
+              onClose?.();
+            }}
+            aria-label="Quick actions"
+            title="Quick actions"
+            className="press hit shrink-0 whitespace-nowrap rounded-md px-1.5 py-0.5 text-sm text-ink-faint hover:bg-abyss-3/60 hover:text-ink"
+          >
+            {/mac|iphone|ipad/i.test(navigator.userAgent) ? "⌘K" : "Ctrl K"}
+          </button>
         </label>
-        <button
-          onClick={() => {
-            useUI.getState().set({ palette: true });
-            onClose?.();
-          }}
-          className="mt-2 flex w-full items-center gap-2 rounded-xl px-3 py-1.5 text-[12px] text-ink-faint transition hover:bg-white/5 hover:text-ink"
-        >
-          <Command size={13} /> Quick actions
-          <kbd className="ml-auto rounded-md border border-line px-1.5 font-mono text-[10px]">{/mac|iphone|ipad/i.test(navigator.userAgent) ? "⌘ K" : "Ctrl K"}</kbd>
-        </button>
       </div>
 
       <div className="mt-3 px-2 pb-2">
         {decks.length > 0 && !q && (
           <div className="mb-3">
-            <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Study packs</div>
+            <div className="px-3 pb-1 pt-3 text-sm text-ink-faint">Study packs</div>
             {decks.slice(0, 6).map((d) => {
               const on = view === "study" && d.id === activeDeck;
               return (
@@ -209,25 +204,25 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
                   }}
                   className={clsx(
                     "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left transition",
-                    on ? "bg-glow-2/15" : "hover:bg-white/[0.035]",
+                    on ? "bg-abyss-3" : "hover:bg-abyss-3/60",
                   )}
                 >
-                  <span className="text-base leading-none">📚</span>
-                  <span className={clsx("truncate text-[13px]", on ? "text-ink" : "text-ink-dim")}>{d.title}</span>
-                  {d.bestScore != null && <span className="ml-auto text-[10px] text-gold">{d.bestScore}%</span>}
+                  <BookOpenText size={16} className="shrink-0 text-ink-faint" />
+                  <span className={clsx("truncate text-[15px]", on ? "text-ink" : "text-ink-dim")}>{d.title}</span>
+                  {d.bestScore != null && <span className="ml-auto text-xs text-gold">{d.bestScore}%</span>}
                 </button>
               );
             })}
           </div>
         )}
         {groups.length === 0 && (
-          <div className="mx-2 mt-6 rounded-2xl border border-dashed border-line p-4 text-center text-xs leading-relaxed text-ink-faint">
-            {q ? "No chats match your search." : "Your conversations will surface here, glowing in the deep."}
+          <div className="px-3 pt-4 text-sm leading-relaxed text-ink-faint">
+            {q ? "No chats match your search." : "Your chats will be listed here."}
           </div>
         )}
         {groups.map(([label, list]) => (
           <div key={label} className="mb-3">
-            <div className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">{label}</div>
+            <div className="px-3 pb-1 pt-3 text-sm text-ink-faint">{label}</div>
             {list.map((c) => {
               const p = getPersona(c.personaId);
               const on = c.id === activeId;
@@ -236,15 +231,9 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
                   key={c.id}
                   className={clsx(
                     "group relative flex items-center rounded-xl transition",
-                    on && view === "chat" ? "bg-white/[0.06]" : "hover:bg-white/[0.035]",
+                    on && view === "chat" ? "bg-abyss-3" : "hover:bg-abyss-3/60",
                   )}
                 >
-                  {on && (
-                    <motion.span
-                      layoutId="active-chat"
-                      className="absolute left-0 top-2 bottom-2 w-[3px] rounded-full bg-glow shadow-[0_0_10px_var(--glow)]"
-                    />
-                  )}
                   <button
                     onClick={() => {
                       stopSpeaking();
@@ -252,10 +241,10 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
                       setActive(c.id);
                       onClose?.();
                     }}
-                    className="flex min-w-0 flex-1 items-center gap-2.5 px-3 py-2.5 text-left"
+                    className="flex min-w-0 flex-1 items-center gap-2.5 min-h-10 px-3 py-1.5 text-left"
                   >
-                    {c.private ? <EyeOff size={16} className="shrink-0 text-ink-faint" aria-label="Private" /> : <span className="text-base leading-none">{p.emoji}</span>}
-                    <span className={clsx("truncate text-[13px]", on ? "text-ink" : "text-ink-dim")}>{c.title}</span>
+                    {c.private ? <EyeOff size={16} className="shrink-0 text-ink-faint" aria-label="Private" /> : p.id !== "hydra" && <PersonaMark persona={p} size={18} />}
+                    <span className={clsx("truncate text-[15px]", on ? "text-ink" : "text-ink-dim")}>{c.title}</span>
                   </button>
                   <button
                     onClick={() => removeChat(c)}
@@ -272,12 +261,12 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
       </div>
       </div>
 
-      <div className="space-y-1 border-t border-line p-3">
+      <div className="space-y-1 border-t border-line p-3 pb-[max(12px,env(safe-area-inset-bottom))]">
         {onTokens && (
           <div className="flex items-center gap-2 pb-1">
             <div className="flex flex-1 rounded-xl border border-line p-0.5" role="radiogroup" aria-label="Reply language">
               {LANGUAGES.map((l) => (
-                <button key={l.id} role="radio" aria-checked={lang === l.id} onClick={() => useHydra.getState().setSettings({ lang: l.id })} className={clsx("tap flex flex-1 items-center justify-center rounded-[10px] py-1.5 text-xs", lang === l.id ? "bg-glow/15 font-semibold text-glow" : "text-ink-dim")}>
+                <button key={l.id} role="radio" aria-checked={lang === l.id} onClick={() => useHydra.getState().setSettings({ lang: l.id })} className={clsx("tap flex flex-1 items-center justify-center rounded-[10px] py-1.5 text-xs", lang === l.id ? "bg-abyss-3 font-semibold text-ink" : "text-ink-dim")}>
                   {l.label}
                 </button>
               ))}
@@ -294,14 +283,14 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
             </button>
           </div>
         )}
-        <div data-tour="theme" className="space-y-2 pb-1">
-          <DepthSwitch />
+        <div data-tour="theme" className="flex items-center gap-2 pb-1">
+          <DepthSwitch compact />
           <ThemeSwatches />
         </div>
         {active && active.messages.length > 0 && (
           <button
             onClick={() => exportChat(active)}
-            className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-ink-dim transition hover:bg-white/5 hover:text-ink"
+            className="press flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-[15px] text-ink-dim hover:bg-abyss-3/60 hover:text-ink"
           >
             <Download size={16} /> Export this chat
           </button>
@@ -311,10 +300,10 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             onClick={() => void pwa.install()}
-            className="flex w-full items-center gap-2.5 rounded-xl border border-glow/30 bg-glow/10 px-3 py-2.5 text-sm text-ink transition hover:bg-glow/15"
+            className="flex w-full items-center gap-2.5 rounded-xl border border-line px-3 py-2.5 text-[15px] text-ink transition hover:bg-abyss-3/60"
           >
             <Download size={16} className="text-glow" /> Install Hydra app
-            <span className="ml-auto text-[10px] text-ink-faint">{pwa.ios ? "iPhone" : "1 tap"}</span>
+            <span className="ml-auto text-xs text-ink-faint">{pwa.ios ? "iPhone" : "1 tap"}</span>
           </motion.button>
         )}
         <button
@@ -322,7 +311,7 @@ export default function Sidebar({ onClose, onOpenSettings, onTokens }: { onClose
             onOpenSettings();
             onClose?.();
           }}
-          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-sm text-ink-dim transition hover:bg-white/5 hover:text-ink"
+          className="press flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-[15px] text-ink-dim hover:bg-abyss-3/60 hover:text-ink"
         >
           <Settings size={16} /> Voices & settings
         </button>
@@ -347,32 +336,30 @@ function AccountCard({ onClose }: { onClose?: () => void }) {
           onClose?.();
         }}
         disabled={!ready}
-        className="group flex w-full items-center gap-3 rounded-2xl border border-glow/25 bg-gradient-to-r from-glow/10 to-glow-2/10 p-3 text-left transition hover:border-glow/50"
+        className="group flex w-full items-center gap-3 rounded-2xl border border-glow/25 bg-white/[0.04] p-3 text-left transition hover:border-glow/50"
       >
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-glow-2 to-glow text-abyss-0">
-          <LogIn size={16} />
-        </div>
+        <LogIn size={17} className="shrink-0 text-ink-dim" />
         <div className="min-w-0 flex-1">
-          <div className="text-sm font-medium text-ink">Sign in to sync</div>
-          <div className="text-[11px] text-ink-faint">Your chats on every device</div>
+          <div className="text-[15px] font-medium leading-snug text-ink">Sign in to sync</div>
+          <div className="text-sm leading-snug text-ink-faint">Your chats on every device</div>
         </div>
       </button>
     );
   }
 
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-line bg-white/[0.03] p-3">
+    <div className="flex items-center gap-3 rounded-2xl border border-line bg-abyss-0 p-2.5">
       {avatar ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={avatar} alt="" referrerPolicy="no-referrer" className="h-9 w-9 rounded-full object-cover ring-2 ring-glow/40" />
+        <img src={avatar} alt="" referrerPolicy="no-referrer" className="h-9 w-9 rounded-full object-cover" />
       ) : (
-        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-glow-2 to-glow font-display text-sm font-bold text-abyss-0">
+        <div className="flex h-9 w-9 items-center justify-center rounded-full bg-glow font-display text-sm font-bold text-abyss-0">
           {name.slice(0, 1).toUpperCase()}
         </div>
       )}
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm text-ink">{name}</div>
-        <div className={clsx("flex items-center gap-1 text-[11px]", syncError ? "text-danger-soft" : "text-ink-faint")}>
+        <div className={clsx("flex items-center gap-1 text-xs", syncError ? "text-danger-soft" : "text-ink-faint")}>
           {syncing ? (
             <>
               <Loader2 size={11} className="animate-spin" /> Syncing…
@@ -390,7 +377,7 @@ function AccountCard({ onClose }: { onClose?: () => void }) {
       </div>
       <button
         onClick={() => void signOut()}
-        className="rounded-lg p-2 text-ink-faint transition hover:bg-white/5 hover:text-ink"
+        className="rounded-lg p-2 text-ink-faint transition hover:bg-abyss-3/60 hover:text-ink"
         aria-label="Sign out"
         title="Sign out"
       >

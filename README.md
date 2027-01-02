@@ -30,7 +30,7 @@ A futuristic, multi-headed AI companion with a living 3D creature, voice calls, 
 | 💻 **Live code preview** | Websites, apps and games Hydra writes run instantly in a sandbox; ▶ Run for Python & JS |
 | 🧠 **Memory & personas** | Remembers facts about you; build your own persona with its own voice |
 | 🎨 **4 theme skins, day and night** | Abyss, Cyber Neon, Royal Gold, Crimson Dragon, each with its own soundtrack and a daylight version |
-| ⚡ **Token Reactor** | Live tokens, speed, thinking, memory used, free quota, "you saved" |
+| ⚡ **Usage panel** | Live tokens, speed, thinking, memory used, free quota, "you saved" |
 
 ---
 
@@ -105,10 +105,10 @@ A futuristic, multi-headed AI companion with a living 3D creature, voice calls, 
 - ▶ Run for Python (Pyodide in a web worker) and JavaScript
 
 **Look & feel**
-- Cinematic boot sequence, gate and launch with synthesized dragon-roar welcome sound
+- Flat, quiet design where colour means which head is speaking: Leviathan blue, Viper green, Sprite orange
+- A 3D Hydra that grows its three heads, reacts while it thinks and talks, and a synthesized dragon-roar welcome sound
 - 5 original generative soundtracks with a now-playing player
-- Holographic grid, light shafts, plankton, scanlines, cursor spotlight, 3D tilt cards, decoding text
-- 4 theme skins with colour-wave transitions · button tap sounds (can be turned off)
+- 4 themes, each for day and night · button tap sounds (can be turned off)
 - Guided tour, ⓘ tooltips, command palette (Ctrl/⌘ K), installable app (PWA, offline shell, shortcuts)
 
 **Accounts**

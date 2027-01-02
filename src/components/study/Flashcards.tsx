@@ -65,12 +65,12 @@ export default function Flashcards({ deck }: { deck: Deck }) {
       <div className="mb-4 flex items-center gap-3">
         <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/5">
           <motion.div
-            className="h-full rounded-full bg-gradient-to-r from-glow to-glow-2"
+            className="h-full rounded-full bg-glow"
+            initial={false}
             animate={{ width: `${pct}%` }}
-            style={{ boxShadow: "0 0 10px var(--glow)" }}
           />
         </div>
-        <span className="font-mono text-xs text-ink-dim">
+        <span className="tabular-nums text-xs text-ink-dim">
           {known.size}/{cards.length} mastered
         </span>
       </div>
@@ -100,10 +100,10 @@ export default function Flashcards({ deck }: { deck: Deck }) {
             >
               {/* front */}
               <div
-                className="glass absolute inset-0 flex flex-col rounded-[28px] p-6 sm:p-8"
-                style={{ backfaceVisibility: "hidden", boxShadow: "0 30px 80px -30px rgb(var(--glow-rgb)/0.45)" }}
+                className="glass absolute inset-0 flex flex-col rounded-3xl p-6 sm:p-8"
+                style={{ backfaceVisibility: "hidden" }}
               >
-                <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.2em] text-ink-faint">
+                <div className="flex items-center justify-between text-xs text-ink-faint">
                   <span>Question {pos + 1} / {cards.length}</span>
                   {known.has(idx) && <span className="rounded-full bg-glow/15 px-2 py-0.5 text-glow">mastered</span>}
                 </div>
@@ -114,15 +114,14 @@ export default function Flashcards({ deck }: { deck: Deck }) {
               </div>
               {/* back */}
               <div
-                className="absolute inset-0 flex flex-col rounded-[28px] border border-glow/40 p-6 sm:p-8"
+                className="absolute inset-0 flex flex-col rounded-3xl border border-glow/40 p-6 sm:p-8"
                 style={{
                   backfaceVisibility: "hidden",
                   transform: "rotateY(180deg)",
-                  background: "linear-gradient(145deg, rgb(var(--glow-rgb)/0.16), rgba(8,22,44,0.92) 55%, rgb(var(--glow-2-rgb)/0.18))",
-                  boxShadow: "0 30px 80px -30px rgb(var(--glow-2-rgb)/0.55)",
+                  background: "color-mix(in srgb, var(--glow) 9%, var(--panel))",
                 }}
               >
-                <div className="text-[11px] uppercase tracking-[0.2em] text-glow">Answer</div>
+                <div className="text-xs text-glow">Answer</div>
                 <div className="flex flex-1 items-center justify-center text-center text-[17px] leading-relaxed text-ink sm:text-lg">
                   {card.back}
                 </div>
@@ -140,7 +139,7 @@ export default function Flashcards({ deck }: { deck: Deck }) {
         <div className={clsx("flex flex-1 justify-center gap-2 transition", !flipped && "pointer-events-none opacity-40")}>
           <button
             onClick={() => mark(false)}
-            className="flex items-center gap-1.5 rounded-full border border-[#fb923c]/40 bg-[#fb923c]/10 px-4 py-2.5 text-sm text-ember-soft hover:bg-[#fb923c]/20"
+            className="flex items-center gap-1.5 rounded-full border border-ember/40 bg-ember/10 px-4 py-2.5 text-sm text-ember-soft hover:bg-ember/20"
           >
             <X size={15} /> Still learning
           </button>

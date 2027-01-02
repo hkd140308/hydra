@@ -80,14 +80,14 @@ export function useRunner(lang: string, code: string) {
             className="overflow-hidden border-t border-line"
           >
             <div className="flex items-center justify-between bg-white/[0.03] px-4 py-1.5">
-              <span className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-ink-faint">
+              <span className="font-mono text-xs text-ink-faint">
                 Output · {isPy ? "Python (in your browser)" : "JavaScript (sandboxed)"}
               </span>
               <button onClick={() => setOpen(false)} className="rounded p-1 text-ink-faint hover:text-ink" aria-label="Close output">
                 <X size={13} />
               </button>
             </div>
-            <div className="max-h-64 overflow-auto px-4 py-3 font-mono text-[12.5px] leading-relaxed">
+            <div className="max-h-64 overflow-auto px-4 py-3 font-mono text-[13px] leading-relaxed">
               {lines.length === 0 && !running && <div className="text-ink-faint">(no output)</div>}
               {lines.map((l, i) => (
                 <div

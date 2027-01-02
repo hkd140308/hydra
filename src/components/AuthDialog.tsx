@@ -1,5 +1,6 @@
 "use client";
 
+import HydraMark from "./HydraMark";
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowLeft, Eye, EyeOff, Loader2, Lock, Mail, MailCheck, User, X } from "lucide-react";
@@ -33,9 +34,9 @@ function strength(pw: string): { score: number; label: string; color: string } {
   if (/[^A-Za-z0-9]/.test(pw)) s++;
   const score = Math.min(4, s);
   return [
-    { score, label: "Too weak", color: "#fb7185" },
-    { score, label: "Weak", color: "#fb923c" },
-    { score, label: "Okay", color: "#facc15" },
+    { score, label: "Too weak", color: "#c2413a" },
+    { score, label: "Weak", color: "#c26a2a" },
+    { score, label: "Okay", color: "#a37a14" },
     { score, label: "Strong", color: "var(--glow)" },
     { score, label: "Legendary", color: "var(--glow-2)" },
   ][score];
@@ -59,7 +60,7 @@ function Field({
   trailing?: React.ReactNode;
 }) {
   return (
-    <label className="flex items-center gap-3 rounded-2xl border border-line bg-white/[0.03] px-4 py-3 transition focus-within:border-glow/50 focus-within:shadow-[0_0_24px_-8px_rgb(var(--glow-rgb)/0.6)]">
+    <label className="flex items-center gap-3 rounded-2xl border border-line bg-white/[0.03] px-4 py-3 transition focus-within:border-glow/50">
       <span className="text-ink-faint">{icon}</span>
       <input
         type={type}
@@ -143,8 +144,8 @@ export default function AuthDialog() {
   };
 
   const titles: Record<string, { t: string; s: string }> = {
-    signin: { t: "Welcome back, diver", s: "Sign in to sync your chats across every device" },
-    signup: { t: "Join the abyss", s: "Create your Hydra account. It's free." },
+    signin: { t: "Welcome back", s: "Sign in to sync your chats across every device" },
+    signup: { t: "Create your account", s: "It's free, and your chats follow you to every device." },
     forgot: { t: "Reset your password", s: "We'll email you a link to set a new one" },
     "check-email": { t: "Check your inbox", s: "" },
     "new-password": { t: "Set a new password", s: "Choose something strong you'll remember" },
@@ -154,7 +155,7 @@ export default function AuthDialog() {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 backdrop-blur-md sm:items-center sm:p-6"
+          className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 sm:items-center sm:p-6"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -165,16 +166,12 @@ export default function AuthDialog() {
             aria-modal="true"
             aria-label={titles[view].t}
             onClick={(e) => e.stopPropagation()}
-            initial={{ y: 40, opacity: 0, scale: 0.97 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 40, opacity: 0, scale: 0.97 }}
-            transition={{ type: "spring", stiffness: 260, damping: 28 }}
-            className="glass-strong relative max-h-[92dvh] w-full max-w-md overflow-y-auto overflow-x-hidden rounded-t-[32px] p-6 sm:rounded-[32px] sm:p-8"
+            initial={{ y: 24, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 12, opacity: 0, transition: { duration: 0.14 } }}
+            transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+            className="glass-strong relative max-h-[92dvh] w-full max-w-md overflow-y-auto overflow-x-hidden rounded-t-3xl p-6 sm:rounded-3xl sm:p-8"
           >
-            <div
-              className="pointer-events-none absolute -top-32 left-1/2 h-64 w-64 -translate-x-1/2 rounded-full opacity-40 blur-3xl"
-              style={{ background: "radial-gradient(circle, var(--glow), transparent 65%)" }}
-            />
             {view !== "new-password" && (
               <button
                 onClick={closeAuth}
@@ -186,8 +183,7 @@ export default function AuthDialog() {
             )}
 
             <div className="relative text-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/hydra.svg" alt="" className="mx-auto h-14 w-14 rounded-2xl shadow-[0_0_40px_rgb(var(--glow-rgb)/0.45)]" />
+              <HydraMark size={52} className="mx-auto" />
               <h2 className="mt-4 font-display text-2xl font-semibold text-ink">{titles[view].t}</h2>
               {titles[view].s && <p className="mt-1.5 text-sm text-ink-dim">{titles[view].s}</p>}
             </div>
@@ -218,12 +214,12 @@ export default function AuthDialog() {
                       whileTap={{ scale: 0.98 }}
                       onClick={() => run("google", signInWithGoogle)}
                       disabled={!!busy}
-                      className="flex w-full items-center justify-center gap-3 rounded-2xl bg-[#fff] px-4 py-3.5 text-sm font-semibold text-[#1f2937] shadow-[0_10px_30px_-10px_rgba(255,255,255,0.4)] transition hover:bg-white/90 disabled:opacity-60"
+                      className="flex w-full items-center justify-center gap-3 rounded-2xl border border-line bg-abyss-0 px-4 py-3 text-base font-semibold text-ink transition hover:border-ink-faint disabled:opacity-60"
                     >
                       {busy === "google" ? <Loader2 size={18} className="animate-spin" /> : <GoogleIcon />}
                       Continue with Google
                     </motion.button>
-                    <div className="my-5 flex items-center gap-3 text-[11px] uppercase tracking-[0.2em] text-ink-faint">
+                    <div className="my-5 flex items-center gap-3 text-xs text-ink-faint">
                       <span className="h-px flex-1 bg-line" /> or <span className="h-px flex-1 bg-line" />
                     </div>
                   </>
@@ -266,12 +262,11 @@ export default function AuthDialog() {
                               className="h-full rounded-full"
                               initial={false}
                               animate={{ width: i < st.score ? "100%" : "0%", backgroundColor: st.color }}
-                              style={{ boxShadow: `0 0 8px ${st.color}` }}
                             />
                           </div>
                         ))}
                       </div>
-                      <div className="mt-1.5 text-right text-[11px]" style={{ color: st.color }}>
+                      <div className="mt-1.5 text-right text-xs" style={{ color: st.color }}>
                         {st.label}
                       </div>
                     </div>
@@ -293,7 +288,7 @@ export default function AuthDialog() {
                         exit={{ opacity: 0, height: 0 }}
                         className={clsx(
                           "rounded-2xl border px-3.5 py-2.5 text-sm",
-                          error ? "border-danger/30 bg-danger/10 text-danger-soft" : "border-glow/30 bg-glow/10 text-[var(--glow-soft)]",
+                          error ? "border-danger/30 bg-danger/10 text-danger-soft" : "border-line bg-abyss-3/50 text-ink",
                         )}
                         role={error ? "alert" : "status"}
                       >
@@ -306,7 +301,7 @@ export default function AuthDialog() {
                     whileTap={{ scale: 0.98 }}
                     type="submit"
                     disabled={!!busy}
-                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-glow to-[var(--sky)] px-4 py-3.5 text-sm font-semibold text-abyss-0 shadow-[0_0_30px_-6px_rgb(var(--glow-rgb)/0.7)] transition disabled:opacity-60"
+                    className="flex w-full items-center justify-center gap-2 rounded-2xl bg-glow px-4 py-3.5 text-sm font-semibold text-abyss-0 transition disabled:opacity-60"
                   >
                     {busy === "email" && <Loader2 size={17} className="animate-spin" />}
                     {view === "signin" && "Sign in"}
@@ -341,7 +336,7 @@ export default function AuthDialog() {
                 </div>
                 {(view === "signin" || view === "signup") && (
                   <button onClick={closeAuth} className="mt-3 w-full text-center text-xs text-ink-faint hover:text-ink">
-                    Continue as guest →
+                    Continue as guest
                   </button>
                 )}
               </div>

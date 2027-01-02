@@ -1,30 +1,22 @@
 "use client";
 
 import { Canvas, useFrame } from "@react-three/fiber";
-import { MeshDistortMaterial, Sparkles } from "@react-three/drei";
-import { Bloom, EffectComposer } from "@react-three/postprocessing";
-import { useMemo, useRef } from "react";
+import { MeshDistortMaterial } from "@react-three/drei";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { useLive, type OrbMode } from "@/lib/live";
+import { useLive } from "@/lib/live";
+import { getHead } from "@/lib/models";
 import { useTheme } from "@/lib/useTheme";
 import type { Theme } from "@/lib/theme";
 
-const modeColor = (t: Theme): Record<OrbMode, string> => ({
-  idle: t.glow,
-  listening: t.glow2,
-  thinking: t.glow3,
-  streaming: t.glow,
-  speaking: t.glow,
-});
-
 const CORE_Y = -0.95;
-const BEADS = 42;
+const BEADS = 72;
 const tmpColor = new THREE.Color();
 
 // ───────────────────────── the body ─────────────────────────
 
-function Core({ accent, theme }: { accent: string; theme: Theme }) {
-  const MODE_COLOR = useMemo(() => modeColor(theme), [theme]);
+/** The one body. It breathes when idle, and ripples when Hydra thinks or speaks. */
+function Core({ theme }: { theme: Theme }) {
   const mesh = useRef<THREE.Mesh>(null);
   const mat = useRef<THREE.MeshStandardMaterial & { distort: number; speed: number }>(null);
   const smooth = useRef({ level: 0, distort: 0.3, scale: 1 });
@@ -34,7 +26,7 @@ function Core({ accent, theme }: { accent: string; theme: Theme }) {
     const s = smooth.current;
     s.level += (level - s.level) * Math.min(1, dt * 10);
     const targetDistort =
-      mode === "thinking" ? 0.55 : mode === "listening" ? 0.35 + s.level * 0.5 : mode === "speaking" ? 0.3 + s.level * 0.6 : mode === "streaming" ? 0.45 : 0.28;
+      mode === "thinking" ? 0.36 : mode === "listening" ? 0.2 + s.level * 0.4 : mode === "speaking" ? 0.18 + s.level * 0.45 : mode === "streaming" ? 0.28 : 0.14;
     s.distort += (targetDistort - s.distort) * Math.min(1, dt * 3);
     const breathe = 1 + Math.sin(state.clock.elapsedTime * 1.2) * 0.03;
     s.scale += (breathe * (1 + s.level * 0.15) - s.scale) * Math.min(1, dt * 8);
@@ -45,48 +37,15 @@ function Core({ accent, theme }: { accent: string; theme: Theme }) {
     if (mat.current) {
       mat.current.distort = s.distort;
       mat.current.speed = mode === "thinking" ? 4 : mode === "idle" ? 1.4 : 2.6;
-      tmpColor.set(mode === "speaking" ? accent : MODE_COLOR[mode]);
-      mat.current.color.lerp(tmpColor, Math.min(1, dt * 3));
-      mat.current.emissive.lerp(tmpColor, Math.min(1, dt * 3));
-      const zz = useLive.getState().sleeping ? 0.45 : 1;
-      mat.current.emissiveIntensity = (0.6 + s.level * 1.1 + (mode === "thinking" ? 0.35 : 0)) * zz;
+      mat.current.color.lerp(tmpColor.set(theme.body), Math.min(1, dt * 3));
     }
   });
 
   return (
     <mesh ref={mesh} position={[0, CORE_Y, 0]}>
       <sphereGeometry args={[1, 96, 96]} />
-      <MeshDistortMaterial ref={mat as never} color={theme.glow} emissive={theme.glow} emissiveIntensity={0.6} roughness={0.15} metalness={0.35} distort={0.3} speed={1.5} />
+      <MeshDistortMaterial ref={mat as never} color={theme.body} roughness={0.5} metalness={0} distort={0.14} speed={1.5} />
     </mesh>
-  );
-}
-
-function Shell({ theme }: { theme: Theme }) {
-  const ref = useRef<THREE.Group>(null);
-  useFrame((_, dt) => {
-    const { mode } = useLive.getState();
-    if (!ref.current) return;
-    const k = mode === "thinking" ? 2.4 : 1;
-    ref.current.rotation.x += dt * 0.08 * k;
-    ref.current.rotation.y -= dt * 0.14 * k;
-  });
-  return (
-    <group position={[0, CORE_Y, 0]}>
-      <group ref={ref}>
-        <mesh>
-          <icosahedronGeometry args={[1.18, 1]} />
-          <meshBasicMaterial color={theme.glow} wireframe transparent opacity={0.16} />
-        </mesh>
-      </group>
-      <mesh rotation={[Math.PI / 2.2, 0, 0]}>
-        <torusGeometry args={[1.45, 0.009, 8, 160]} />
-        <meshBasicMaterial color={theme.glow} transparent opacity={0.6} toneMapped={false} />
-      </mesh>
-      <mesh rotation={[Math.PI / 2.05, 0.35, 0.2]}>
-        <torusGeometry args={[1.75, 0.006, 8, 160]} />
-        <meshBasicMaterial color={theme.glow2} transparent opacity={0.45} toneMapped={false} />
-      </mesh>
-    </group>
   );
 }
 
@@ -113,7 +72,7 @@ interface NeckSpec {
   phase: number;
 }
 
-/** One serpent: a chain of glowing beads ending in a crystal head with eyes and a jaw. */
+/** One serpent: a smooth tapering neck ending in a faceted head with eyes and a jaw. */
 function Neck({ spec }: { spec: NeckSpec }) {
   const beads = useRef<THREE.InstancedMesh>(null);
   const head = useRef<THREE.Group>(null);
@@ -203,14 +162,13 @@ function Neck({ spec }: { spec: NeckSpec }) {
       for (let i = 0; i < BEADS; i++) {
         const k = i / (BEADS - 1);
         cubic(v.p0, v.p1, v.p2, v.p3, k, v.pt);
-        // a pulse of light travels up the neck when Hydra is active
+        // a pulse travels up the neck when Hydra is active
         const wave = Math.max(0, Math.sin(k * 14 - t * (6 + sm.energy * 6)));
-        const seg = i % 2 === 0 ? 1 : 0.78; // vertebrae
-        const r = (0.15 - 0.075 * k) * size * seg * (1 + wave * 0.35 * sm.energy) * (0.4 + 0.6 * grow);
+        const r = (0.25 - 0.115 * k) * size * (1 + wave * 0.16 * sm.energy) * (0.4 + 0.6 * grow);
         v.s.setScalar(r);
         v.m.compose(v.pt, v.q, v.s);
         mesh.setMatrixAt(i, v.m);
-        v.col.copy(v.c).multiplyScalar((i % 2 === 0 ? 0.42 : 0.22) + k * 0.35 + wave * sm.energy * 1.3);
+        v.col.copy(v.c).multiplyScalar(0.92 + k * 0.08 + wave * sm.energy * 0.35);
         mesh.setColorAt(i, v.col);
       }
       mesh.instanceMatrix.needsUpdate = true;
@@ -240,25 +198,25 @@ function Neck({ spec }: { spec: NeckSpec }) {
   return (
     <>
       <instancedMesh ref={beads} args={[undefined, undefined, BEADS]} frustumCulled={false}>
-        <sphereGeometry args={[1, 14, 14]} />
-        <meshBasicMaterial toneMapped={false} />
+        <sphereGeometry args={[1, 24, 18]} />
+        <meshStandardMaterial roughness={0.55} />
       </instancedMesh>
       <group ref={head}>
         {/* low-poly dragon head: rounded skull + long pointed snout (+Z is forward) */}
         <mesh scale={[0.17, 0.14, 0.19]} position={[0, 0.02, -0.03]}>
           <sphereGeometry args={[1, 7, 5]} />
-          <meshStandardMaterial color="#071a2c" emissive={spec.color} emissiveIntensity={0.5} metalness={0.7} roughness={0.22} flatShading />
+          <meshStandardMaterial color={spec.color} roughness={0.5} flatShading />
         </mesh>
         <mesh scale={[0.11, 0.38, 0.075]} position={[0, 0.0, 0.2]} rotation={[Math.PI / 2, 0, 0]}>
           <coneGeometry args={[1, 1, 6]} />
-          <meshStandardMaterial color="#071a2c" emissive={spec.color} emissiveIntensity={0.62} metalness={0.7} roughness={0.22} flatShading />
+          <meshStandardMaterial color={spec.color} roughness={0.5} flatShading />
         </mesh>
         {/* lower jaw: hinges at the back and drops open when Hydra speaks */}
         <group position={[0, -0.05, -0.02]}>
           <mesh ref={jaw}>
             <mesh scale={[0.08, 0.32, 0.045]} position={[0, -0.02, 0.18]} rotation={[Math.PI / 2, 0, 0]}>
               <coneGeometry args={[1, 1, 5]} />
-              <meshStandardMaterial color="#071a2c" emissive={spec.color} emissiveIntensity={0.45} metalness={0.6} roughness={0.3} flatShading />
+              <meshStandardMaterial color={spec.color} roughness={0.5} flatShading />
             </mesh>
           </mesh>
         </group>
@@ -266,14 +224,14 @@ function Neck({ spec }: { spec: NeckSpec }) {
         {[-1, 1].map((s) => (
           <mesh key={s} position={[s * 0.09, 0.11, -0.12]} rotation={[-1.05, 0, s * 0.4]} scale={[0.035, 0.3, 0.035]}>
             <coneGeometry args={[1, 1, 6]} />
-            <meshBasicMaterial color={spec.color} toneMapped={false} />
+            <meshStandardMaterial color="#f3efe4" roughness={0.6} />
           </mesh>
         ))}
-        {/* glowing eyes */}
+        {/* eyes */}
         {[-1, 1].map((s) => (
           <mesh key={"e" + s} ref={(el) => void (eyes.current[s < 0 ? 0 : 1] = el)} position={[s * 0.095, 0.075, 0.07]}>
             <sphereGeometry args={[0.036, 14, 14]} />
-            <meshBasicMaterial color={new THREE.Color("#ffffff").lerp(new THREE.Color(spec.color), 0.25).multiplyScalar(2.2)} toneMapped={false} />
+            <meshStandardMaterial color="#10150f" roughness={0.2} />
           </mesh>
         ))}
       </group>
@@ -281,21 +239,32 @@ function Neck({ spec }: { spec: NeckSpec }) {
   );
 }
 
-function Necks({ theme }: { theme: Theme }) {
-  const specs = useMemo<NeckSpec[]>(
-    () => [
-      { id: "viper", color: theme.heads[0], side: -1, size: 0.95, phase: 1.7 },
-      { id: "leviathan", color: theme.heads[1], side: 0, size: 1.15, phase: 0 },
-      { id: "sprite", color: theme.heads[2], side: 1, size: 0.95, phase: 3.4 },
-    ],
-    [theme],
-  );
+const SPECS: NeckSpec[] = [
+  { id: "viper", side: -1, size: 0.95, phase: 1.7 },
+  { id: "leviathan", side: 0, size: 1.15, phase: 0 },
+  { id: "sprite", side: 1, size: 0.95, phase: 3.4 },
+].map((s) => ({ ...s, color: getHead(s.id).color }));
+
+/** One soft shadow under the body. */
+function Ground() {
+  const map = useMemo(() => {
+    const c = document.createElement("canvas");
+    c.width = c.height = 128;
+    const g = c.getContext("2d")!;
+    const r = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    r.addColorStop(0, "rgba(0,0,0,0.42)");
+    r.addColorStop(0.45, "rgba(0,0,0,0.2)");
+    r.addColorStop(1, "rgba(0,0,0,0)");
+    g.fillStyle = r;
+    g.fillRect(0, 0, 128, 128);
+    return new THREE.CanvasTexture(c);
+  }, []);
+  useEffect(() => () => map.dispose(), [map]);
   return (
-    <>
-      {specs.map((s) => (
-        <Neck key={s.id + s.color} spec={s} />
-      ))}
-    </>
+    <mesh position={[0, -1.9, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={-1}>
+      <planeGeometry args={[2.5, 2.5]} />
+      <meshBasicMaterial map={map} transparent depthWrite={false} toneMapped={false} />
+    </mesh>
   );
 }
 
@@ -319,41 +288,30 @@ function Rig() {
   return null;
 }
 
-/** Hydra's 3D form: a glowing core with three serpent heads (one per model). */
-export default function HydraOrb({
-  accent = "#3ef2e0",
-  sparkles = true,
-  onReady,
-}: {
-  accent?: string;
-  sparkles?: boolean;
-  onReady?: () => void;
-}) {
+/**
+ * Hydra's 3D form: one body and three serpent heads, each in its own head's colour.
+ * Lit like a clay figure on a transparent background, so it sits on any page colour.
+ */
+export default function HydraOrb({ shadow = true, onReady }: { shadow?: boolean; onReady?: () => void }) {
   const theme = useTheme();
   return (
     <Canvas
-      dpr={[1, 1.75]}
+      dpr={[1, 2]}
       // Measure layout size (ignores CSS transforms), so scale animations don't shrink the canvas.
       resize={{ offsetSize: true }}
       camera={{ position: [0, 0.5, 7.3], fov: 45 }}
-      gl={{ antialias: true, alpha: false, powerPreference: "high-performance" }}
-      // Rendered on pure black and screen-blended: black disappears, only the glow remains.
-      style={{ background: "#000", mixBlendMode: "screen" }}
+      gl={{ antialias: true, alpha: true }}
     >
-      <color attach="background" args={["#000000"]} />
-      <ambientLight intensity={0.35} />
-      <pointLight position={[4, 4, 4]} intensity={30} color="#9ffcf1" />
-      <pointLight position={[-4, -2, -3]} intensity={18} color="#a78bfa" />
-      <pointLight position={[0, 2.5, 2]} intensity={12} color="#ffffff" />
-      <Core accent={accent} theme={theme} />
-      <Shell theme={theme} />
-      <Necks theme={theme} />
-      {sparkles && <Sparkles count={70} scale={[6, 5, 4]} position={[0, 0.3, 0]} size={2.2} speed={0.35} color={theme.glow} opacity={0.7} />}
+      <hemisphereLight args={["#ffffff", "#8a8f86", 1.7]} />
+      <directionalLight position={[3, 5, 5]} intensity={2.3} />
+      <directionalLight position={[-4, 1, -2]} intensity={0.8} />
+      <Core theme={theme} />
+      {SPECS.map((s) => (
+        <Neck key={s.id} spec={s} />
+      ))}
+      {shadow && <Ground />}
       <Rig />
       <FirstFrame onReady={onReady} />
-      <EffectComposer>
-        <Bloom intensity={1} luminanceThreshold={0.28} luminanceSmoothing={0.3} mipmapBlur radius={0.55} />
-      </EffectComposer>
     </Canvas>
   );
 }

@@ -5,7 +5,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { Check, Code2, Copy, Download, ExternalLink, Eye, Monitor, RotateCw, Smartphone, Tablet, Terminal, X } from "lucide-react";
 import clsx from "clsx";
 import { openInNewTab, usePreview } from "@/lib/code";
-import HudCorners from "./fx/HudCorners";
 
 const DEVICES = [
   { id: "desktop", icon: Monitor, w: "100%", label: "Laptop" },
@@ -47,24 +46,20 @@ export default function PreviewPanel() {
     <AnimatePresence>
       {open && (
         <motion.aside
-          className="night-scope fixed inset-0 z-[65] flex flex-col border border-line bg-abyss-1/[0.97] backdrop-blur-xl lg:inset-y-3 lg:left-auto lg:right-3 lg:w-[min(780px,52vw)] lg:rounded-[28px] lg:shadow-[0_30px_100px_-20px_rgba(0,0,0,0.9)]"
+          className="fixed inset-0 z-[65] flex flex-col border border-line bg-abyss-0 lg:inset-y-3 lg:left-auto lg:right-3 lg:w-[min(780px,52vw)] lg:rounded-3xl lg:shadow-pop"
           initial={{ x: "105%", opacity: 0.6 }}
           animate={{ x: 0, opacity: 1 }}
           exit={{ x: "105%", opacity: 0.6 }}
-          transition={{ type: "spring", stiffness: 260, damping: 30 }}
+          transition={{ duration: 0.34, ease: [0.32, 0.72, 0, 1] }}
           aria-label="Live preview"
         >
-          <span className="hidden lg:block">
-            <HudCorners size={18} inset={-2} pulse />
-          </span>
           {/* header */}
           <div className="flex items-center gap-2 border-b border-line px-3 py-2.5 pt-[max(10px,env(safe-area-inset-top))] sm:px-4">
             <span className="relative flex h-2.5 w-2.5">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#4ade80] opacity-60" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#4ade80]" />
+                            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-glow" />
             </span>
             <div className="min-w-0 flex-1">
-              <div className="font-mono text-[10px] uppercase tracking-[0.22em] text-ink-faint">Live preview · sandboxed</div>
+              <div className="text-xs text-ink-faint">Live preview · sandboxed</div>
               <div className="truncate font-display text-sm font-semibold text-ink">{title}</div>
             </div>
             <div className="flex rounded-xl border border-line bg-white/[0.03] p-0.5" role="tablist">
@@ -145,7 +140,7 @@ export default function PreviewPanel() {
             >
               <Terminal size={14} /> Console
               {lines.length > 0 && (
-                <span className={clsx("rounded-full px-1.5 text-[10px] font-bold", errors ? "bg-danger text-abyss-0" : "bg-white/15")}>{lines.length}</span>
+                <span className={clsx("rounded-full px-1.5 text-xs font-bold", errors ? "bg-danger text-abyss-0" : "bg-white/15")}>{lines.length}</span>
               )}
             </button>
           </div>
@@ -153,12 +148,12 @@ export default function PreviewPanel() {
           {/* body */}
           <div className="relative min-h-0 flex-1 overflow-hidden">
             {tab === "preview" ? (
-              <div className="flex h-full items-start justify-center overflow-auto bg-[#0b0f17] p-0 sm:p-3">
+              <div className="flex h-full items-start justify-center overflow-auto bg-abyss-1 p-0 sm:p-3">
                 <motion.div
                   key={device}
                   initial={{ opacity: 0, scale: 0.97 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  className={clsx("h-full overflow-hidden bg-[#fff] shadow-2xl", device !== "desktop" && "sm:rounded-[22px] sm:border-[6px] sm:border-[#1d2433]")}
+                  className={clsx("h-full overflow-hidden bg-[#fff] shadow-pop", device !== "desktop" && "sm:rounded-[22px] sm:border-[6px] sm:border-[#2a3330]")}
                   style={{ width: dev.w, maxWidth: "100%" }}
                 >
                   <iframe
@@ -173,7 +168,7 @@ export default function PreviewPanel() {
                 </motion.div>
               </div>
             ) : (
-              <pre className="h-full overflow-auto bg-[#020812] p-4 font-mono text-[12.5px] leading-relaxed text-[#cfe4ff]">{doc.replace(/<script>\n\(function\(\)\{[\s\S]*?<\/script>/, "")}</pre>
+              <pre className="h-full overflow-auto bg-abyss-2 p-4 font-mono text-[13px] leading-relaxed text-ink">{doc.replace(/<script>\n\(function\(\)\{[\s\S]*?<\/script>/, "")}</pre>
             )}
 
             <AnimatePresence>
@@ -183,13 +178,13 @@ export default function PreviewPanel() {
                   animate={{ y: 0 }}
                   exit={{ y: "100%" }}
                   transition={{ type: "spring", stiffness: 300, damping: 32 }}
-                  className="absolute inset-x-0 bottom-0 max-h-[42%] overflow-y-auto border-t border-line bg-[#050a14]/95 p-3 font-mono text-[12px] backdrop-blur"
+                  className="absolute inset-x-0 bottom-0 max-h-[42%] overflow-y-auto border-t border-line bg-abyss-1 p-3 font-mono text-xs"
                 >
                   {lines.length === 0 ? (
                     <div className="text-ink-faint">No console output yet.</div>
                   ) : (
                     lines.map((l, i) => (
-                      <div key={i} className={clsx("whitespace-pre-wrap border-b border-white/5 py-1", l.level === "error" ? "text-[#fda4af]" : l.level === "warn" ? "text-[#fde68a]" : "text-[#cfe4ff]")}>
+                      <div key={i} className={clsx("whitespace-pre-wrap border-b border-white/5 py-1", l.level === "error" ? "text-danger" : l.level === "warn" ? "text-gold" : "text-ink")}>
                         <span className="mr-2 text-ink-faint">{l.level === "error" ? "✖" : l.level === "warn" ? "⚠" : "›"}</span>
                         {l.text}
                       </div>

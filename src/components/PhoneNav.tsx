@@ -38,7 +38,7 @@ export default function PhoneNav({ onMore }: { onMore: () => void }) {
   return (
     <nav aria-label="Main" className="phone-nav relative z-20 flex shrink-0 border-t border-line bg-[var(--panel)] pb-[env(safe-area-inset-bottom)] lg:hidden">
       {tabs.map((t) => (
-        <button key={t.id} onClick={() => setView(t.id)} aria-current={view === t.id ? "page" : undefined} className={clsx("relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-1 text-[11px]", view === t.id ? "font-semibold text-glow" : "text-ink-dim")}>
+        <button key={t.id} onClick={() => setView(t.id)} aria-current={view === t.id ? "page" : undefined} className={clsx("relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-1 text-xs", view === t.id ? "font-semibold text-glow" : "text-ink-dim")}>
           <t.icon size={20} strokeWidth={view === t.id ? 2.3 : 1.8} />
           {t.short}
           {t.id !== "chat" && (
@@ -48,7 +48,7 @@ export default function PhoneNav({ onMore }: { onMore: () => void }) {
           )}
         </button>
       ))}
-      <button onClick={onMore} className={clsx("flex min-h-[52px] flex-1 flex-col items-center justify-center gap-1 text-[11px]", view === "study" ? "font-semibold text-glow" : "text-ink-dim")}>
+      <button onClick={onMore} className={clsx("flex min-h-[52px] flex-1 flex-col items-center justify-center gap-1 text-xs", view === "study" ? "font-semibold text-glow" : "text-ink-dim")}>
         <Menu size={20} strokeWidth={1.8} />
         More
       </button>

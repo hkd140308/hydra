@@ -16,7 +16,6 @@ import {
   Mic,
   Network,
   RotateCcw,
-  Sparkles,
   Target,
   Trash2,
   Type,
@@ -24,8 +23,8 @@ import {
   Volume2,
 } from "lucide-react";
 import clsx from "clsx";
+import { PageTitle } from "../lab/bits";
 import Markdown from "../Markdown";
-import HudCorners from "../fx/HudCorners";
 import ProgressCard from "./ProgressCard";
 import Flashcards from "./Flashcards";
 import Quiz from "./Quiz";
@@ -116,23 +115,11 @@ function CreatePack() {
 
   return (
     <div className="mx-auto max-w-3xl px-4 pb-10 pt-6 sm:px-6">
-      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="text-center">
-        <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-glow/30 to-glow-2/30 text-2xl shadow-[0_0_40px_-10px_var(--glow)]">
-          📚
-        </div>
-        <div className="mt-4 text-xs uppercase tracking-[0.35em] text-ink-faint">Study Mode</div>
-        <h1 className="mt-2 font-display text-3xl font-semibold leading-tight sm:text-4xl">
-          Turn anything into a <span className="hydra-title">study pack</span>
-        </h1>
-        <p className="mx-auto mt-2 max-w-lg text-sm text-ink-dim">
-          Summary, flashcards, a quiz and a mind map, built by Hydra&apos;s heads in seconds.
-        </p>
-      </motion.div>
+      <PageTitle title="Study">Turn a PDF, photos of your notes, or just a topic into a summary, flashcards, a quiz and a mind map.</PageTitle>
 
       <ProgressCard />
 
-      <div className="glass relative mt-5 rounded-[28px] p-4 sm:p-6">
-        <HudCorners size={18} inset={-3} pulse />
+      <div className="glass relative mt-5 rounded-3xl p-4 sm:p-6">
         <div className="flex rounded-2xl border border-line bg-white/[0.03] p-1" role="tablist">
           {(
             [
@@ -148,10 +135,10 @@ function CreatePack() {
               onClick={() => setMode(t.id)}
               className={clsx(
                 "relative flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2.5 text-sm font-medium transition",
-                mode === t.id ? "text-abyss-0" : "text-ink-dim hover:text-ink",
+                mode === t.id ? "text-ink" : "text-ink-dim hover:text-ink",
               )}
             >
-              {mode === t.id && <motion.span layoutId="study-mode" className="absolute inset-0 rounded-xl bg-glow shadow-[0_0_16px_rgb(var(--glow-rgb)/0.6)]" />}
+              {mode === t.id && <motion.span layoutId="study-mode" transition={{ duration: 0.2, ease: [0.77, 0, 0.175, 1] }} className="absolute inset-0 rounded-xl bg-abyss-3" />}
               <span className="relative flex items-center gap-1.5">
                 {t.icon}
                 {t.label}
@@ -179,7 +166,7 @@ function CreatePack() {
               onKeyDown={(e) => e.key === "Enter" && input.current?.click()}
               className={clsx(
                 "flex cursor-pointer flex-col items-center justify-center rounded-3xl border-2 border-dashed px-4 py-10 text-center transition",
-                drag ? "border-glow bg-glow/10" : file ? "border-glow/50 bg-glow/5" : "border-line hover:border-glow/40 hover:bg-white/[0.02]",
+                drag ? "border-glow bg-glow/10" : file ? "border-glow/50 bg-glow/5" : "border-line hover:border-ink-faint hover:bg-white/[0.02]",
               )}
             >
               <input
@@ -212,10 +199,8 @@ function CreatePack() {
                 </>
               ) : (
                 <>
-                  <motion.div animate={{ y: [0, -6, 0] }} transition={{ duration: 2.4, repeat: Infinity }}>
-                    <UploadCloud size={36} className="text-glow" />
-                  </motion.div>
-                  <div className="mt-3 text-sm font-medium text-ink">Drop a PDF, or photos of your notes 📸</div>
+                  <UploadCloud size={32} strokeWidth={1.6} className="text-ink-dim" />
+                  <div className="mt-3 text-sm font-medium text-ink">Drop a PDF, or photos of your notes</div>
                   <div className="mt-1 text-xs text-ink-faint">
                     PDF, TXT, Markdown · or up to 8 photos (even handwritten) · tap to choose
                   </div>
@@ -248,7 +233,7 @@ function CreatePack() {
                   <button
                     key={t}
                     onClick={() => setTopic(t)}
-                    className="rounded-full border border-line px-3 py-1.5 text-xs text-ink-dim transition hover:border-glow/40 hover:text-ink"
+                    className="rounded-full border border-line px-3 py-1.5 text-xs text-ink-dim transition hover:border-ink-faint hover:text-ink"
                   >
                     {t}
                   </button>
@@ -260,7 +245,7 @@ function CreatePack() {
 
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
           <div>
-            <div className="mb-1.5 text-[11px] uppercase tracking-[0.18em] text-ink-faint">Difficulty</div>
+            <div className="mb-1.5 text-xs text-ink-faint">Difficulty</div>
             <div className="flex rounded-2xl border border-line bg-white/[0.03] p-1">
               {(["easy", "medium", "hard"] as const).map((d) => (
                 <button
@@ -268,7 +253,7 @@ function CreatePack() {
                   onClick={() => setDifficulty(d)}
                   className={clsx(
                     "flex-1 rounded-xl py-2 text-xs font-medium capitalize transition",
-                    difficulty === d ? "bg-white/10 text-ink" : "text-ink-faint hover:text-ink",
+                    difficulty === d ? "bg-abyss-3 text-ink" : "text-ink-faint hover:text-ink",
                   )}
                 >
                   {d}
@@ -277,7 +262,7 @@ function CreatePack() {
             </div>
           </div>
           <div>
-            <div className="mb-1.5 text-[11px] uppercase tracking-[0.18em] text-ink-faint">Cards & questions</div>
+            <div className="mb-1.5 text-xs text-ink-faint">Cards & questions</div>
             <div className="flex rounded-2xl border border-line bg-white/[0.03] p-1">
               {[6, 10, 15].map((n) => (
                 <button
@@ -285,7 +270,7 @@ function CreatePack() {
                   onClick={() => setCount(n)}
                   className={clsx(
                     "flex-1 rounded-xl py-2 text-xs font-medium transition",
-                    count === n ? "bg-white/10 text-ink" : "text-ink-faint hover:text-ink",
+                    count === n ? "bg-abyss-3 text-ink" : "text-ink-faint hover:text-ink",
                   )}
                 >
                   {n}
@@ -308,9 +293,9 @@ function CreatePack() {
           whileTap={{ scale: 0.98 }}
           onClick={() => void go()}
           disabled={!ready || busy}
-          className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-glow via-[var(--sky)] to-glow-2 px-4 py-4 font-display text-sm font-semibold tracking-wide text-abyss-0 shadow-[0_0_40px_-8px_rgb(var(--glow-rgb)/0.8)] transition disabled:from-white/10 disabled:via-white/10 disabled:to-white/10 disabled:text-ink-faint disabled:shadow-none"
+          className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-glow px-4 py-4 font-display text-sm font-semibold text-abyss-0 transition disabled:bg-abyss-3 disabled:text-ink-faint"
         >
-          {busy ? <Loader2 size={18} className="animate-spin" /> : <Sparkles size={18} />}
+          {busy && <Loader2 size={18} className="animate-spin" />}
           {busy ? "Building your pack…" : "Create study pack"}
         </motion.button>
       </div>
@@ -338,8 +323,7 @@ function Pending({ k }: { k: SectionKey }) {
   return (
     <div className="mx-auto max-w-xl py-10 text-center">
       <div className="relative mx-auto h-16 w-16">
-        <div className="absolute inset-0 animate-ping rounded-full bg-glow/20" />
-        <div className="relative flex h-16 w-16 items-center justify-center rounded-full bg-glow/10 text-glow">
+                <div className="relative flex h-16 w-16 items-center justify-center rounded-full bg-glow/10 text-glow">
           <Brain size={28} className="animate-pulse" />
         </div>
       </div>
@@ -375,16 +359,15 @@ function DeckView({ deck, onAsk }: { deck: Deck; onAsk: (text: string) => void }
           <ArrowLeft size={17} />
         </button>
         <div className="min-w-0 flex-1">
-          <div className="text-[11px] uppercase tracking-[0.25em] text-ink-faint">Study pack</div>
           <h1 className="truncate font-display text-2xl font-semibold text-ink sm:text-3xl">{deck.title}</h1>
-          <div className="mt-1.5 flex flex-wrap gap-1.5 text-[11px]">
+          <div className="mt-1.5 flex flex-wrap gap-1.5 text-xs">
             <span className="rounded-full border border-line px-2 py-0.5 text-ink-dim">
-              {deck.source.kind === "file" ? "📄" : deck.source.kind === "text" ? "📝" : "💡"} {deck.source.name}
+              {deck.source.name}
               {deck.source.pages ? ` · ${deck.source.pages} pages` : ""}
             </span>
             <span className="rounded-full border border-line px-2 py-0.5 capitalize text-ink-dim">{deck.difficulty}</span>
             <span className="rounded-full border border-line px-2 py-0.5 text-ink-dim">{LANGUAGES.find((l) => l.id === deck.lang)?.label}</span>
-            {deck.bestScore != null && <span className="rounded-full border border-gold/40 px-2 py-0.5 text-gold">🏆 best {deck.bestScore}%</span>}
+            {deck.bestScore != null && <span className="rounded-full border border-gold/40 px-2 py-0.5 text-gold">best {deck.bestScore}%</span>}
           </div>
         </div>
         <button
@@ -402,7 +385,7 @@ function DeckView({ deck, onAsk }: { deck: Deck; onAsk: (text: string) => void }
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: "auto" }}
             exit={{ opacity: 0, height: 0 }}
-            className="mt-4 flex items-center gap-2 rounded-2xl border border-glow/25 bg-glow/5 px-4 py-2.5 text-sm"
+            className="mt-4 flex items-center gap-2 rounded-2xl border border-line px-4 py-2.5 text-sm"
           >
             <Loader2 size={15} className="animate-spin text-glow" />
             <span className="shimmer">{step}</span>
@@ -410,7 +393,7 @@ function DeckView({ deck, onAsk }: { deck: Deck; onAsk: (text: string) => void }
         )}
       </AnimatePresence>
 
-      <div className="sticky top-0 z-10 -mx-4 mt-5 bg-gradient-to-b from-abyss-0/80 to-transparent px-4 pb-3 pt-1 backdrop-blur-[2px] sm:mx-0 sm:px-0">
+      <div className="sticky top-0 z-10 -mx-4 mt-5 bg-abyss-0 px-4 py-2 sm:mx-0 sm:px-0">
         <div className="glass flex gap-1 overflow-x-auto rounded-2xl p-1">
           {TABS.map((t) => {
             const s = deck.status[t.key];
@@ -426,17 +409,17 @@ function DeckView({ deck, onAsk }: { deck: Deck; onAsk: (text: string) => void }
                   tab === t.key ? "text-ink" : "text-ink-faint hover:text-ink",
                 )}
               >
-                {tab === t.key && <motion.span layoutId="deck-tab" className="absolute inset-0 rounded-xl border border-glow/40 bg-glow/10" />}
+                {tab === t.key && <motion.span layoutId="deck-tab" className="absolute inset-0 rounded-xl bg-abyss-3" />}
                 <span className="relative flex items-center gap-1.5">
                   {t.icon}
                   {t.label}
                   {s === "pending" && <Loader2 size={12} className="animate-spin text-glow" />}
                   {s === "error" && <AlertTriangle size={12} className="text-danger" />}
                   {s === "done" && t.key === "flashcards" && deck.cards && (
-                    <span className="rounded-full bg-white/10 px-1.5 text-[10px]">{deck.cards.length}</span>
+                    <span className="rounded-full bg-abyss-0 px-1.5 text-xs text-ink-dim">{deck.cards.length}</span>
                   )}
                   {s === "done" && t.key === "quiz" && deck.questions && (
-                    <span className="rounded-full bg-white/10 px-1.5 text-[10px]">{deck.questions.length}</span>
+                    <span className="rounded-full bg-abyss-0 px-1.5 text-xs text-ink-dim">{deck.questions.length}</span>
                   )}
                 </span>
               </button>
@@ -456,7 +439,7 @@ function DeckView({ deck, onAsk }: { deck: Deck; onAsk: (text: string) => void }
               }}
               className={clsx("relative flex min-w-max flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-medium transition", tab === id ? "text-ink" : "text-ink-faint hover:text-ink")}
             >
-              {tab === id && <motion.span layoutId="deck-tab" className="absolute inset-0 rounded-xl border border-glow/40 bg-glow/10" />}
+              {tab === id && <motion.span layoutId="deck-tab" className="absolute inset-0 rounded-xl bg-abyss-3" />}
               <span className="relative flex items-center gap-1.5">
                 {icon} {label}
               </span>
@@ -486,8 +469,7 @@ function DeckView({ deck, onAsk }: { deck: Deck; onAsk: (text: string) => void }
           <motion.div key={tab} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
             {tab === "summary" && deck.summary && (
               <div className="space-y-4">
-                <div className="glass relative overflow-hidden rounded-[28px] p-5 sm:p-7">
-                  <div className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full bg-glow/20 blur-3xl" />
+                <div className="glass relative overflow-hidden rounded-3xl p-5 sm:p-7">
                   <Markdown content={deck.summary.summary} />
                   <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
                     <button
@@ -513,7 +495,7 @@ function DeckView({ deck, onAsk }: { deck: Deck; onAsk: (text: string) => void }
                 </div>
                 {deck.summary.terms.length > 0 && (
                   <div>
-                    <div className="mb-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Key terms</div>
+                    <div className="mb-2 text-xs font-semibold text-ink-faint">Key terms</div>
                     <div className="grid gap-2 sm:grid-cols-2">
                       {deck.summary.terms.map((t, i) => (
                         <motion.div
@@ -535,7 +517,7 @@ function DeckView({ deck, onAsk }: { deck: Deck; onAsk: (text: string) => void }
             {tab === "flashcards" && <Flashcards deck={deck} />}
             {tab === "quiz" && <Quiz deck={deck} />}
             {tab === "mindmap" && deck.mindmap && (
-              <div className="glass rounded-[28px] p-4 sm:p-6">
+              <div className="glass rounded-3xl p-4 sm:p-6">
                 <MindMap root={deck.mindmap} />
               </div>
             )}

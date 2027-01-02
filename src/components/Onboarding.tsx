@@ -24,7 +24,7 @@ export default function Onboarding({ onDone }: { onDone: (tour: boolean) => void
     onDone(goal?.view === "chat");
   };
   return (
-    <motion.div role="dialog" aria-modal="true" aria-label="Welcome to Hydra" className="fixed inset-0 z-[74] flex items-end justify-center bg-black/60 sm:items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div role="dialog" aria-modal="true" aria-label="Welcome to Hydra" className="fixed inset-0 z-[74] flex items-end justify-center bg-black/45 sm:items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <motion.div initial={{ y: 24 }} animate={{ y: 0 }} transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }} className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-3xl border border-line bg-[var(--panel)] p-6 pb-[max(24px,env(safe-area-inset-bottom))] sm:rounded-3xl">
         <p className="mb-2 text-xs text-ink-faint">{step + 1} of 3</p>
         {step === 0 && (

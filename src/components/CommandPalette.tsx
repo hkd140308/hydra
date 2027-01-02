@@ -1,12 +1,12 @@
 "use client";
 
+import { PersonaMark } from "./HydraMark";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   AudioLines,
   BookOpenText,
   Brain,
-  Command,
   CornerDownLeft,
   Download,
   EyeOff,
@@ -27,7 +27,6 @@ import {
   Sparkles,
   Sun,
   Swords,
-  UserRound,
   Wand2,
 } from "lucide-react";
 import clsx from "clsx";
@@ -76,7 +75,7 @@ export default function CommandPalette() {
   const lab = useLab((s) => s.items);
   const music = useMusic();
   const pwa = usePwa();
-  const { set: setTheme, node: themeWave } = useSetTheme();
+  const setTheme = useSetTheme();
 
   useEffect(() => {
     if (open) {
@@ -98,7 +97,7 @@ export default function CommandPalette() {
       st.setActive(id);
     };
     const list: Item[] = [
-      { id: "new", group: "Actions", label: "New conversation", icon: <Plus size={16} />, keywords: "chat start fresh", run: go(() => chat(null)) },
+      { id: "new", group: "Actions", label: "New chat", icon: <Plus size={16} />, keywords: "chat start fresh", run: go(() => chat(null)) },
       { id: "call", group: "Actions", label: "Start a voice call", icon: <AudioLines size={16} />, keywords: "talk speak phone hands-free", run: go(() => useUI.getState().set({ calling: true })) },
       { id: "study", group: "Actions", label: "Open Study Mode", icon: <BookOpenText size={16} />, keywords: "pdf flashcards quiz notes", run: go(() => { useView.getState().setView("study"); useStudy.getState().setActive(null); }) },
       ...PILLARS.map((p) => ({ id: "go-" + p.id, group: "Actions", label: `Open ${p.label}`, icon: <p.icon size={16} />, keywords: "research report sources workspace mission agent plan task memory graph spaces", run: go(() => useView.getState().setView(p.id)) })),
@@ -127,7 +126,7 @@ export default function CommandPalette() {
       { id: "music", group: "Music", label: music.playing ? "Pause music" : "Play music", hint: TRACKS[music.track].name, icon: music.playing ? <Pause size={16} /> : <Play size={16} />, keywords: "soundtrack song", run: go(() => music.toggle()) },
       { id: "next", group: "Music", label: "Next track", icon: <SkipForward size={16} />, keywords: "music song skip", run: go(() => music.next()) },
       ...TRACKS.map((t, i) => ({ id: "track-" + t.id, group: "Music", label: `Play ${t.name}`, hint: t.mood, icon: <Music2 size={16} />, keywords: "music song track", run: go(() => { music.select(i); if (!useMusic.getState().playing) music.play(); }) })),
-      ...allPersonas().map((p) => ({ id: "persona-" + p.id, group: "Personas", label: `Talk to ${p.name}`, hint: p.title, icon: <span className="text-base leading-none">{p.emoji}</span>, keywords: "persona character switch", run: go(() => { st.setSettings({ personaId: p.id }); chat(null); }) })),
+      ...allPersonas().map((p) => ({ id: "persona-" + p.id, group: "Personas", label: `Talk to ${p.name}`, hint: p.title, icon: <PersonaMark persona={p} size={18} />, keywords: "persona character switch", run: go(() => { st.setSettings({ personaId: p.id }); chat(null); }) })),
       ...THEMES.map((t) => ({ id: "theme-" + t.id, group: "Themes", label: `${t.name} theme`, hint: t.tagline, icon: <Palette size={16} style={{ color: t.glow }} />, keywords: "skin colour color look", run: () => { close(); setTimeout(() => setTheme(t.id), 80); } })),
       ...LANGUAGES.map((l) => ({ id: "lang-" + l.id, group: "Language", label: `Reply in ${l.label}`, icon: <Languages size={16} />, keywords: "language hindi hinglish english", run: go(() => st.setSettings({ lang: l.id })) })),
       ...(pwa.canInstall && !pwa.installed ? [{ id: "install", group: "Actions", label: "Install Hydra as an app", icon: <Download size={16} />, keywords: "pwa home screen", run: go(() => void pwa.install()) }] : []),
@@ -180,23 +179,18 @@ export default function CommandPalette() {
   let lastGroup = "";
   return (
     <>
-      {themeWave}
       <AnimatePresence>
         {open && (
-          <motion.div className="fixed inset-0 z-[88] flex items-start justify-center bg-black/60 px-3 pt-[12vh] backdrop-blur-md" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={close}>
+          <motion.div className="fixed inset-0 z-[88] flex items-start justify-center bg-black/45 px-3 pt-[12vh]" exit={{ opacity: 0, transition: { duration: 0.08 } }} onClick={close}>
             <motion.div
               role="dialog"
               aria-modal="true"
               aria-label="Command palette"
               onClick={(e) => e.stopPropagation()}
-              initial={{ y: -16, opacity: 0, scale: 0.97 }}
-              animate={{ y: 0, opacity: 1, scale: 1 }}
-              exit={{ y: -10, opacity: 0, scale: 0.98 }}
-              transition={{ type: "spring", stiffness: 380, damping: 30 }}
-              className="w-full max-w-xl overflow-hidden rounded-3xl border border-glow/30 bg-abyss-1/95 shadow-[0_30px_100px_-20px_rgba(0,0,0,0.9),0_0_60px_-30px_var(--glow)]"
+              className="w-full max-w-xl overflow-hidden rounded-3xl border border-line bg-[var(--panel)] shadow-pop"
             >
               <div className="flex items-center gap-3 border-b border-line px-4 py-3.5">
-                <Search size={18} className="text-glow" />
+                <Search size={18} className="text-ink-faint" />
                 <input
                   ref={input}
                   value={q}
@@ -204,9 +198,9 @@ export default function CommandPalette() {
                   onKeyDown={onKey}
                   placeholder="Search chats, personas, themes, music, actions…"
                   aria-label="Search commands"
-                  className="flex-1 bg-transparent text-[16px] text-ink placeholder:text-ink-faint focus:outline-none sm:text-[15px]"
+                  className="flex-1 bg-transparent text-[16px] text-ink placeholder:text-ink-faint focus:outline-none sm:text-base"
                 />
-                <kbd className="rounded-md border border-line px-1.5 py-0.5 font-mono text-[10px] text-ink-faint">Esc</kbd>
+                <kbd className="rounded-md border border-line px-1.5 py-0.5 text-xs text-ink-faint">Esc</kbd>
               </div>
               <div ref={listRef} className="max-h-[56vh] overflow-y-auto p-1.5">
                 {results.length === 0 && <div className="px-4 py-10 text-center text-sm text-ink-faint">Nothing found for &quot;{q}&quot;</div>}
@@ -215,33 +209,29 @@ export default function CommandPalette() {
                   lastGroup = it.group;
                   return (
                     <div key={it.id}>
-                      {header && <div className="px-3 pb-1 pt-2.5 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">{header}</div>}
+                      {header && <div className="px-3 pb-1 pt-2.5 text-xs font-semibold text-ink-faint">{header}</div>}
                       <button
                         data-i={i}
                         onMouseMove={() => setSel(i)}
                         onClick={it.run}
-                        className={clsx("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition", i === sel ? "bg-glow/12 text-ink" : "text-ink-dim")}
+                        className={clsx("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition", i === sel ? "bg-abyss-3 text-ink" : "text-ink-dim")}
                       >
-                        <span className={clsx("flex h-8 w-8 shrink-0 items-center justify-center rounded-lg", i === sel ? "bg-glow/20 text-glow" : "bg-white/5")}>{it.icon}</span>
+                        <span className="flex w-6 shrink-0 items-center justify-center">{it.icon}</span>
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-sm">{it.label}</span>
-                          {it.hint && <span className="block truncate text-[11px] text-ink-faint">{it.hint}</span>}
+                          <span className="block truncate text-[15px]">{it.label}</span>
+                          {it.hint && <span className="block truncate text-xs text-ink-faint">{it.hint}</span>}
                         </span>
-                        {i === sel && <CornerDownLeft size={14} className="text-glow" />}
+                        {i === sel && <CornerDownLeft size={14} className="text-ink-faint" />}
                       </button>
                     </div>
                   );
                 })}
               </div>
-              <div className="flex items-center gap-3 border-t border-line px-4 py-2 text-[10.5px] text-ink-faint">
-                <span className="flex items-center gap-1">
-                  <Command size={11} />K to open
-                </span>
+              <div className="flex items-center gap-3 border-t border-line px-4 py-2 text-xs text-ink-faint">
+                
                 <span>↑↓ to move</span>
                 <span>↵ to run</span>
-                <span className="ml-auto flex items-center gap-1">
-                  <UserRound size={11} /> {results.length} results
-                </span>
+                <span className="ml-auto">{results.length} results</span>
               </div>
             </motion.div>
           </motion.div>

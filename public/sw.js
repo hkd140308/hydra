@@ -1,6 +1,6 @@
 /* Hydra service worker: makes the app installable and lets it open offline. */
-const VERSION = "hydra-v1";
-const SHELL = ["/", "/hydra.svg", "/icon-192.png", "/icon-512.png", "/manifest.webmanifest"];
+const VERSION = "hydra-v2";
+const SHELL = ["/", "/hydra.svg", "/icon-192.png", "/icon-512.png", "/fonts/anek-latin.woff2", "/manifest.webmanifest"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));

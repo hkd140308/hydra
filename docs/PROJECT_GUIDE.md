@@ -61,14 +61,13 @@ src/
     Composer.tsx          message box, Web/Council toggles, Call & mic buttons
     MessageItem.tsx       one chat message (sources, share, live-preview card)
     CouncilPanel.tsx      Council race cards
-    TokenHUD.tsx          Token Reactor dashboard
+    TokenHUD.tsx          Usage panel
     TopBar.tsx, Sidebar.tsx
     VoiceCall.tsx         live voice call screen
     PreviewPanel.tsx      live code preview; CodeRunner.tsx = ▶ Run for Python/JS
     MusicPlayer.tsx       soundtrack player
     ThemePicker.tsx       theme swatches/cards + colour wave
     PersonaBuilder.tsx, MemoryDialog.tsx, CommandPalette.tsx, Tour.tsx, Toasts.tsx
-    SettingsDialog.tsx, AuthDialog.tsx, AbyssBackground.tsx, Markdown.tsx
     lab/                  ResearchView, WorkspaceView, MemoryView, CanvasPanel, bits (shared buttons etc.)
     PhoneNav.tsx          bottom bar on phones, and the list of pillars
     Onboarding.tsx, DisagreementMap.tsx

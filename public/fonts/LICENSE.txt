@@ -1,0 +1,4 @@
+Anek Devanagari by Ek Type and the Anek Project Authors (https://github.com/EkType/Anek).
+Licensed under the SIL Open Font License, Version 1.1: https://openfontlicense.org
+The copyright and licence are also recorded inside each font file.
+Changed for Hydra: only the vertical metrics (ascender and descender), so text centres beside icons.

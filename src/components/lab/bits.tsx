@@ -16,7 +16,7 @@ export function Page({ children, wide }: { children: ReactNode; wide?: boolean }
 export function PageTitle({ title, children }: { title: string; children: ReactNode }) {
   return (
     <header className="mb-6">
-      <h1 className="font-display text-2xl font-semibold text-ink sm:text-3xl">{title}</h1>
+      <h1 className="font-display text-2xl font-semibold text-ink sm:text-[2rem] sm:leading-tight">{title}</h1>
       <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-ink-dim">{children}</p>
     </header>
   );
@@ -31,8 +31,8 @@ export function Btn({ kind = "soft", busy, className, children, ...p }: React.Bu
       disabled={p.disabled || busy}
       className={clsx(
         "tap inline-flex items-center gap-2 whitespace-nowrap rounded-xl px-3.5 py-2 text-sm font-medium transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-45",
-        kind === "main" && "bg-glow font-semibold text-abyss-0 hover:brightness-110",
-        kind === "soft" && "border border-line text-ink hover:border-glow/50 hover:bg-glow/5",
+        kind === "main" && "bg-glow font-semibold text-abyss-0 hover:bg-glow-soft",
+        kind === "soft" && "border border-line text-ink hover:border-ink-faint",
         kind === "quiet" && "text-ink-dim hover:bg-white/5 hover:text-ink",
         kind === "danger" && "text-ink-dim hover:bg-danger/10 hover:text-danger",
         className,

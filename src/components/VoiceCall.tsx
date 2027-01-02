@@ -1,19 +1,18 @@
 "use client";
 
+import { PersonaMark } from "./HydraMark";
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Captions, CaptionsOff, Hand, Mic, MicOff, PhoneOff } from "lucide-react";
 import clsx from "clsx";
 import { useHydra } from "@/lib/store";
 import { useLive } from "@/lib/live";
 import { useChatEngine } from "@/lib/engine";
 import { getPersona, LANGUAGES } from "@/lib/personas";
-import { usePersonaColor, useTheme } from "@/lib/useTheme";
 import { speak, speakable, stopSpeaking } from "@/lib/voice";
 import { audioContext, beginMic, endMic, micErrorMessage, sfx } from "@/lib/sfx";
 import { useMusic } from "@/lib/music";
-import HudCorners from "./fx/HudCorners";
 
 const HydraOrb = dynamic(() => import("./HydraOrb"), { ssr: false });
 
@@ -49,8 +48,6 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
   const chatPersona = useHydra((s) => s.chats.find((c) => c.id === s.activeId)?.personaId);
   const personaId = chatPersona ?? settings.personaId;
   const persona = getPersona(personaId);
-  const personaColor = usePersonaColor(persona.color);
-  const theme = useTheme();
   const level = useLive((s) => s.level);
   const { send, stop } = useChatEngine();
 
@@ -376,96 +373,50 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
   const mm = String(Math.floor(seconds / 60)).padStart(2, "0");
   const ss = String(seconds % 60).padStart(2, "0");
   const active = state === "hearing" || state === "speaking";
-  const ringColor = state === "speaking" ? personaColor : state === "hearing" || state === "listening" ? theme.glow2 : theme.glow3;
 
   return (
     <motion.div
-      className="night-scope fixed inset-0 z-[85] flex flex-col items-center overflow-hidden bg-abyss-0 text-ink"
-      initial={{ opacity: 0, scale: 1.04 }}
-      animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.97 }}
-      transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+      className="fixed inset-0 z-[85] flex flex-col items-center overflow-hidden bg-abyss-0 text-ink"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
       role="dialog"
       aria-label={`Voice call with ${persona.name}`}
     >
-      {/* aurora backdrop that breathes with the voice */}
-      <motion.div
-        className="absolute inset-0"
-        animate={{ opacity: 0.55 + level * 0.45 }}
-        transition={{ duration: 0.12 }}
-        style={{
-          background: `radial-gradient(60% 45% at 50% 42%, ${ringColor}40, transparent 70%), radial-gradient(90% 70% at 50% 100%, rgb(var(--glow-rgb)/0.12), transparent 70%), var(--abyss-0)`,
-        }}
-      />
-      <div className="scanlines pointer-events-none absolute inset-0" />
-      <div
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[34vh] overflow-hidden opacity-60"
-        style={{ perspective: "520px", maskImage: "linear-gradient(to top, #000, transparent)", WebkitMaskImage: "linear-gradient(to top, #000, transparent)" }}
-      >
-        <div className="holo-grid absolute -left-1/2 -right-1/2 bottom-0 h-[260%]" style={{ transform: "rotateX(62deg)", transformOrigin: "50% 100%" }} />
-      </div>
-
       {/* header */}
       <div className="relative z-10 flex w-full max-w-3xl items-center justify-between px-5 pt-[max(20px,env(safe-area-inset-top))]">
         <div className="flex items-center gap-2.5">
           <span className="relative flex h-2.5 w-2.5">
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#4ade80] opacity-70" />
-            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-[#4ade80]" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-glow" />
           </span>
-          <span className="font-mono text-xs uppercase tracking-[0.25em] text-ink-dim">Live call · {mm}:{ss}</span>
+          <span className="text-base tabular-nums text-ink-dim">On a call, {mm}:{ss}</span>
         </div>
-        <span className="rounded-full border border-line px-3 py-1 text-[11px] text-ink-faint">
+        <span className="rounded-full border border-line px-3 py-1 text-xs text-ink-faint">
           {LANGUAGES.find((l) => l.id === settings.lang)?.label}
         </span>
       </div>
 
-      {/* the creature + reactive rings */}
-      <div className="relative z-10 mt-4 flex w-full flex-1 flex-col items-center justify-center">
-        <div className="relative flex items-center justify-center">
-          {[0, 1, 2].map((i) => (
-            <motion.span
-              key={i}
-              className="absolute rounded-full border"
-              style={{ borderColor: ringColor, boxShadow: `0 0 30px ${ringColor}55` }}
-              animate={{
-                width: `calc(min(62vmin, 360px) + ${(i + 1) * 34 + level * 90 * (i + 1)}px)`,
-                height: `calc(min(62vmin, 360px) + ${(i + 1) * 34 + level * 90 * (i + 1)}px)`,
-                opacity: active ? 0.55 - i * 0.15 : 0.18 - i * 0.04,
-              }}
-              transition={{ duration: 0.12 }}
-            />
-          ))}
-          <motion.button
-            onClick={() => (state === "speaking" ? interrupt() : undefined)}
-            className="relative h-[min(62vmin,360px)] w-[min(62vmin,360px)] rounded-full"
-            style={{
-              mixBlendMode: "screen",
-              maskImage: "radial-gradient(circle closest-side, #000 66%, transparent 100%)",
-              WebkitMaskImage: "radial-gradient(circle closest-side, #000 66%, transparent 100%)",
-            }}
-            aria-label={state === "speaking" ? "Tap to interrupt" : persona.name}
-            animate={{ scale: 1 + level * 0.06 }}
-            transition={{ duration: 0.1 }}
-          >
-            <HydraOrb accent={personaColor} />
-          </motion.button>
-        </div>
+      {/* the creature answers with its heads; the bars show who is being heard */}
+      <div className="relative z-10 flex min-h-0 w-full flex-1 flex-col items-center justify-center">
+        <motion.button
+          onClick={() => (state === "speaking" ? interrupt() : undefined)}
+          className="h-[min(56vmin,40vh,380px)] w-[min(56vmin,40vh,380px)] shrink-0"
+          aria-label={state === "speaking" ? "Tap to interrupt" : persona.name}
+          animate={{ scale: 1 + level * 0.05 }}
+          transition={{ duration: 0.1 }}
+        >
+          <HydraOrb />
+        </motion.button>
 
         <div className="mt-2 text-center">
-          <div className="font-display text-2xl font-semibold" style={{ color: personaColor }}>
-            {persona.emoji} {persona.name}
+          <div className="flex items-center justify-center gap-2 font-display text-2xl font-semibold text-ink">
+            {persona.id !== "hydra" && <PersonaMark persona={persona} size={26} />}
+            {persona.name}
           </div>
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={state}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -6 }}
-              className={clsx("mt-1 text-sm uppercase tracking-[0.3em]", state === "muted" || state === "error" ? "text-[#fb923c]" : "shimmer")}
-            >
-              {LABEL[state]}
-            </motion.div>
-          </AnimatePresence>
+          <div aria-live="polite" className={clsx("mt-1 text-lg", state === "muted" || state === "error" ? "text-ember" : "text-ink-dim")}>
+            {LABEL[state]}
+          </div>
           {/* live waveform */}
           <div className="mx-auto mt-3 flex h-8 items-center justify-center gap-[3px]">
             {Array.from({ length: 24 }).map((_, i) => (
@@ -474,8 +425,7 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
                 className="w-[3px] rounded-full"
                 style={{
                   height: `${10 + (active ? Math.abs(Math.sin(i * 1.3 + seconds * 2 + level * 12)) * level * 90 : 0)}%`,
-                  background: ringColor,
-                  boxShadow: `0 0 6px ${ringColor}`,
+                  background: state === "speaking" ? "var(--glow)" : "var(--ink-faint)",
                   transition: "height 90ms",
                 }}
               />
@@ -486,18 +436,17 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
         {/* captions */}
         <div className="mt-4 w-full max-w-xl px-5">
           {error ? (
-            <div className="rounded-2xl border border-[#fb923c]/40 bg-[#fb923c]/10 p-4 text-center text-sm text-[#fed7aa]">{error}</div>
+            <div className="rounded-2xl border border-ember/40 bg-ember/10 p-4 text-center text-sm text-ember-soft">{error}</div>
           ) : (
             captions && (
-              <div className="glass relative min-h-[92px] rounded-3xl p-4 text-center">
-                <HudCorners size={12} inset={-2} />
+              <div className="min-h-[92px] rounded-3xl bg-abyss-2 p-4 text-center">
                 {heard && (
                   <div className="text-[13px] text-ink-dim">
-                    <span className="text-[10px] uppercase tracking-[0.2em] text-[#cbb8ff]">You · </span>
+                    <span className="text-xs text-ink-dim">You: </span>
                     {heard}
                   </div>
                 )}
-                <div className="mt-1.5 line-clamp-4 text-[15px] leading-relaxed text-ink">
+                <div className="mt-1.5 line-clamp-4 text-[17px] leading-relaxed text-ink">
                   {reply ? (
                     reply
                   ) : (
@@ -517,7 +466,7 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
         <button
           onClick={() => setCaptions((v) => !v)}
           aria-pressed={captions}
-          className="flex h-14 w-14 items-center justify-center rounded-full border border-line bg-white/5 text-ink-dim backdrop-blur transition hover:text-ink"
+          className="flex h-14 w-14 items-center justify-center rounded-full border border-line text-ink-dim transition hover:text-ink"
           aria-label={captions ? "Hide captions" : "Show captions"}
         >
           {captions ? <Captions size={22} /> : <CaptionsOff size={22} />}
@@ -526,8 +475,8 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
           onClick={toggleMute}
           aria-pressed={muted}
           className={clsx(
-            "flex h-14 w-14 items-center justify-center rounded-full border backdrop-blur transition",
-            muted ? "border-[#fb923c]/60 bg-[#fb923c]/20 text-[#fed7aa]" : "border-line bg-white/5 text-ink-dim hover:text-ink",
+            "flex h-14 w-14 items-center justify-center rounded-full border transition",
+            muted ? "border-ember/60 bg-ember/20 text-ember-soft" : "border-line text-ink-dim hover:text-ink",
           )}
           aria-label={muted ? "Unmute" : "Mute"}
         >
@@ -536,7 +485,7 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
         <motion.button
           whileTap={{ scale: 0.92 }}
           onClick={hangUp}
-          className="flex h-16 w-16 items-center justify-center rounded-full bg-[#ef4444] text-white shadow-[0_0_40px_-6px_rgba(239,68,68,0.9)]"
+          className="flex h-16 w-16 items-center justify-center rounded-full bg-[#c9302c] text-[#fff]"
           aria-label="End call"
         >
           <PhoneOff size={26} />
@@ -544,15 +493,15 @@ export default function VoiceCall({ onClose }: { onClose: () => void }) {
         <button
           onClick={interrupt}
           disabled={state !== "speaking" && state !== "thinking"}
-          className="flex h-14 w-14 items-center justify-center rounded-full border border-line bg-white/5 text-ink-dim backdrop-blur transition hover:text-ink disabled:opacity-30"
+          className="flex h-14 w-14 items-center justify-center rounded-full border border-line text-ink-dim transition hover:text-ink disabled:opacity-30"
           aria-label="Interrupt Hydra"
           title="Interrupt (Space)"
         >
           <Hand size={22} />
         </button>
       </div>
-      <div className="relative z-10 -mt-3 px-4 pb-3 text-center text-[10.5px] tracking-[0.15em] text-ink-faint">
-        Just talk · pause to send · tap Hydra or ✋ to interrupt · Esc to hang up
+      <div className="relative z-10 -mt-3 px-4 pb-3 text-center text-xs text-ink-faint">
+        Just talk, and pause to send. Tap Hydra or the hand to interrupt.
       </div>
     </motion.div>
   );

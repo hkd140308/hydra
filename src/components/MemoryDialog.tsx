@@ -2,11 +2,10 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Brain, Plus, Trash2, X } from "lucide-react";
+import { Plus, Trash2, X } from "lucide-react";
 import clsx from "clsx";
 import { useHydra } from "@/lib/store";
 import { addMemory, forgetAllMemories, removeMemory } from "@/lib/memory";
-import HudCorners from "./fx/HudCorners";
 
 const NONE: never[] = [];
 
@@ -20,24 +19,21 @@ export default function MemoryDialog({ open, onClose }: { open: boolean; onClose
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 backdrop-blur-md sm:items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+        <motion.div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/70 sm:items-center sm:p-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
           <motion.div
             role="dialog"
             aria-modal="true"
             aria-label="Hydra's memory"
             onClick={(e) => e.stopPropagation()}
-            initial={{ y: 40, opacity: 0, scale: 0.97 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 40, opacity: 0, scale: 0.97 }}
-            transition={{ type: "spring", stiffness: 260, damping: 28 }}
-            className="glass-strong relative max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-[32px] p-5 sm:rounded-[32px] sm:p-7"
+            initial={{ y: 24, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 12, opacity: 0, transition: { duration: 0.14 } }}
+            transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+            className="glass-strong relative max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-t-3xl p-5 sm:rounded-3xl sm:p-7"
           >
-            <HudCorners size={16} inset={-2} />
             <div className="mb-4 flex items-start justify-between gap-3">
               <div className="flex items-center gap-3">
-                <motion.span animate={{ scale: [1, 1.08, 1] }} transition={{ duration: 2.4, repeat: Infinity }} className="flex h-11 w-11 items-center justify-center rounded-2xl bg-glow-2/20 text-violet-soft shadow-[0_0_24px_-6px_var(--glow-2)]">
-                  <Brain size={22} />
-                </motion.span>
+                
                 <div>
                   <div className="font-display text-xl font-semibold text-ink">Hydra&apos;s memory</div>
                   <div className="text-xs text-ink-faint">Facts Hydra keeps about you across every chat</div>
@@ -53,7 +49,7 @@ export default function MemoryDialog({ open, onClose }: { open: boolean; onClose
                 <span className="block text-sm text-ink">Remember things about me</span>
                 <span className="block text-xs text-ink-faint">Hydra notices facts like your name, course or exam dates. Say &quot;remember that…&quot; to add one.</span>
               </span>
-              <span className={clsx("relative h-6 w-11 shrink-0 rounded-full transition", on ? "bg-glow shadow-[0_0_14px_var(--glow)]" : "bg-white/10")}>
+              <span className={clsx("relative h-6 w-11 shrink-0 rounded-full transition", on ? "bg-glow " : "bg-ink-faint/50")}>
                 <span className={clsx("absolute top-1 h-4 w-4 rounded-full bg-[#fff] transition-all", on ? "left-6" : "left-1")} />
               </span>
             </button>
@@ -81,7 +77,7 @@ export default function MemoryDialog({ open, onClose }: { open: boolean; onClose
                 <AnimatePresence initial={false}>
                   {[...memories].reverse().map((m) => (
                     <motion.li key={m.id} layout initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 30, height: 0 }} className="group flex items-center gap-3 rounded-xl border border-line bg-white/[0.025] px-3 py-2.5">
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-glow-2 shadow-[0_0_8px_var(--glow-2)]" />
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-glow-2" />
                       <span className="flex-1 text-sm text-ink">{m.text}</span>
                       <button onClick={() => removeMemory(m.id)} className="rounded-lg p-1.5 text-ink-faint transition hover:bg-danger/15 hover:text-danger" aria-label={`Forget: ${m.text}`}>
                         <Trash2 size={14} />

@@ -243,7 +243,7 @@ function Steps({ m }: { m: Mission }) {
               {s.status === "waiting" && s.code && (
                 <div className="mt-3">
                   <p className="text-sm text-ink">{s.output} Read the script, then decide. It runs in your browser, not on a server.</p>
-                  <pre className="night-scope mt-2 max-h-80 overflow-auto rounded-2xl bg-[#020812] p-4 font-mono text-[13px] leading-relaxed text-[#d6e9ff]">{s.code}</pre>
+                  <pre className="night-scope mt-2 max-h-80 overflow-auto rounded-2xl bg-abyss-2 p-4 font-mono text-[13px] leading-relaxed text-[#d6e9ff]">{s.code}</pre>
                   <div className="mt-2 flex flex-wrap gap-2">
                     <Btn kind="main" onClick={() => void approveCode(m.id, s.id)}>
                       <Play size={15} /> Run this script

@@ -11,11 +11,11 @@ import { earn } from "@/lib/progress";
 const LETTERS = ["A", "B", "C", "D", "E", "F"];
 
 function verdict(pct: number) {
-  if (pct === 100) return { title: "Flawless. Legendary diver! 🐉", color: "var(--glow-2)" };
-  if (pct >= 80) return { title: "Excellent work! 🌊", color: "var(--glow)" };
-  if (pct >= 60) return { title: "Good. A little more practice 💪", color: "var(--glow-3)" };
-  if (pct >= 40) return { title: "Getting there, review the summary 📖", color: "#facc15" };
-  return { title: "Let's dive back into the notes 🔁", color: "#fb923c" };
+  if (pct === 100) return { title: "A perfect score", color: "var(--glow-2)" };
+  if (pct >= 80) return { title: "Excellent work", color: "var(--glow)" };
+  if (pct >= 60) return { title: "Good. A little more practice", color: "var(--glow-3)" };
+  if (pct >= 40) return { title: "Getting there. Review the summary", color: "var(--gold)" };
+  return { title: "Go back over the notes, then try again", color: "var(--ember)" };
 }
 
 export default function Quiz({ deck }: { deck: Deck }) {
@@ -65,10 +65,10 @@ export default function Quiz({ deck }: { deck: Deck }) {
     const C = 2 * Math.PI * R;
     return (
       <div className="mx-auto max-w-xl">
-        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-[28px] p-6 text-center sm:p-8">
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-3xl p-6 text-center sm:p-8">
           <div className="relative mx-auto h-36 w-36">
             <svg viewBox="0 0 128 128" className="h-full w-full -rotate-90">
-              <circle cx="64" cy="64" r={R} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth="10" />
+              <circle cx="64" cy="64" r={R} fill="none" stroke="var(--abyss-3)" strokeWidth="10" />
               <motion.circle
                 cx="64"
                 cy="64"
@@ -81,7 +81,6 @@ export default function Quiz({ deck }: { deck: Deck }) {
                 initial={{ strokeDashoffset: C }}
                 animate={{ strokeDashoffset: C * (1 - pct / 100) }}
                 transition={{ duration: 1.2, ease: "easeOut" }}
-                style={{ filter: `drop-shadow(0 0 8px ${v.color})` }}
               />
             </svg>
             <div className="absolute inset-0 flex flex-col items-center justify-center">
@@ -99,7 +98,7 @@ export default function Quiz({ deck }: { deck: Deck }) {
           </div>
           <button
             onClick={restart}
-            className="mx-auto mt-5 flex items-center gap-2 rounded-full bg-gradient-to-r from-glow to-[var(--sky)] px-5 py-2.5 text-sm font-semibold text-abyss-0 shadow-[0_0_30px_-6px_rgb(var(--glow-rgb)/0.7)]"
+            className="mx-auto mt-5 flex items-center gap-2 rounded-full bg-glow px-5 py-2.5 text-sm font-semibold text-abyss-0"
           >
             <RotateCcw size={15} /> Try again
           </button>
@@ -107,7 +106,7 @@ export default function Quiz({ deck }: { deck: Deck }) {
 
         {score < questions.length && (
           <div className="mt-5 space-y-2.5">
-            <div className="text-[11px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Review your mistakes</div>
+            <div className="text-xs font-semibold text-ink-faint">Review your mistakes</div>
             {questions.map((qq, k) =>
               answers[k] === qq.answer ? null : (
                 <div key={k} className="rounded-2xl border border-line bg-white/[0.02] p-4 text-sm">
@@ -138,14 +137,14 @@ export default function Quiz({ deck }: { deck: Deck }) {
             key={k}
             className={clsx(
               "h-1.5 flex-1 rounded-full transition",
-              k < answers.length ? (answers[k] === questions[k].answer ? "bg-glow" : "bg-[#fb7185]") : k === i ? "bg-white/40" : "bg-white/8",
+              k < answers.length ? (answers[k] === questions[k].answer ? "bg-glow" : "bg-danger") : k === i ? "bg-white/40" : "bg-white/8",
             )}
           />
         ))}
       </div>
       <AnimatePresence mode="wait">
-        <motion.div key={i} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }}>
-          <div className="text-[11px] uppercase tracking-[0.2em] text-ink-faint">
+        <motion.div key={i} initial={{ opacity: 0, x: 30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }} transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}>
+          <div className="text-xs text-ink-faint">
             Question {i + 1} of {questions.length} · {deck.difficulty}
           </div>
           <div className="mt-2 font-display text-lg font-semibold leading-snug text-ink sm:text-xl">{q.question}</div>
@@ -163,18 +162,18 @@ export default function Quiz({ deck }: { deck: Deck }) {
                   className={clsx(
                     "flex w-full items-center gap-3 rounded-2xl border px-4 py-3.5 text-left text-[15px] transition",
                     isRight
-                      ? "border-glow/70 bg-glow/15 text-ink shadow-[0_0_24px_-8px_var(--glow)]"
+                      ? "border-glow/70 bg-glow/15 text-ink "
                       : isWrong
-                        ? "border-[#fb7185]/60 bg-[#fb7185]/10 text-ink"
+                        ? "border-danger/60 bg-danger/10 text-ink"
                         : answered
                           ? "border-line bg-white/[0.02] text-ink-faint"
-                          : "border-line bg-white/[0.03] text-ink hover:border-glow/40 hover:bg-white/[0.06]",
+                          : "border-line bg-white/[0.03] text-ink hover:border-ink-faint hover:bg-white/[0.06]",
                   )}
                 >
                   <span
                     className={clsx(
                       "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold",
-                      isRight ? "bg-glow text-abyss-0" : isWrong ? "bg-[#fb7185] text-abyss-0" : "bg-white/8 text-ink-dim",
+                      isRight ? "bg-glow text-abyss-0" : isWrong ? "bg-danger text-abyss-0" : "bg-white/8 text-ink-dim",
                     )}
                   >
                     {isRight ? <Check size={14} /> : isWrong ? <X size={14} /> : LETTERS[k]}
@@ -190,7 +189,7 @@ export default function Quiz({ deck }: { deck: Deck }) {
                 <div
                   className={clsx(
                     "rounded-2xl border px-4 py-3 text-sm leading-relaxed",
-                    correct ? "border-glow/30 bg-glow/10 text-[var(--glow-soft)]" : "border-[#fb7185]/30 bg-[#fb7185]/10 text-danger-soft",
+                    correct ? "border-glow/30 bg-glow/10 text-[var(--glow-soft)]" : "border-danger/30 bg-danger/10 text-danger-soft",
                   )}
                 >
                   <span className="font-semibold">{correct ? "Correct! " : "Not quite. "}</span>
@@ -198,7 +197,7 @@ export default function Quiz({ deck }: { deck: Deck }) {
                 </div>
                 <button
                   onClick={next}
-                  className="ml-auto mt-3 flex items-center gap-2 rounded-full bg-gradient-to-r from-glow to-[var(--sky)] px-5 py-2.5 text-sm font-semibold text-abyss-0"
+                  className="ml-auto mt-3 flex items-center gap-2 rounded-full bg-glow px-5 py-2.5 text-sm font-semibold text-abyss-0"
                 >
                   {i + 1 === questions.length ? "See results" : "Next question"} <ArrowRight size={15} />
                 </button>

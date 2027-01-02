@@ -1,6 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { JetBrains_Mono } from "next/font/google";
 import "katex/dist/katex.min.css";
 import "./globals.css";
+
+const code = JetBrains_Mono({ subsets: ["latin"], variable: "--font-code", display: "swap", preload: false });
 
 export const metadata: Metadata = {
   title: "Hydra — Many heads. One mind.",
@@ -13,26 +16,25 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#01040b",
+  themeColor: "#121716",
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
   interactiveWidget: "resizes-content",
 };
 
+/** Opens in the colours you chose last time, instead of flashing night first. */
+const LOOK = `try{var l=(localStorage.getItem("hydra-look")||"").split(" "),e=document.documentElement;if(l[1]){e.dataset.theme=l[1];e.dataset.mode=l[0]==="day"||(l[0]==="auto"&&matchMedia("(prefers-color-scheme: light)").matches)?"day":"night"}}catch(e){}`;
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Sora:wght@300;400;500;600;700&family=Unbounded:wght@400;600;800;900&display=swap"
-        />
-      </head>
-      <body>{children}</body>
+    <html lang="en" className={code.variable} data-mode="night" suppressHydrationWarning>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: LOOK }} />
+        {/* One family for English, Hinglish and Hindi: see the top of globals.css */}
+        <link rel="preload" href="/fonts/anek-latin.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
+        {children}
+      </body>
     </html>
   );
 }

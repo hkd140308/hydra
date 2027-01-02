@@ -1,5 +1,6 @@
 "use client";
 
+import { PersonaMark } from "./HydraMark";
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { Download, Cpu, Play, RotateCcw, Sparkles, Trash2, Volume2, X } from "lucide-react";
@@ -23,7 +24,7 @@ function Toggle({ on, onChange, label, sub }: { on: boolean; onChange: (v: boole
         <span className="block text-sm text-ink">{label}</span>
         <span className="block text-xs text-ink-faint">{sub}</span>
       </span>
-      <span className={clsx("relative h-6 w-11 shrink-0 rounded-full transition", on ? "bg-glow shadow-[0_0_14px_rgb(var(--glow-rgb)/0.6)]" : "bg-white/10")}>
+      <span className={clsx("relative h-6 w-11 shrink-0 rounded-full transition", on ? "bg-glow " : "bg-white/10")}>
         <span className={clsx("absolute top-1 h-4 w-4 rounded-full bg-[#fff] transition-all", on ? "left-6" : "left-1")} />
       </span>
     </button>
@@ -61,7 +62,7 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/60 backdrop-blur-sm sm:items-center sm:p-6"
+          className="fixed inset-0 z-[60] flex items-end justify-center bg-black/45 sm:items-center sm:p-6"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -75,16 +76,16 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
             aria-modal="true"
             aria-label="Voices and settings"
             onClick={(e) => e.stopPropagation()}
-            initial={{ y: 40, opacity: 0, scale: 0.98 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 40, opacity: 0, scale: 0.98 }}
-            transition={{ type: "spring", stiffness: 260, damping: 28 }}
-            className="glass-strong max-h-[88dvh] w-full max-w-2xl overflow-y-auto rounded-t-[32px] p-5 sm:rounded-[32px] sm:p-7"
+            initial={{ y: 24, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 12, opacity: 0, transition: { duration: 0.14 } }}
+            transition={{ duration: 0.28, ease: [0.32, 0.72, 0, 1] }}
+            className="glass-strong max-h-[88dvh] w-full max-w-2xl overflow-y-auto rounded-t-3xl p-5 sm:rounded-3xl sm:p-7"
           >
             <div className="mb-5 flex items-center justify-between">
               <div>
-                <div className="font-display text-xl font-semibold text-ink">Theme, voices & settings</div>
-                <div className="text-xs text-ink-faint">Make Hydra look and sound the way you like</div>
+                <div className="font-display text-xl font-semibold text-ink">Settings</div>
+                <div className="text-xs text-ink-faint">How Hydra looks, sounds and handles your data</div>
               </div>
               <button
                 onClick={() => {
@@ -98,12 +99,12 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
               </button>
             </div>
 
-            <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Theme</div>
+            <h3 className="mb-2 text-base font-semibold text-ink">Theme</h3>
             <div className="mb-3 max-w-xs">
               <DepthSwitch />
             </div>
             <ThemeCards />
-            <div className="mb-2 mt-6 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Voice</div>
+            <h3 className="mb-2 mt-6 text-base font-semibold text-ink">Voice</h3>
             <div className="grid grid-cols-2 gap-2">
               {(
                 [
@@ -117,11 +118,11 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
                   className={clsx(
                     "rounded-2xl border p-4 text-left transition",
                     settings.voiceEngine === o.id
-                      ? "border-glow/60 bg-glow/10 shadow-[0_0_30px_-10px_rgb(var(--glow-rgb)/0.7)]"
-                      : "border-line bg-white/[0.02] hover:border-glow/30",
+                      ? "border-ink "
+                      : "border-line bg-white/[0.02] hover:border-ink-faint",
                   )}
                 >
-                  <span className={clsx(settings.voiceEngine === o.id ? "text-glow" : "text-ink-dim")}>{o.icon}</span>
+                  <span className={clsx(settings.voiceEngine === o.id ? "text-ink" : "text-ink-faint")}>{o.icon}</span>
                   <div className="mt-2 text-sm font-medium text-ink">{o.title}</div>
                   <div className="text-xs text-ink-faint">{o.sub}</div>
                 </button>
@@ -130,14 +131,12 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
 
             {settings.voiceEngine === "ai" ? (
               <div className="mt-5 space-y-2">
-                <div className="text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Voice per persona</div>
+                <div className="text-xs font-semibold text-ink-faint">Voice per persona</div>
                 {allPersonas().map((p) => {
                   const v = settings.aiVoice[p.id] ?? p.voice;
                   return (
                     <div key={p.id} className="flex items-center gap-3 rounded-2xl border border-line bg-white/[0.02] p-2.5">
-                      <span className="flex h-9 w-9 items-center justify-center rounded-xl text-lg" style={{ background: p.color + "22" }}>
-                        {p.emoji}
-                      </span>
+                      <PersonaMark persona={p} size={22} />
                       <span className="min-w-0 flex-1 truncate text-sm text-ink">{p.name}</span>
                       <select
                         value={v}
@@ -161,13 +160,13 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
                     </div>
                   );
                 })}
-                <p className="px-1 text-[11px] leading-relaxed text-ink-faint">
+                <p className="px-1 text-xs leading-relaxed text-ink-faint">
                   Hindi replies are read by your device&apos;s Hindi voice automatically. If AI voices are unavailable, Hydra falls back to device voices.
                 </p>
               </div>
             ) : (
               <div className="mt-5">
-                <div className="mb-2 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Device voice</div>
+                <h3 className="mb-2 text-base font-semibold text-ink">Device voice</h3>
                 <div className="flex gap-2">
                   <select
                     value={settings.deviceVoice ?? ""}
@@ -195,7 +194,7 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
             <div className="mt-5">
               <div className="mb-1 flex justify-between text-sm">
                 <span className="text-ink">Speaking speed</span>
-                <span className="font-mono text-glow">{settings.rate.toFixed(2)}×</span>
+                <span className="tabular-nums text-ink-dim">{settings.rate.toFixed(2)}×</span>
               </div>
               <input
                 type="range"
@@ -216,7 +215,7 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
                 label="Read every reply aloud"
                 sub="Voice questions are always answered out loud"
               />
-              <Toggle on={settings.sound} onChange={(v) => setSettings({ sound: v })} label="Sound effects" sub="Bubbles, chimes and the deep-sea swell" />
+              <Toggle on={settings.sound} onChange={(v) => setSettings({ sound: v })} label="Sound effects" sub="Chimes when you send, finish and switch" />
               <Toggle
                 on={settings.sound && settings.tapSounds !== false}
                 onChange={(v) => setSettings(v ? { tapSounds: true, sound: true } : { tapSounds: false })}
@@ -254,7 +253,7 @@ export default function SettingsDialog({ open, onClose }: { open: boolean; onClo
               </button>
             </div>
 
-            <div className="mb-2 mt-6 text-[10px] font-semibold uppercase tracking-[0.2em] text-ink-faint">Your data</div>
+            <h3 className="mb-2 mt-6 text-base font-semibold text-ink">Your data</h3>
             <div className="flex flex-wrap gap-2">
               <Btn
                 onClick={() => {

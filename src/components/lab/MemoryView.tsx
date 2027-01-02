@@ -73,7 +73,7 @@ export default function MemoryView() {
         {[null, ...spaces].map((s) => (
           <button key={s ?? "all"} onClick={() => setSpace(s)} aria-pressed={space === s} className={clsx("tap flex items-center rounded-xl px-3 py-2 text-sm transition-colors", space === s ? "bg-glow/15 font-semibold text-glow" : "text-ink-dim hover:bg-white/5 hover:text-ink")}>
             {s ?? "All"}
-            <span className="ml-1.5 text-xs opacity-70">{s ? all.filter((m) => spaceOf(m) === s).length : all.length}</span>
+            <span className="ml-1.5 text-xs">{s ? all.filter((m) => spaceOf(m) === s).length : all.length}</span>
           </button>
         ))}
         <Btn kind="quiet" onClick={newSpace}>

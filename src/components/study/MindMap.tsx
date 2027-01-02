@@ -4,7 +4,7 @@ import { memo, useMemo } from "react";
 import { motion } from "framer-motion";
 import type { MapNode } from "@/lib/study";
 
-const COLORS = ["#3ef2e0", "#a78bfa", "#60a5fa", "#facc15", "#f472b6", "#86efac", "#fb923c"];
+const COLORS = ["#2f86d6", "#5a9f3c", "#e46a3a", "#b8860b", "#a8527e", "#3d9a8b", "#7d6bb5"];
 const COL_X = [0, 250, 500];
 const NODE_W = [190, 200, 230];
 const ROW_H = 54;
@@ -19,7 +19,7 @@ interface Placed {
   parent?: string;
 }
 
-/** A left-to-right tree: topic → branches → leaves, with glowing curved links. */
+/** A left-to-right tree: topic → branches → leaves, with curved links. */
 function MindMap({ root }: { root: MapNode }) {
   const { nodes, height } = useMemo(() => {
     const out: Placed[] = [];
@@ -46,7 +46,7 @@ function MindMap({ root }: { root: MapNode }) {
       row += 0.35; // breathing room between branch groups
     });
     const ry = bYs.length ? bYs.reduce((a, v) => a + v, 0) / bYs.length : ROW_H / 2;
-    out.push({ key: "root", label: root.label, depth: 0, x: COL_X[0], y: ry, color: "#ffffff" });
+    out.push({ key: "root", label: root.label, depth: 0, x: COL_X[0], y: ry, color: "var(--glow)" });
     return { nodes: out, height: Math.max(ROW_H * 2, row * ROW_H) };
   }, [root]);
 
@@ -74,7 +74,6 @@ function MindMap({ root }: { root: MapNode }) {
                   stroke={n.color}
                   strokeOpacity={n.depth === 1 ? 0.75 : 0.45}
                   strokeWidth={n.depth === 1 ? 2.2 : 1.4}
-                  style={{ filter: `drop-shadow(0 0 4px ${n.color})` }}
                   initial={{ pathLength: 0 }}
                   animate={{ pathLength: 1 }}
                   transition={{ duration: 0.7, delay: 0.1 + i * 0.03 }}
@@ -96,21 +95,20 @@ function MindMap({ root }: { root: MapNode }) {
               minHeight: n.depth === 0 ? 52 : 38,
               background:
                 n.depth === 0
-                  ? "linear-gradient(135deg, rgba(62,242,224,0.35), rgba(167,139,250,0.35))"
+                  ? "var(--glow)"
                   : n.depth === 1
                     ? `${n.color}24`
-                    : "rgba(255,255,255,0.035)",
-              border: `1px solid ${n.depth === 0 ? "rgba(62,242,224,0.7)" : n.color + (n.depth === 1 ? "88" : "40")}`,
-              boxShadow: n.depth < 2 ? `0 0 24px -8px ${n.depth === 0 ? "#3ef2e0" : n.color}` : undefined,
+                    : "transparent",
+              border: `1px solid ${n.depth === 0 ? "var(--glow)" : n.color + (n.depth === 1 ? "88" : "40")}`,
             }}
           >
             <span
               className={
                 n.depth === 0
-                  ? "font-display text-[15px] font-semibold text-[var(--prose-strong)]"
+                  ? "font-display text-[15px] font-semibold text-abyss-0"
                   : n.depth === 1
                     ? "text-[13px] font-semibold text-ink"
-                    : "text-[12.5px] text-ink-dim"
+                    : "text-[13px] text-ink-dim"
               }
             >
               {n.label}
@@ -123,20 +121,20 @@ function MindMap({ root }: { root: MapNode }) {
   );
 }
 
-/** Phone layout: topic on top, branches as glowing cards, leaves as chips. */
+/** Phone layout: topic on top, branches as cards, leaves as chips. */
 function StackedMap({ root }: { root: MapNode }) {
   return (
     <div className="sm:hidden">
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="mx-auto w-fit rounded-2xl border border-glow/70 px-5 py-3 text-center font-display text-base font-semibold text-[var(--prose-strong)] shadow-[0_0_30px_-8px_#3ef2e0]"
-        style={{ background: "linear-gradient(135deg, rgba(62,242,224,0.35), rgba(167,139,250,0.35))" }}
+        className="mx-auto w-fit rounded-2xl border border-glow/70 px-5 py-3 text-center font-display text-base font-semibold text-abyss-0"
+        style={{ background: "var(--glow)" }}
       >
         {root.label}
       </motion.div>
       <div className="relative mt-3 space-y-3 pl-5">
-        <div className="absolute bottom-4 left-2 top-0 w-px bg-gradient-to-b from-glow/70 via-glow-2/40 to-transparent" />
+        <div className="absolute bottom-4 left-2 top-0 w-px bg-white/[0.04]" />
         {(root.children ?? []).map((b, bi) => {
           const color = COLORS[bi % COLORS.length];
           return (
@@ -149,11 +147,11 @@ function StackedMap({ root }: { root: MapNode }) {
             >
               <span
                 className="absolute -left-[15px] top-4 h-2.5 w-2.5 rounded-full"
-                style={{ background: color, boxShadow: `0 0 10px ${color}` }}
+                style={{ background: color }}
               />
               <div
                 className="rounded-2xl border p-3"
-                style={{ borderColor: color + "66", background: color + "14", boxShadow: `0 0 24px -12px ${color}` }}
+                style={{ borderColor: color + "66", background: color + "14" }}
               >
                 <div className="text-sm font-semibold text-ink">{b.label}</div>
                 {!!b.children?.length && (
@@ -161,8 +159,8 @@ function StackedMap({ root }: { root: MapNode }) {
                     {b.children.map((l, li) => (
                       <span
                         key={li}
-                        className="rounded-full border px-2.5 py-1 text-[12px] text-ink-dim"
-                        style={{ borderColor: color + "40", background: "rgba(255,255,255,0.03)" }}
+                        className="rounded-full border px-2.5 py-1 text-xs text-ink-dim"
+                        style={{ borderColor: color + "40", background: "transparent" }}
                       >
                         {l.label}
                       </span>

@@ -1,19 +1,12 @@
 "use client";
 
 import { memo, useEffect, useState } from "react";
-import { motion } from "framer-motion";
-import { AlertTriangle, ChevronDown, Hourglass, Scale } from "lucide-react";
+import { AlertTriangle, ChevronDown } from "lucide-react";
 import clsx from "clsx";
 import Markdown from "./Markdown";
 import { inkOf } from "@/lib/theme";
 import { HEADS } from "@/lib/models";
 import type { Council, CouncilHead } from "@/lib/store";
-
-const PLACE: Record<number, { label: string; color: string }> = {
-  1: { label: "1st", color: "#facc15" },
-  2: { label: "2nd", color: "#cbd5e1" },
-  3: { label: "3rd", color: "#f59e0b" },
-};
 
 function useTicker(active: boolean) {
   const [, set] = useState(0);
@@ -36,65 +29,37 @@ function HeadCard({ id, h, live }: { id: string; h: CouncilHead; live: boolean }
 
   const label =
     h.status === "waiting"
-      ? "Waking…"
+      ? "Starting…"
       : h.status === "thinking"
         ? "Thinking…"
         : h.status === "answering"
           ? "Answering…"
           : h.status === "done"
             ? `Finished ${h.rank === 1 ? "first" : h.rank === 2 ? "second" : "third"}`
-            : "Resting";
+            : "Didn't answer";
 
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={clsx(
-        "glass relative flex min-w-[82%] snap-center flex-col overflow-hidden rounded-3xl p-3.5 sm:min-w-0",
-        h.status === "done" && h.rank === 1 && "ring-1",
-      )}
-      style={{ ["--tw-ring-color" as string]: head.color + "88", boxShadow: h.status === "done" && h.rank === 1 ? `0 0 40px -12px ${head.color}` : undefined }}
-    >
-      <div className="absolute inset-x-0 top-0 h-[3px]" style={{ background: `linear-gradient(90deg, transparent, ${head.color}, transparent)` }} />
-      <div className="flex items-center gap-2">
-        <span
-          className={clsx("h-2.5 w-2.5 shrink-0 rounded-full", running && "animate-pulse")}
-          style={{ background: head.color, boxShadow: `0 0 10px ${head.color}` }}
-        />
-        <span className="font-display text-sm font-semibold" style={{ color: inkOf(head.color) }}>
+    <section aria-label={`${head.name}'s answer`} className="relative flex min-w-[82%] snap-center flex-col px-4 pb-3 pt-4 sm:min-w-0">
+      {/* this head's progress, in its own colour */}
+      <div className="absolute inset-x-0 top-0 h-[3px] bg-abyss-3">
+        <div className="h-full origin-left transition-transform duration-300 ease-out" style={{ background: h.status === "error" ? "var(--danger)" : head.color, transform: `scaleX(${progress / 100})` }} />
+      </div>
+      <div className="flex items-baseline gap-2">
+        <span className="font-display text-base font-semibold" style={{ color: inkOf(head.color) }}>
           {head.name}
         </span>
-        <span className="ml-auto font-mono text-[11px] text-ink-faint">{(elapsed / 1000).toFixed(1)}s</span>
-        {h.rank && PLACE[h.rank] && (
-          <span
-            className="rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none text-[#04202c]"
-            style={{ background: PLACE[h.rank].color, boxShadow: `0 0 10px ${PLACE[h.rank].color}88` }}
-          >
-            {PLACE[h.rank].label}
-          </span>
-        )}
+        <span className="ml-auto text-sm tabular-nums text-ink-faint">{(elapsed / 1000).toFixed(1)}s</span>
       </div>
-      <div className={clsx("mt-0.5 text-[11px]", running ? "shimmer" : "text-ink-faint")}>{label}</div>
-
-      <div className="mt-2 h-1 overflow-hidden rounded-full bg-white/5">
-        <motion.div
-          className="h-full rounded-full"
-          style={{ background: h.status === "error" ? "#fb7185" : head.color, boxShadow: `0 0 8px ${head.color}` }}
-          initial={false}
-          animate={{ width: `${progress}%` }}
-          transition={{ type: "spring", stiffness: 70, damping: 18 }}
-        />
-      </div>
+      <div className={clsx("text-sm", running ? "shimmer" : "text-ink-faint")}>{label}</div>
 
       {h.status === "error" ? (
-        <div className="mt-3 flex items-start gap-2 text-xs text-danger-soft">
+        <div className="mt-3 flex items-start gap-2 text-sm text-danger-soft">
           <AlertTriangle size={14} className="mt-0.5 shrink-0" /> {h.error}
         </div>
       ) : h.content ? (
-        <div className="relative mt-3 text-[13px]">
+        <div className="relative mt-2.5">
           <div className={clsx("overflow-hidden transition-all", open ? "max-h-none" : "max-h-40")}>
-            <div className="[&_.prose-hydra]:text-[13px] [&_.prose-hydra]:leading-relaxed">
+            <div className="[&_.prose-hydra]:text-[15px] [&_.prose-hydra]:leading-relaxed">
               <Markdown content={h.content} />
             </div>
           </div>
@@ -103,26 +68,25 @@ function HeadCard({ id, h, live }: { id: string; h: CouncilHead; live: boolean }
       ) : (
         <div className="mt-3 space-y-2">
           {[90, 75, 60].map((w, i) => (
-            <div key={i} className="h-2.5 animate-pulse rounded-full bg-white/5" style={{ width: `${w}%` }} />
+            <div key={i} className="h-2.5 animate-pulse rounded-full bg-abyss-3" style={{ width: `${w}%` }} />
           ))}
         </div>
       )}
 
       <div className="mt-auto flex items-center gap-2 pt-2">
         {h.usage && (
-          <span className="font-mono text-[10.5px] text-ink-faint">
-            ↓{h.usage.completion}
-            {tps ? ` · ⚡${tps} t/s` : ""}
+          <span className="text-sm tabular-nums text-ink-faint">
+            {h.usage.completion} tokens{tps ? ` · ${tps}/s` : ""}
           </span>
         )}
         {h.content && h.status !== "error" && (
-          <button onClick={() => setOpen((v) => !v)} className="hit ml-auto flex items-center gap-1 text-[11px] text-ink-dim hover:text-glow">
+          <button onClick={() => setOpen((v) => !v)} className="press hit ml-auto flex items-center gap-1 rounded-md text-sm text-ink-dim hover:text-ink">
             {open ? "Collapse" : "Read full"}
             <ChevronDown size={12} className={clsx("transition", open && "rotate-180")} />
           </button>
         )}
       </div>
-    </motion.div>
+    </section>
   );
 }
 
@@ -134,26 +98,20 @@ function CouncilPanel({ council, live }: { council: Council; live: boolean }) {
       ? `${ids.length} heads are answering… (${done}/${ids.length} done)`
       : council.phase === "judging"
         ? "The judge is weighing the answers…"
-        : `${done} of ${ids.length} heads answered · verdict below`;
+        : `${done} of ${ids.length} heads answered. The verdict is below.`;
 
   return (
-    <div className="mb-3">
-      <div className="mb-2 flex items-center gap-2 text-xs">
-        <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-glow-2/20 text-violet-soft">
-          {council.phase === "done" ? <Scale size={13} /> : <Hourglass size={13} className="animate-pulse" />}
-        </span>
-        <span className="font-display font-semibold tracking-wide text-violet-soft">Council of Heads</span>
-        {council.auto && (
-          <span className="rounded-full border border-glow-2/40 bg-glow-2/10 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.14em] text-violet-soft">
-            auto-convened
-          </span>
-        )}
-        <span className={clsx("text-ink-faint", council.phase !== "done" && "shimmer")}>{phaseText}</span>
-      </div>
-      <div className="-mx-4 flex snap-x snap-mandatory gap-2.5 overflow-x-auto px-4 pb-1 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0">
-        {ids.map((id) => (
-          <HeadCard key={id} id={id} h={council.heads[id]} live={live} />
-        ))}
+    <div className="mb-5">
+      <p className="mb-2.5 text-sm text-ink-dim" aria-live="polite">
+        <span className="font-semibold text-ink">Council of Heads.</span> {council.auto && "Hydra called it for this question. "}
+        <span className={clsx(council.phase !== "done" && "shimmer")}>{phaseText}</span>
+      </p>
+      <div className="-mx-4 overflow-hidden border-y border-line bg-[var(--panel)] sm:mx-0 sm:rounded-2xl sm:border-x">
+        <div className="flex snap-x snap-mandatory divide-x divide-line overflow-x-auto sm:grid sm:grid-cols-3">
+          {ids.map((id) => (
+            <HeadCard key={id} id={id} h={council.heads[id]} live={live} />
+          ))}
+        </div>
       </div>
     </div>
   );

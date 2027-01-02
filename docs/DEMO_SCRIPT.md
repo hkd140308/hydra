@@ -37,12 +37,12 @@ Each step shows **what to do** and **what to say**. Times are cumulative. Lines 
 
 ## 0:30 · The living creature & the dashboard (45 s)
 
-**Do:** Move the mouse around the creature. Point at the **Token Reactor** on the right. Hover over one **ⓘ**.
+**Do:** Move the mouse around the creature. Press **Usage** in the top bar to open the panel on the right. Hover over one **ⓘ**.
 
 **Say:**
 *"This 3D Hydra is alive: each neck is one AI model. It follows my cursor, nods when I send, celebrates when it answers, and if I leave it alone for two minutes, it falls asleep."*
 
-*"On the right is the Token Reactor, the token usage box. It shows exactly what every answer costs in tokens, how fast it was, how much of the AI's memory is used, and how much free quota is left. Every number has an explanation."*
+*"On the right is the Usage panel. It shows exactly what every answer costs in tokens, how fast it was, how much of the AI's memory is used, and how much free quota is left. Every number has an explanation."*
 
 ---
 
@@ -53,7 +53,7 @@ Each step shows **what to do** and **what to say**. Times are cumulative. Lines 
 **Say (while it searches):**
 *"Most chatbots are stuck at their training date. Hydra decides by itself when it needs the internet. You can see it searching right now."*
 
-**Do:** Point at the numbered citations and the **Sources** chips. Point at the Token Reactor speed (~400–500 tokens/sec).
+**Do:** Point at the numbered citations and the **Sources** chips. Point at the speed in the Usage panel (~400–500 tokens/sec).
 
 *"Every fact has a source I can click. And look at the speed, hundreds of tokens per second, because it runs on Groq's special AI chips."*
 

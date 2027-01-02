@@ -176,6 +176,8 @@ export interface Settings {
   onboarded?: boolean;
   /** a soft sound on every button tap (undefined = on) */
   tapSounds?: boolean;
+  /** the usage panel beside the chat on wide screens */
+  usagePanel?: boolean;
   introSeen: boolean;
   /** first-visit guided tour finished (device-only) */
   tourSeen?: boolean;

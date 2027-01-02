@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { createPortal, flushSync } from "react-dom";
-import { AnimatePresence, motion } from "framer-motion";
+import { flushSync } from "react-dom";
 import { MonitorSmartphone, Moon, Sun } from "lucide-react";
 import clsx from "clsx";
 import { useHydra, type Settings } from "@/lib/store";
@@ -25,18 +24,30 @@ export function useIsDay() {
   return wantsDay(mode);
 }
 
-/** Change depth: light sinks through the page, or the dark rises. Instant with reduced motion. */
+/** Change every colour in the same instant: without this, buttons fade a moment after the page around them. */
+function atOnce(change: () => void) {
+  const root = document.documentElement;
+  root.dataset.switching = "";
+  change();
+  void root.offsetHeight; // settle the new colours before transitions come back
+  delete root.dataset.switching;
+}
+
+/** Day and night: light sinks through the page, or the dark rises. Instant with reduced motion. */
 export function setMode(mode: NonNullable<Settings["mode"]>) {
   const root = document.documentElement;
-  const apply = () => {
-    useHydra.getState().setSettings({ mode });
-    root.dataset.mode = wantsDay(mode) ? "day" : "night";
-  };
-  const doc = document as Document & { startViewTransition?: (f: () => void) => { finished: Promise<void> } };
+  const apply = () =>
+    atOnce(() => {
+      flushSync(() => useHydra.getState().setSettings({ mode }));
+      root.dataset.mode = wantsDay(mode) ? "day" : "night";
+    });
+  const doc = document as Document & { startViewTransition?: (f: () => void) => { ready: Promise<void>; finished: Promise<void> } };
   const same = (root.dataset.mode === "day") === wantsDay(mode);
   if (same || !doc.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return apply();
   root.dataset.depth = wantsDay(mode) ? "up" : "down";
-  void doc.startViewTransition(() => flushSync(apply)).finished.catch(() => {}).finally(() => delete root.dataset.depth);
+  const v = doc.startViewTransition(apply);
+  v.ready.catch(() => {}); // skipped when the page is in the background; the colours still change
+  void v.finished.catch(() => {}).finally(() => delete root.dataset.depth);
 }
 
 const MODES = [
@@ -45,7 +56,7 @@ const MODES = [
   { id: "auto", label: "Auto", icon: MonitorSmartphone },
 ] as const;
 
-export function DepthSwitch() {
+export function DepthSwitch({ compact }: { compact?: boolean }) {
   const mode = useHydra((s) => s.settings.mode ?? "night");
   return (
     <div className="flex rounded-xl border border-line p-0.5" role="radiogroup" aria-label="Day or night">
@@ -55,10 +66,11 @@ export function DepthSwitch() {
           role="radio"
           aria-checked={mode === m.id}
           onClick={() => setMode(m.id)}
+          aria-label={m.label}
           title={m.id === "auto" ? "Follow this device" : m.label}
-          className={clsx("tap flex flex-1 items-center justify-center gap-1.5 rounded-[10px] py-1.5 text-xs transition-colors", mode === m.id ? "bg-glow/15 font-semibold text-glow" : "text-ink-dim hover:text-ink")}
+          className={clsx("tap press flex h-8 flex-1 items-center justify-center gap-1.5 rounded-lg text-sm", compact ? "px-2.5" : "px-3", mode === m.id ? "bg-abyss-3 font-semibold text-ink" : "text-ink-dim hover:text-ink")}
         >
-          <m.icon size={13} /> {m.label}
+          <m.icon size={compact ? 16 : 15} /> {!compact && m.label}
         </button>
       ))}
     </div>
@@ -68,12 +80,17 @@ export function DepthSwitch() {
 /** Keeps <html data-theme> in sync with the saved skin. */
 export function ThemeApplier() {
   const theme = useHydra((s) => s.settings.theme ?? "abyss");
+  const mode = useHydra((s) => s.settings.mode ?? "night");
   const day = useIsDay();
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.dataset.mode = day ? "day" : "night";
-    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", day ? "#f3f9fb" : getTheme(theme).bg[3]);
-  }, [theme, day]);
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", day ? "#ffffff" : getTheme(theme).page);
+    // read by the small script in layout.tsx, so the next visit opens in the right colours
+    try {
+      localStorage.setItem("hydra-look", `${mode} ${theme}`);
+    } catch {}
+  }, [theme, mode, day]);
   return null;
 }
 
@@ -111,46 +128,28 @@ function whoosh() {
   o.stop(t + 1);
 }
 
-/** A ring of colour that sweeps the screen from where you tapped. */
-function Wave({ x, y, color, onDone }: { x: number; y: number; color: string; onDone: () => void }) {
-  return createPortal(
-    <motion.div
-      className="pointer-events-none fixed z-[95] rounded-full"
-      style={{ left: x, top: y, translateX: "-50%", translateY: "-50%", background: `radial-gradient(circle, ${color}cc, ${color}33 45%, transparent 70%)` }}
-      initial={{ width: 0, height: 0, opacity: 1 }}
-      animate={{ width: "300vmax", height: "300vmax", opacity: 0 }}
-      transition={{ duration: 1.1, ease: [0.16, 1, 0.3, 1] }}
-      onAnimationComplete={onDone}
-    />,
-    document.body,
-  );
-}
-
 export function useSetTheme() {
   const setSettings = useHydra((s) => s.setSettings);
-  const [wave, setWave] = useState<{ x: number; y: number; color: string; key: number } | null>(null);
-  const set = (id: ThemeId, e?: { clientX: number; clientY: number }) => {
+  return (id: ThemeId) => {
     if ((useHydra.getState().settings.theme ?? "abyss") === id) return;
     const t = getTheme(id);
     whoosh();
-    setWave({ x: e?.clientX ?? window.innerWidth / 2, y: e?.clientY ?? window.innerHeight / 2, color: t.glow, key: Date.now() });
-    setTimeout(() => setSettings({ theme: id }), 120);
+    atOnce(() => {
+      flushSync(() => setSettings({ theme: id }));
+      document.documentElement.dataset.theme = id;
+    });
     // switch to the skin's signature soundtrack if music is playing
     const m = useMusic.getState();
     if (m.playing && m.track !== t.track) m.select(t.track);
   };
-  const node = (
-    <AnimatePresence>{wave && <Wave key={wave.key} x={wave.x} y={wave.y} color={wave.color} onDone={() => setWave(null)} />}</AnimatePresence>
-  );
-  return { set, node };
 }
 
-/** Row of four glowing swatches (sidebar). */
+/** The four skins as colour dots (sidebar). */
 export function ThemeSwatches() {
   const current = useHydra((s) => s.settings.theme ?? "abyss");
-  const { set, node } = useSetTheme();
+  const set = useSetTheme();
   return (
-    <div className="flex items-center gap-2 px-1" role="radiogroup" aria-label="Theme">
+    <div className="flex flex-1 items-center justify-around" role="radiogroup" aria-label="Theme">
       {THEMES.map((t) => (
         <button
           key={t.id}
@@ -158,55 +157,38 @@ export function ThemeSwatches() {
           aria-checked={current === t.id}
           aria-label={`${t.name} theme`}
           title={`${t.name}: ${t.tagline}`}
-          onClick={(e) => set(t.id, e)}
-          className={clsx(
-            "relative h-7 flex-1 overflow-hidden rounded-lg border transition",
-            current === t.id ? "scale-105 border-white/70" : "border-white/10 hover:border-white/40",
-          )}
-          style={{
-            background: `linear-gradient(135deg, ${t.heads[0]}, ${t.glow} 55%, ${t.bg[0]})`,
-            boxShadow: current === t.id ? `0 0 16px ${t.glow}aa` : undefined,
-          }}
+          onClick={() => set(t.id)}
+          className="press hit flex h-8 w-7 items-center justify-center"
         >
-          <span className="absolute inset-0 flex items-center justify-center text-[12px]">{t.emoji}</span>
+          <span className={clsx("h-[18px] w-[18px] rounded-full ring-offset-2 ring-offset-abyss-1", current === t.id && "ring-2 ring-ink")} style={{ background: t.body }} />
         </button>
       ))}
-      {node}
     </div>
   );
 }
 
-/** Big theme cards (settings). */
+/** The same skins with names and a small preview (settings). */
 export function ThemeCards() {
   const current = useHydra((s) => s.settings.theme ?? "abyss");
-  const { set, node } = useSetTheme();
+  const set = useSetTheme();
+  const day = useIsDay();
   return (
-    <div className="grid grid-cols-2 gap-2">
+    <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Theme">
       {THEMES.map((t) => (
-        <motion.button
+        <button
           key={t.id}
-          whileTap={{ scale: 0.97 }}
-          onClick={(e) => set(t.id, e)}
+          onClick={() => set(t.id)}
           role="radio"
           aria-checked={current === t.id}
-          className={clsx("relative overflow-hidden rounded-2xl border p-3 text-left transition", current === t.id ? "border-white/60" : "border-line hover:border-white/30")}
-          style={{
-            background: `radial-gradient(120% 90% at 0% 0%, ${t.bg[0]}, ${t.bg[3]})`,
-            boxShadow: current === t.id ? `0 0 30px -8px ${t.glow}` : undefined,
-          }}
+          className={clsx("press flex items-center gap-3 rounded-xl border p-3 text-left", current === t.id ? "border-ink" : "border-line hover:border-ink-faint")}
         >
-          <div className="flex gap-1">
-            {[t.glow, t.glow2, t.glow3].map((c) => (
-              <span key={c} className="h-3 w-3 rounded-full" style={{ background: c, boxShadow: `0 0 8px ${c}` }} />
-            ))}
-          </div>
-          <div className="mt-2 text-sm font-semibold" style={{ color: t.glow }}>
-            {t.emoji} {t.name}
-          </div>
-          <div className="text-[11px] text-[#fff]/60">{t.tagline}</div>
-        </motion.button>
+          <span className="h-9 w-9 shrink-0 rounded-full" style={{ background: day ? t.accentDay : t.glow }} />
+          <span className="min-w-0">
+            <span className="block truncate text-[15px] font-medium text-ink">{t.name}</span>
+            <span className="block truncate text-sm text-ink-faint">{t.tagline}</span>
+          </span>
+        </button>
       ))}
-      {node}
     </div>
   );
 }

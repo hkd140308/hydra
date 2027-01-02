@@ -41,7 +41,7 @@ export interface Head {
   context: number; // context window in tokens
   reasoning: boolean; // streams separate "thinking"
   web: boolean; // can use live web search
-  color: string; // accent used in the UI
+  color: string; // this head's own colour, used for nothing else
   /** USD per 1M tokens if this model were paid, used for the "would cost" readout */
   price: { input: number; output: number };
 }
@@ -56,7 +56,7 @@ export const HEADS: Head[] = [
     context: 131072,
     reasoning: true,
     web: true,
-    color: "#3ef2e0",
+    color: "#2f86d6",
     price: { input: 0.15, output: 0.6 },
   },
   {
@@ -68,7 +68,7 @@ export const HEADS: Head[] = [
     context: 131072,
     reasoning: false,
     web: false,
-    color: "#a78bfa",
+    color: "#5a9f3c",
     price: { input: 0.29, output: 0.59 },
   },
   {
@@ -80,7 +80,7 @@ export const HEADS: Head[] = [
     context: 131072,
     reasoning: true,
     web: true,
-    color: "#5eead4",
+    color: "#e46a3a",
     price: { input: 0.075, output: 0.3 },
   },
 ];
